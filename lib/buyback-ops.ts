@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import nodemailer from "nodemailer";
+import { sendMail, isMailEnabled } from "@/lib/mail";
 import { generateBuybackMailPdfTemplates } from "@/lib/buyback-pdf";
 import { isDbDisabledMode } from "@/lib/runtime-mode";
 import { localId, readLocalStore, writeLocalStore } from "@/lib/local-store";
@@ -75,24 +75,10 @@ export async function processQueuedBuybackNotifications(limit = 50) {
     const queue = store.notifications.filter((n) => n.status === "QUEUED").slice(0, limit);
     let sent = 0;
     let failed = 0;
-    const smtpEnabled = (process.env.SMTP_ENABLED ?? "").toLowerCase() === "true";
-    const transporter = smtpEnabled
-      ? nodemailer.createTransport({
-          host: process.env.SMTP_HOST,
-          port: Number(process.env.SMTP_PORT ?? 587),
-          secure: (process.env.SMTP_SECURE ?? "").toLowerCase() === "true",
-          auth: process.env.SMTP_USER
-            ? {
-                user: process.env.SMTP_USER,
-                pass: process.env.SMTP_PASS,
-              }
-            : undefined,
-        })
-      : null;
 
     for (const item of queue) {
       try {
-        if (!transporter) throw new Error("SMTP is disabled");
+        if (!isMailEnabled()) throw new Error("Mail gönderimi devre dışı (MAILTRAP_API_TOKEN eksik)");
         const deal = store.buybacks.find((b) => b.id === item.buybackDealId);
         const customer = deal ? store.customers.find((c) => c.id === deal.customerId) : null;
         const device = deal ? store.devices.find((d) => d.id === deal.deviceId) : null;
@@ -119,12 +105,12 @@ export async function processQueuedBuybackNotifications(limit = 50) {
           reconciliationLink,
         });
 
-        await transporter.sendMail({
-          from: process.env.SMTP_FROM ?? process.env.SMTP_USER,
+        await sendMail({
           to: item.recipient,
           subject: item.subject,
           html: item.bodyHtml,
           attachments,
+          category: "Buyback Reconciliation",
         });
         item.status = "SENT";
         item.errorMessage = null;
@@ -156,26 +142,11 @@ export async function processQueuedBuybackNotifications(limit = 50) {
 
   let sent = 0;
   let failed = 0;
-  const smtpEnabled = (process.env.SMTP_ENABLED ?? "").toLowerCase() === "true";
-
-  const transporter = smtpEnabled
-    ? nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: Number(process.env.SMTP_PORT ?? 587),
-        secure: (process.env.SMTP_SECURE ?? "").toLowerCase() === "true",
-        auth: process.env.SMTP_USER
-          ? {
-              user: process.env.SMTP_USER,
-              pass: process.env.SMTP_PASS,
-            }
-          : undefined,
-      })
-    : null;
 
   for (const item of queue) {
     try {
-      if (!transporter) {
-        throw new Error("SMTP is disabled");
+      if (!isMailEnabled()) {
+        throw new Error("Mail gönderimi devre dışı (MAILTRAP_API_TOKEN eksik)");
       }
       const deal = item.buybackDeal;
       const customer = deal.customer;
@@ -203,12 +174,12 @@ export async function processQueuedBuybackNotifications(limit = 50) {
         reconciliationLink,
       });
 
-      await transporter.sendMail({
-        from: process.env.SMTP_FROM ?? process.env.SMTP_USER,
+      await sendMail({
         to: item.recipient,
         subject: item.subject,
         html: item.bodyHtml,
         attachments,
+        category: "Buyback Reconciliation",
       });
 
       await prisma.buybackNotification.update({

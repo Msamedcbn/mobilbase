@@ -2,7 +2,7 @@ import { requireRole } from "@/lib/auth";
 import { isDbDisabledMode } from "@/lib/runtime-mode";
 import { readLocalStore, writeLocalStore } from "@/lib/local-store";
 import { prisma } from "@/lib/prisma";
-import nodemailer from "nodemailer";
+import { sendMail, isMailEnabled } from "@/lib/mail";
 
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   const auth = requireRole(["ADMIN", "CASHIER", "MANAGER"]);
@@ -38,26 +38,20 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
       if (channel === "EMAIL") {
         if (!q.contactEmail) return new Response(JSON.stringify({ error: "Teklifte e-posta yok." }), { status: 400 });
-        const smtpEnabled = (process.env.SMTP_ENABLED ?? "").toLowerCase() === "true";
-        if (smtpEnabled) {
-          const transporter = nodemailer.createTransport({
-            host: process.env.SMTP_HOST,
-            port: Number(process.env.SMTP_PORT ?? 587),
-            secure: (process.env.SMTP_SECURE ?? "").toLowerCase() === "true",
-            auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
-          });
-          await transporter.sendMail({
-            from: process.env.SMTP_FROM ?? process.env.SMTP_USER,
+        const mailEnabled = isMailEnabled();
+        if (mailEnabled) {
+          await sendMail({
             to: q.contactEmail,
             subject: `Kurumsal Teklif - ${q.quoteNo}`,
             html: `<p>Merhaba,</p><p>${q.quoteNo} numarali teklifiniz hazirdir.</p><p>Toplam: <b>${Number(q.totalAmount).toLocaleString("tr-TR")} TL</b></p>`,
+            category: "Corporate Quote",
           });
         }
         q.status = "SENT";
         q.updatedAt = new Date().toISOString();
         store.corporateQuotes[idx] = q;
         await writeLocalStore(store);
-        return new Response(JSON.stringify({ ok: true, simulated: !smtpEnabled }), { status: 200 });
+        return new Response(JSON.stringify({ ok: true, simulated: !mailEnabled }), { status: 200 });
       }
 
       return new Response(JSON.stringify({ error: "Gecersiz kanal." }), { status: 400 });
@@ -74,23 +68,17 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
     if (channel === "EMAIL") {
       if (!q.contactEmail) return new Response(JSON.stringify({ error: "Teklifte e-posta yok." }), { status: 400 });
-      const smtpEnabled = (process.env.SMTP_ENABLED ?? "").toLowerCase() === "true";
-      if (smtpEnabled) {
-        const transporter = nodemailer.createTransport({
-          host: process.env.SMTP_HOST,
-          port: Number(process.env.SMTP_PORT ?? 587),
-          secure: (process.env.SMTP_SECURE ?? "").toLowerCase() === "true",
-          auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
-        });
-        await transporter.sendMail({
-          from: process.env.SMTP_FROM ?? process.env.SMTP_USER,
+      const mailEnabled = isMailEnabled();
+      if (mailEnabled) {
+        await sendMail({
           to: q.contactEmail,
           subject: `Kurumsal Teklif - ${q.quoteNo}`,
           html: `<p>Merhaba,</p><p>${q.quoteNo} numarali teklifiniz hazirdir.</p><p>Toplam: <b>${Number(q.totalAmount).toLocaleString("tr-TR")} TL</b></p>`,
+          category: "Corporate Quote",
         });
       }
       await prisma.corporateQuote.update({ where: { id: q.id }, data: { status: "SENT" } });
-      return new Response(JSON.stringify({ ok: true, simulated: !smtpEnabled }), { status: 200 });
+      return new Response(JSON.stringify({ ok: true, simulated: !mailEnabled }), { status: 200 });
     }
 
     return new Response(JSON.stringify({ error: "Gecersiz kanal." }), { status: 400 });
