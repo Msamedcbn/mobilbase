@@ -388,7 +388,7 @@ export const BLOG_POSTS: BlogPost[] = [
     sections: [
       {
         paragraphs: [
-          "Bir telefon bayisinde POS ekranı sadece \"tutar hesaplayıp fiş kesen\" bir araç değildir. Satılan ürün aynı anda stoktan düşmeli, ödeme nakit/kart/veresiye arasında bölünebilmeli ve müşteri cari hesabına doğru şekilde işlenmelidir. Bunlardan biri eksikse, gün sonunda kasa ile stok raporu birbirini tutmaz.",
+          "Bir telefon bayisinde POS ekranı sadece \"tutar hesaplayıp fiş kesen\" bir araç değildir. Satılan ürün aynı anda stoktan düşmeli, ödeme nakit/kart/veresiye arasında bölünebilmeli ve müşteri cari hesabına doğru şekilde işlenmelidir. Bu POS sistemi eksikse, gün sonunda kasa ile stok raporu birbirini tutmaz.",
         ],
       },
       {
@@ -1398,11 +1398,11 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "telefoncu-dukkani-acmak-ve-gsm-bayii-kar-marji-hesaplama",
-    title: "Telefoncu Dükkani Açmak",
-    metaTitle: "Telefoncu Dükkanı Açmak ve GSM Bayii Kâr Marjı Rehberi",
+    title: "Telefoncu Dükkanı Açmak: Sermaye, Kar Marjı ve Kurulum Rehberi",
+    metaTitle: "Telefoncu Dükkanı Açmak | Sermaye, Kar Marjı ve Yazılım Rehberi",
     focusKeyword: "telefoncu dükkanı açmak",
     description:
-      "Telefoncu dükkanı açmak isteyenler için gerekli sermaye, aksesuar marjları, teknik servis kârlılığı ve stok yazılımı seçim rehberi.",
+      "Telefoncu dükkanı açmak için gereken sermaye, aksesuar ve servis kar marjları, stok/POS yazılımı ve ilk adımlar. VibeGSM'i 7 gün ücretsiz deneyin.",
     keywords: [
       "telefoncu dükkanı açmak",
       "gsm bayii kar marjı",
@@ -1417,7 +1417,7 @@ export const BLOG_POSTS: BlogPost[] = [
     sections: [
       {
         paragraphs: [
-          "Türkiye'de perakende sektörünün en dinamik kollarından biri telefoncu dükkanı açmak ve GSM aksesuar/tamir hizmeti sunmaktır. Doğru konumlandırma, doğru stok yönetimi ve verimli bir POS yazılımı ile telefon dükkanları yüksek kârlılık potansiyeline sahiptir.",
+          "Türkiye'de perakende sektörünün en dinamik kollarından biri telefoncu dükkanı açmak ve GSM aksesuar/tamir hizmeti sunmaktır. Doğru konumlandırma, doğru stok yönetimi ve verimli bir POS yazılımı ile telefon dükkanları yüksek kârlılık potansiyeline sahiptir. İlk 30 günde doğru altyapı kurmak kâr marjanızı korur; VibeGSM'i 7 gün boyunca ücretsiz deneyebilirsiniz.",
         ],
       },
       {
@@ -1432,9 +1432,69 @@ export const BLOG_POSTS: BlogPost[] = [
         ],
       },
       {
+        heading: "İlk 30 Günde Odaklanılması Gerekenler",
+        paragraphs: [
+          "Gün 1-7: konum ve vitrin planı, aksesuar çeşidi ve başlangıç stok miktarı. Gün 8-14: POS yazılımı kurulumu, IMEI bazlı stok kartları ve veresiye kredi limitleri. Gün 15-30: ilk 2. el alım-satım ve teknik servis kabul akışı. Bunları tek panelden yönetmek, ilk ayda stok ve kasa kayıplarını önler.",
+        ],
+      },
+      {
         heading: "Sonuç",
         paragraphs: [
           "Yeni bir telefoncu dükkanı açmak planınız varsa veya mevcut mağazanızı büyütmek istiyorsanız, VibeGSM stok, POS ve teknik servis yazılımı ile ilk günden profesyonel adımlarla ilerleyin.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "cep-telefonu-pos-cihazi-rehberi",
+    title: "Cep Telefonu POS Cihazı Nedir? Sanal POS Seçim Rehberi 2026",
+    metaTitle: "Cep Telefonu POS Cihazı Nedir? | Telefon Bayii Sanal POS Rehberi",
+    focusKeyword: "cep telefonu pos cihazı",
+    description:
+      "Cep telefonu POS cihazı ve sanal POS nedir, telefon bayisi için nasıl seçilir? Barkodlu satış ve stok düşüm entegrasyonu rehberi.",
+    keywords: [
+      "cep telefonu pos cihazı",
+      "telefon bayii pos sistemi",
+      "cep telefonu sanal pos",
+      "sanal pos nedir",
+    ],
+    tags: ["POS & Satış", "Yazılım Seçimi"],
+    date: "2026-11-29",
+    readingMinutes: 6,
+    excerpt:
+      "Cep telefonu ile satış yapan telefoncular için mobil POS ve sanal POS seçimi, kasadan stoğa uçtan uca akışı değiştirir.",
+    sections: [
+      {
+        paragraphs: [
+          "Cep telefonu POS cihazı, telefon bayilerinin kâğıtsız, barkodlu ve hızlı satış yapmasını sağlayan mobil kasa terminalidir. Sadece ekranla fatura kesmekle kalmaz, aynı anda stoktan düşüm yapar, veresiye borcu oluşturur ve gün sonu raporunu otomatik hazırlar. Tek bir tablet ya da telefonla tüm mağaza operasyonunu çalıştırabilirsiniz.",
+        ],
+      },
+      {
+        heading: "Mobil POS ve Sanal POS Arasındaki Fark",
+        paragraphs: [
+          "Mobil POS, telefon veya tablet üzerinden çalışan bir programdır; sanal POS ise web tabanlı bir kasa ekranıdır. İkisi de barkod okutma, parçalı ödeme (nakit/kart/veresiye bölünmesi) ve IMEI'li cihaz satışı desteği sunmalıdır. Telefon dükkanı için asıl önemlisi, satış anında stoktan düşülmesi ve cari hesaba düşmesidir.",
+        ],
+      },
+      {
+        heading: "Telefon Bayii İçin POS'ta Aranan Özellikler",
+        list: [
+          "IMEI'li ve adetli ürünleri aynı sepetinde satabilme",
+          "Barkodlu hızlı satış ve termal fiş yazıcı desteği",
+          "Parçalı ödeme (nakit, kart, veresiye karışımı)",
+          "Şube bazlı stok düşümü ve gün sonu raporu",
+          "2. el cihaz alım-satım ve buyback entegrasyonu",
+        ],
+      },
+      {
+        heading: "Kasadaki Satış Stokla Çatışmasın",
+        paragraphs: [
+          "POS sistemi stok entegre değilse, gün sonunda kasa ile stok raporu birbirini tutmaz ve IMEI'li cihazın hangi müşteriye gittiği takip edilemez. VibeGSM'in barkodlu POS modülünde her satış anında stoktan düşülür, cari bakiye güncellenir ve servis akışıyla tek panelde görünür.",
+        ],
+      },
+      {
+        heading: "Sonuç",
+        paragraphs: [
+          "Cep telefonu POS cihazı ve sanal POS seçiminde yanlış karar, ay sonunda kasa farkı ve müşteri kaybı anlamına gelir. VibeGSM'i 7 gün boyunca ücretsiz deneyin, kasanızı ve stoklarınızı tek sistemde yönetmeye başlayın.",
         ],
       },
     ],
@@ -1822,6 +1882,350 @@ export const BLOG_POSTS: BlogPost[] = [
         heading: "VibeGSM ile Sıfır Hata Şeffaf Servis Yönetimi",
         paragraphs: [
           "VibeGSM Teknik Servis modülü, cihazı kabul ettiğiniz an 15 noktalı arıza kontrol listesini oluşturur ve tek tıkla fiş basıp WhatsApp mesajı gönderir.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "telefoncu-yazilimi-secim-rehberi",
+    title: "Telefoncu Yazılımı Türleri ve Seçim Rehberi 2026",
+    metaTitle: "Telefoncu Yazılımı Seçimi | Stok, POS ve Servis Programı Karşılaştırması",
+    focusKeyword: "telefon yazılımları",
+    description:
+      "Telefon bayi ve teknik servis için en uygun telefon yazılımını nasıl seçersiniz? Stok takibi, POS, IMEI yönetimi ve servis takip modüllerinin karşılaştırmalı rehberi.",
+    keywords: [
+      "telefon yazılımları",
+      "telefoncu yazılım seçimi",
+      "gsm dükkanı programı",
+      "telefon bayii otomasyon yazılımı",
+    ],
+    tags: ["Yazılım Seçimi", "Büyüme"],
+    date: "2026-08-05",
+    readingMinutes: 6,
+    excerpt:
+      "Piyassa da onlarca telefon yazılımı var; ama IMEI takibi, 2. el buyback ve teknik servis kabulü desteklemeyen genel bir program telefon bayisi için yetersiz kalır.",
+    sections: [
+      {
+        paragraphs: [
+          "Telefon bayileri ve teknik servisler için piyasada sayıları çok fazla olan telefon yazılımları arasında doğru olanı seçmek zor bir karardır. Bazı programlar sadece kasada satış yaparken, bazıları sadece stokta adet tutarken, gerçek ihtiyaç ise hepsinin tek sistemde birleşmesidir.",
+        ],
+      },
+      {
+        heading: "Telefon Yazılımında Aranan Temel Modüller",
+        list: [
+          "IMEI bazlı sıfır ve 2. el cihaz stok takibi",
+          "Barkodlu hızlı POS ve parçalı ödeme desteği",
+          "15 noktalı teknik servis kabul formu ve WhatsApp takip",
+          "Veresiye cari hesap ve vade hatırlatma",
+          "2. el alım-satım (buyback) muvafakatname üreteci",
+          "Çoklu şube ve konsolide kasa raporu",
+        ],
+      },
+      {
+        heading: "Genel POS ve Özel Telefon Yazılımı Arasındaki Fark",
+        paragraphs: [
+          "Bir market veya giyim mağazası için yazılmış genel POS programı, IMEI numarasıyla tekilleştirilmesi gereken akıllı telefonları doğru yönetemez. Telefon yazılımında asıl kritik nokta, her cihazın kendi IMEI'siyle stok kartı açılması ve satış anında otomatik kapanmasıdır.",
+        ],
+      },
+      {
+        heading: "Sonuç",
+        paragraphs: [
+          "VibeGSM, telefon bayileri ve teknik servisler için özel olarak geliştirilen bir telefon yazılımıdır. IMEI stoktan barkodlu POS'a, teknik servis kabulünden veresiye takibine kadar tüm modülleri tek panelde sunar. 7 gün ücretsiz deneyebilirsiniz.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "samsung-servis-takip-sorgulama-rehberi",
+    title: "Samsung Servis Takip Sorgulama Rehberi | Arıza Durumu Öğrenme",
+    metaTitle: "Samsung Servis Takip | Cihaz Arıza Durumu Sorgulama Rehberi",
+    focusKeyword: "samsung servis takip",
+    description:
+      "Samsung telefon servis takip sorgulama nasıl yapılır? Cihazın tamir aşamasını ve teslim tarihini öğrenmek için pratik rehber.",
+    keywords: [
+      "samsung servis takip",
+      "samsung telefon arıza sorgulama",
+      "samsung servis durumu öğrenme",
+      "cep telefonu servis takip programı",
+    ],
+    tags: ["Teknik Servis", "IMEI & Güvenlik"],
+    date: "2026-08-08",
+    readingMinutes: 5,
+    excerpt:
+      "Samsung cihazınız servisteyse ve 'cihazım ne zaman hazır olur' diyorsanız, servis takip sorgulama ile tamir sürecini anlık görebilirsiniz.",
+    sections: [
+      {
+        paragraphs: [
+          "Samsung servis takip sorgulama, cihazın kabul edildiği andan teslim edilene kadar hangi aşamada olduğunu gösterir. Teknik servislerde kağıt fişle yapılan takipte müşteri 'cihazım bitti mi' sorusunu telefonla sorduğunda telefon trafiği kilitlenir. Dijital servis takip ile bu sorun ortadan kalkar.",
+        ],
+      },
+      {
+        heading: "Samsung Cihaz Servis Takip Aşamaları",
+        list: [
+          "Cihaz kabul ve 15 noktalı fiziki muayene",
+          "Teşhis ve parça teklifi onayı",
+          "Parça bekleniyor / onarımda",
+          "Kalite kontrol ve test",
+          "Teslim hazır / müşteriye bilgilendirme",
+        ],
+      },
+      {
+        heading: "Dijital Servis Takip ile Müşteri İletişimi",
+        paragraphs: [
+          "VibeGSM servis takip yazılımında cihaz durumu her değiştiğinde müşteriye otomatik WhatsApp bildirimi gider. Müşteri link tıklayarak Samsung cihazının tamir aşamasını kendi telefonundan izler. Bu sayede dükkan içi telefon trafiği azalır ve müşteri memnuniyeti artar.",
+        ],
+      },
+      {
+        heading: "Sonuç",
+        paragraphs: [
+          "Samsung servis takip ve sorgulama sürecinizi dijitalleştirmek için VibeGSM'i 7 gün boyunca ücretsiz deneyin.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "samsung-onarim-takip-rehberi",
+    title: "Samsung Telefon Onarım Takip Rehberi | Ekran, Batarya ve Arıza Süreci",
+    metaTitle: "Samsung Telefon Onarım Takip | Ekran Batarya Değişim Süreci",
+    focusKeyword: "samsung onarım takip",
+    description:
+      "Samsung telefon onarım takip nasıl yapılır? Ekran değişimi, batarya değişimi ve arıza sürecini adım adım öğrenin. Servis takip rehberi.",
+    keywords: [
+      "samsung onarım takip",
+      "samsung ekran değişimi takip",
+      "samsung arıza takip programı",
+      "cep telefonu tamir takibi",
+    ],
+    tags: ["Teknik Servis", "Yedek Parça"],
+    date: "2026-08-12",
+    readingMinutes: 5,
+    excerpt:
+      "Samsung telefonunuzun ekranı veya batarısı değişirse, onarım sürecini takip etmek için doğru servis takip programına ihtiyacınız vardır.",
+    sections: [
+      {
+        paragraphs: [
+          "Samsung telefon onarım takip, cihazın servise girdiği andan adımdan adıma ilerler. Özellikle ekran değişimi veya batarya değişimi gibi yaygın onarımlarda, müşteri cihazının ne zaman hazır olacağını merak eder. Dijital onarım takip programı ile bu süreç şeffaf hale gelir.",
+        ],
+      },
+      {
+        heading: "Onarım Sürecinde Takip Edilmesi Gerekenler",
+        list: [
+          "Cihaz kabul tarihi ve IMEI numarası",
+          "Arıza tanımı (ekran kırık, batarya tükenik, şarj alınmıyor vb.)",
+          "Kullanılacak yedek parça (orijinal / kopya)",
+          "Onarım başlangıç ve tahmini bitiş tarihi",
+          "İşçilik ve parça toplam ücreti",
+        ],
+      },
+      {
+        heading: "Yedek Parça Stok Entegrasyonu",
+        paragraphs: [
+          "Samsung onarım takip programında en önemli nokta, kullanılan ekran veya batarının stoktan otomatik düşülmesidir. VibeGSM'de onarımda kullanılan parça anlık olarak envanterden düşer ve kârlılık raporu güncellenir.",
+        ],
+      },
+      {
+        heading: "Sonuç",
+        paragraphs: [
+          "Samsung telefon onarım takip sürecinizi VibeGSM ile dijitalleştirin, müşteriye canlı WhatsApp takip linki gönderin.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "gsm-bilisim-dukkan-otomasyonu",
+    title: "GSM Bilişim Dükkanı Otomasyon Yazılımı Ne İşe Yarar?",
+    metaTitle: "GSM Bilişim Otomasyon Yazılımı | Dükkan ve Servis Yönetimi",
+    focusKeyword: "gsm bilişim",
+    description:
+      "GSM bilişim dükkanı için otomasyon yazılımı nedir? Stok, POS, servis ve veresiye takibini tek sistemde birleştiren GSM bilişim çözümleri.",
+    keywords: [
+      "gsm bilişim",
+      "gsm dükkanı otomasyon yazılımı",
+      "telefon bayii bilişim programı",
+      "gsm mağaza otomasyonu",
+    ],
+    tags: ["Yazılım Seçimi", "Tedarik", "POS & Satış"],
+    date: "2026-08-15",
+    readingMinutes: 5,
+    excerpt:
+      "GSM bilişim dükkanları, toptan aksesuar satışı ve teknik servis akışını tek bir otomasyon yazılımıyla yönetmek için özel çözümlere ihtiyaç duyar.",
+    sections: [
+      {
+        paragraphs: [
+          "GSM bilişim dükkanları, toptan aksesuar, parça satışı ve teknik servis işlemlerini aynı anda yürütür. Bu yüzden genel bir muhasebe veya perakende programı yerine, GSM sektörüne özel bir otomasyon yazılımı gereklidir.",
+        ],
+      },
+      {
+        heading: "GSM Bilişim Otomasyonunun Temel İşlevleri",
+        list: [
+          "Toptan fatura üzerinden tek tıkla stok girişi",
+          "Barkodlu aksesuar satışı ve stok düşümü",
+          "İMEI'li sıfır / 2. el cihaz envanteri",
+          "Teknik servis cihaz kabul ve teslim takibi",
+          "Müşteri cari veresiye ve borç hatırlatma",
+        ],
+      },
+      {
+        heading: "Neden Bulut Tabanlı GSM Yazılımı?",
+        paragraphs: [
+          "Masaüstüne kurulan eski GSM bilişim programları bilgisayar çöktüğünde tüm veriyi kaybetme riski taşır. Bulut tabanlı otomasyon yazılımı ile verileriniz güvende, dükkanda olmasanız bile cep telefonunuzdan işletmenizi yönetebilirsiniz.",
+        ],
+      },
+      {
+        heading: "Sonuç",
+        paragraphs: [
+          "GSM bilişim dükkanınız için VibeGSM otomasyon yazılımını 7 gün boyunca ücretsiz deneyin.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "cep-telefonu-teknik-servis-programi",
+    title: "Cep Telefonu Teknik Servis Takip Programı | Cihaz Kabul ve Tamir Süreci",
+    metaTitle: "Cep Telefonu Teknik Servis Programı | Cihaz Kabul Takip Yazılımı",
+    focusKeyword: "cep telefonu teknik servis programı",
+    description:
+      "Cep telefonu teknik servis takip programı ile cihaz kabulden teslime kadar tüm süreci dijital olarak yönetin. 15 noktalı kabul formu ve WhatsApp bildirimi.",
+    keywords: [
+      "cep telefonu teknik servis programı",
+      "teknik servis takip yazılımı",
+      "cep telefonu tamir takip programı",
+      "servis cihaz kabul formu yazılımı",
+    ],
+    tags: ["Teknik Servis", "Yazılım Seçimi"],
+    date: "2026-08-18",
+    readingMinutes: 6,
+    excerpt:
+      "Cep telefonu teknik servisinde cihazın hangi aşamada olduğunu bilmek, müşteri güvenini ve işletme verimliliğini doğrudan etkiler.",
+    sections: [
+      {
+        paragraphs: [
+          "Cep telefonu teknik servis takip programı, cihazın dükkana kabul edildiği andan başlayarak teşhis, parça bekleme, tamir, test ve teslim aşamalarını dijital olarak kaydeder. Kağıt fişle yapılan takipte cihaz durumu bilinmediğinde müşteri şikayetleri artar.",
+        ],
+      },
+      {
+        heading: "15 Noktalı Cihaz Kabul Formu",
+        list: [
+          "Dokunmatik cam ve ekran durumu",
+          "Ön ve arka kamera testi",
+          "FaceID / TrueTone çalışıyor mu",
+          "Şarj soketi ve bağlantı noktası",
+          "Ses hoparlörü ve mikrofon",
+          "Kasa çizikleri ve kozmetik durum",
+          "Kilit şifresi ve hesap durumu",
+          "Wi-Fi, Bluetooth ve ağ bağlantısı",
+          "Batarya sağlığı şarj döngüsü",
+          "Hoparlör ve mikrofon testi",
+          "Vibrasyon motoru",
+          "Sensörler (ölçer, ışık, yakınlık)",
+          "Antrasit / su hasarı göstergesi",
+          "SIM kart yuvası ve tray",
+          "Müşteri beyan arıza tanımı",
+        ],
+      },
+      {
+        heading: "Otomatik WhatsApp Takip Linki",
+        paragraphs: [
+          "Cihaz kabul edildiği anda müşteriye barkodlu teslim fişi basılır ve canlı WhatsApp takip linki gönderilir. Müşteri cihazının durumunu kendi telefonundan izler, bu sayede 'cihazım bitti mi' telefon aramaları azalır.",
+        ],
+      },
+      {
+        heading: "Sonuç",
+        paragraphs: [
+          "Cep telefonu teknik servis takip programıyla servisinizi dijitalleştirin, müşteri tartışmalarını önleyin. 7 gün ücretsiz deneyin.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "gsm-bayisi-prim-hakedis-sistemi",
+    title: "GSM Bayisi Prim ve Hakediş Sistemi Nasıl Kurulur?",
+    metaTitle: "GSM Bayisi Prim Sistemi | Telefoncu Personel Hakediş Hesaplama",
+    focusKeyword: "bayi prim sistemi",
+    description:
+      "GSM bayisi için adil bir prim ve hakediş sistemi nasıl kurulur? Sabit maaş, kâr payı ve ciro oranlarıyla personel performans takibi rehberi.",
+    keywords: [
+      "bayi prim sistemi",
+      "gsm bayisi personel prim",
+      "telefoncu personel maaş ve prim",
+      "servis personel hakediş hesaplama",
+    ],
+    tags: ["Personel & Prim", "Büyüme"],
+    date: "2026-08-20",
+    readingMinutes: 5,
+    excerpt:
+      "GSM bayilerinde personel prim sistemi doğru hesaplanmadığında hem personel hem işletme sahibi için güven sorunu ortaya çıkar.",
+    sections: [
+      {
+        paragraphs: [
+          "GSM bayisi prim ve hakediş sistemi, sabit maaşın yanında satış ciosundan veya kârından yüzde oranında prim ödenen bir yapıdır. Bu hesaplama elle, kağıt üzerinde yapıldığında hata payı yüksek olur ve personel 'bu rakam nereden çıktı' diye sorar.",
+        ],
+      },
+      {
+        heading: "Prim Model Türleri",
+        list: [
+          "Kâr payı: Satılan ürün veya hizmetin maliyeti düşüldükten sonraki net kârın yüzdesi",
+          "Ciro payı: Toplam satış tutarından belirli bir yüzde",
+          "Karışık model: Sabit prim + performans primleri",
+        ],
+      },
+      {
+        heading: "Prim Hesaplamasının Şeffaf Olmasının Önemi",
+        paragraphs: [
+          "Personel kendi yaptığı satış, doğan kâr ve karşılık gelen primi görebildiğinde sisteme güveni artar. VibeGSM personel yönetim modülünde sabit maaş, kâr/ciro oranı ve ek haklar personel bazında tanımlanır; hakediş dönemsel hesaplanıp cari hesaba işlenir.",
+        ],
+      },
+      {
+        heading: "Sonuç",
+        paragraphs: [
+          "GSM bayisi prim sisteminizi VibeGSM ile kurun, personel performansını şeffaf bir şekilde takip edin.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "cep-telefonu-garanti-suresi-sorgulama-rehberi",
+    title: "Cep Telefonu Garanti Süresi Sorgulama Rehberi | E-Devlet ve IMEI",
+    metaTitle: "Cep Telefonu Garanti Süresi Sorgulama | IMEI ile Garanti Takip",
+    focusKeyword: "garanti süresi sorgulama",
+    description:
+      "Cep telefonu garanti süresi sorgulama nasıl yapılır? IMEI numarasıyla telefonun garanti durumunu öğrenmek için pratik rehber.",
+    keywords: [
+      "garanti süresi sorgulama",
+      "cep telefonu garanti sorgulama",
+      "imei ile garanti sorgulama",
+      "telefon garanti süresi öğrenme",
+    ],
+    tags: ["IMEI & Güvenlik", "Teknik Servis"],
+    date: "2026-08-22",
+    readingMinutes: 5,
+    excerpt:
+      "Cep telefonunuzun garanti süresi dolmuş mu? IMEI numarasıyla garanti sorgulama ile cihazınızın garanti durumunu anlık öğrenebilirsiniz.",
+    sections: [
+      {
+        paragraphs: [
+          "Cep telefonu garanti süresi sorgulama, cihazın IMEI numarası üzerinden yapılır. Marka ve modele göre garanti süresi farklıdır; genellikle 1 veya 2 yıldır. Garanti süresi dolmuşsa, tekrar gelen aynı arızada ücretli tamir yapılması gerekebilir.",
+        ],
+      },
+      {
+        heading: "Garanti Sorgulama Adımları",
+        list: [
+          "Cihazın IMEI numarasını öğrenin (*#06#)",
+          "Markanın resmi web sitesinde garanti sorgulama sayfasına gidin",
+          "IMEI numarasını girerek garanti durumunu sorgulayın",
+          "Servis kayıtlarınızı saklayarak garanti talebinizi destekleyin",
+        ],
+      },
+      {
+        heading: "Teknik Servis Garanti Takibi",
+        paragraphs: [
+          "VibeGSM teknik servis modülünde, yapılan her tamirin garanti süresi ve tarihi kaydedilir. Aynı cihaz tekrar geldiğinde önceki işlemin garanti kapsamında olup olmadığı tek aramayla görülür. Bu sayede haksız garanti talepleri önlenir ve müşteri şeffaflığı artar.",
+        ],
+      },
+      {
+        heading: "Sonuç",
+        paragraphs: [
+          "Cep telefonu garanti süresi sorgulama ve takip sürecinizi VibeGSM ile dijitalleştirin.",
         ],
       },
     ],

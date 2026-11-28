@@ -56,6 +56,75 @@ const CITIES: Record<string, { name: string; region: string; description: string
     region: "İç Anadolu",
     description: "Kayseri GSM dükkanları için IMEI envanteri, aksesuar satışı, yedek parça düşümü ve veresiye borç takibi.",
   },
+  mersin: {
+    name: "Mersin",
+    region: "Akdeniz",
+    description: "Mersin telefon bayileri için POS, IMEI stok ve teknik servis takibini tek panelde birleştiren bulut yazılım.",
+  },
+  eskisehir: {
+    name: "Eskişehir",
+    region: "İç Anadolu",
+    description: "Eskişehir GSM dükkanları için barkodlu satış, servis kabul formu ve cari hesap otomasyonu.",
+  },
+  samsun: {
+    name: "Samsun",
+    region: "Karadeniz",
+    description: "Samsun telefoncuları için stok, veresiye ve 2. el alım süreçlerini dijitalleştiren yönetim programı.",
+  },
+  trabzon: {
+    name: "Trabzon",
+    region: "Karadeniz",
+    description: "Trabzon teknik servisleri ve bayileri için cihaz kabul, parça düşümü ve WhatsApp takip linki otomasyonu.",
+  },
+  diyarbakir: {
+    name: "Diyarbakır",
+    region: "Güneydoğu Anadolu",
+    description: "Diyarbakır GSM bayileri için IMEI takibi, taksit yönetimi ve çoklu şube kontrolü sunan bulut panel.",
+  },
+  sanliurfa: {
+    name: "Şanlıurfa",
+    region: "Güneydoğu Anadolu",
+    description: "Şanlıurfa telefon dükkanları için hızlı POS, stok uyarısı ve veresiye hatırlatma sistemi.",
+  },
+  denizli: {
+    name: "Denizli",
+    region: "Ege",
+    description: "Denizli telefon bayileri için servis, stok ve tahsilatı tek ekranda toplayan yönetim yazılımı.",
+  },
+  sakarya: {
+    name: "Sakarya",
+    region: "Marmara",
+    description: "Sakarya GSM dükkanları için 2. el sözleşme, IMEI envanter ve teknik servis kabul otomasyonu.",
+  },
+  tekirdag: {
+    name: "Tekirdağ",
+    region: "Marmara",
+    description: "Tekirdağ telefoncuları için bulut stok, POS ve cari takip ile dükkanı her yerden yönetme imkânı.",
+  },
+  balikesir: {
+    name: "Balıkesir",
+    region: "Marmara",
+    description: "Balıkesir GSM bayileri için tamir takip, yedek parça stoğu ve taksit tahsilat yönetimi.",
+  },
+};
+
+const LOCAL_INFO: Record<string, string> = {
+  konya:
+    "Konya merkez (Selçuklu, Meram, Karatay) ile Akşehir, Ereğli ve Çumra ilçelerindeki GSM dükkanları ve teknik servisler için IMEI envanter, hızlı POS satışı ve 2. el cihaz alım sözleşmesi rehberi. Konya'da telefoncu dükkanı açanlar için veresiye borç takibi ve kredi limiti kontrolü kritik öneme sahiptir.",
+  kayseri:
+    "Kayseri Merkez, Kocasinan ve Melikgazi ile Sultanhanı, İncesu ve Tomarza'daki GSM dükkanları için IMEI envanteri, aksesuar satışı, yedek parça düşümü ve veresiye borç takibi. Kayseri telefoncularının kasa mutabakatını tek panelden yönetin.",
+  izmir:
+    "İzmir Konak, Karşıyaka, Çiğli, Bornova, Buca ve Alsancak'daki telefon bayileri ve teknik servisleri için teknik servis kabul formu, barkodlu POS ve 2. el buyback yazılımı. İzmir'de cep telefonu servisi işletmenizi dijitalleştirin.",
+  gaziantep:
+    "Gaziantep Şehitkamil, Şahinbey, Nizip ve Oğuzeli'deki telefon dükkanları için GSMP backoffice mantığıyla tam teşekküllü mağaza ve tamir otomasyonu. Gaziantep telefoncu programıyla stoğunuzu tek panelden takip edin.",
+  ankara:
+    "Ankara Çankaya, Keçiören, Mamak, Yenimahalle, Etimesgut ve Gölbaşı'deki GSM dükkanları, tamirhaneler ve telefon satıcıları için IMEI stok, veresiye ve POS otomasyonu. Ankara'da telefoncu dükkanı açanlar için hızlı başlangıç rehberi.",
+  bursa:
+    "Bursa Osmangazi, Yıldırım, Nilüfer, Gemlik, Mudanya ve İnegöl'deki GSM dükkanları ve telefon tamir merkezleri için bulut tabanlı stok, kargo ve veresiye takip sistemi. Bursa'da telefon bayii işletmenizi büyütün.",
+  adana:
+    "Adana Seyhan, Yüreğir, Çukurova, Sarıçam ve Kozan'daki cep telefonu bayileri için IMEI takibi, veresiye borç kontrolü ve 2. el cihaz alım sözleşmesi jeneratörü. Adana telefoncular için yerel destek.",
+  default:
+    "Çevredeki ilçelerdeki GSM dükkanları ve teknik servisler için bulut tabanlı stok, POS, veresiye ve 2. el buyback otomasyonu.",
 };
 
 type Props = {
@@ -90,7 +159,7 @@ export default function CitySeoPage({ params }: Props) {
     notFound();
   }
 
-  const jsonLd = {
+  const serviceJsonLd = {
     "@context": "https://schema.org",
     "@type": "Service",
     name: `${cityInfo.name} Telefoncu ve Teknik Servis Yönetim Yazılımı`,
@@ -106,10 +175,79 @@ export default function CitySeoPage({ params }: Props) {
     description: cityInfo.description,
   };
 
+  const localBusinessJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: `VibeGSM ${cityInfo.name} Telefoncu ve Teknik Servis`,
+    description: cityInfo.description,
+    url: `${BASE_URL}/sehirler/${cityKey}`,
+    telephone: "+905454403452",
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: cityInfo.name,
+      addressCountry: "TR",
+    },
+    serviceArea: {
+      "@type": "City",
+      name: cityInfo.name,
+    },
+  };
+
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Ana Sayfa", item: BASE_URL },
+      { "@type": "ListItem", position: 2, name: "Şehirler", item: `${BASE_URL}/sehirler/istanbul` },
+      { "@type": "ListItem", position: 3, name: cityInfo.name, item: `${BASE_URL}/sehirler/${cityKey}` },
+    ],
+  };
+
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: [
+      {
+        "@type": "Question",
+        name: `${cityInfo.name} telefoncu programı Excel'den ne fark sağlar?`,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Excel'de IMEI tekilleştirme, şube bazlı stok ve otomatik veresiye hatırlatma yoktur. VibeGSM tümünü tek panelde otomatik yapar.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: `${cityInfo.name} teknik servis için kabul formu basabilir miyim?`,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Evet. 15 noktalı fiziki muayene formu barkodlu fiş olarak basılır ve müşteriye canlı WhatsApp takip linki gönderilir.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "Geçiş sürecinde verilerim kaybolur mu?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Hayır. Mevcut Excel ve defter kayıtlarınız ekibimizle birlikte aktarılır, 7 gün ücretsiz deneme ile risksiz başlarsınız.",
+        },
+      },
+    ],
+  };
+
   return (
     <main className="min-h-screen bg-[#fbfcfe] text-slate-900">
       {/* eslint-disable-next-line react/no-danger */}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify([
+            serviceJsonLd,
+            localBusinessJsonLd,
+            breadcrumbJsonLd,
+            faqJsonLd,
+          ]),
+        }}
+      />
 
       <PublicHeader />
 
@@ -172,7 +310,30 @@ export default function CitySeoPage({ params }: Props) {
           </div>
         </div>
 
-
+        {/* Yerel içerik */}
+        <div className="mt-12 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
+            {cityInfo.name} Yerel İhtiyaçlar
+          </p>
+          <p className="text-sm leading-relaxed text-slate-600">
+            {LOCAL_INFO[cityKey] ?? LOCAL_INFO.default}
+          </p>
+          <p className="mt-4 text-sm font-bold text-slate-900">
+            {cityInfo.name}&apos;deki dükkanınız için 7 gün ücretsiz deneme almak isterseniz{" "}
+            <Link href="/kayit" className="text-blue-600 underline underline-offset-4">
+              hesap oluşturun
+            </Link>{" "}
+            veya <a
+              href={`https://wa.me/905454403452?text=${encodeURIComponent(`Merhaba, ${cityInfo.name} dükkanım için VibeGSM hakkında bilgi almak istiyorum.`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-600 underline underline-offset-4"
+            >
+              WhatsApp ile ulaşın
+            </a>
+            .
+          </p>
+        </div>
 
         {/* CTA Conversion Box */}
         <div className="mt-12 rounded-3xl border border-blue-200 bg-gradient-to-br from-blue-900 via-slate-900 to-slate-950 p-6 text-white text-center shadow-xl md:p-10">
@@ -202,7 +363,19 @@ export default function CitySeoPage({ params }: Props) {
 
         {/* Other Cities Links */}
         <div className="mt-12 border-t border-slate-200 pt-8">
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Diğer Şehirler</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">İlgili rehberler</p>
+          <div className="grid gap-3 text-sm md:grid-cols-3">
+            <Link href="/blog/teknik-servis-yonetim-yazilimi" className="rounded-2xl border border-slate-200 bg-white p-4 font-bold text-slate-800 hover:border-blue-200 hover:text-blue-700">
+              Teknik servis yönetim rehberi →
+            </Link>
+            <Link href="/blog/telefon-bayii-stok-takip-sistemi" className="rounded-2xl border border-slate-200 bg-white p-4 font-bold text-slate-800 hover:border-blue-200 hover:text-blue-700">
+              Stok takip sistemi kurulumu →
+            </Link>
+            <Link href="/karsilastir/excel" className="rounded-2xl border border-slate-200 bg-white p-4 font-bold text-slate-800 hover:border-blue-200 hover:text-blue-700">
+              Excel vs VibeGSM karşılaştırma →
+            </Link>
+          </div>
+          <p className="mt-8 text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Diğer Şehirler</p>
           <div className="flex flex-wrap gap-2 text-xs">
             {Object.entries(CITIES).map(([slug, c]) => (
               <Link
