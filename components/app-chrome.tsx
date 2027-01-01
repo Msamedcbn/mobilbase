@@ -34,6 +34,8 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
     pathname?.startsWith("/studio") ||
     pathname?.startsWith("/blog") ||
     pathname?.startsWith("/karsilastir") ||
+    pathname === "/teknik-servis-programi" ||
+    pathname === "/veresiye-takip-programi" ||
     pathname?.startsWith("/en-iyi-telefoncu-yazilimlari");
 
   // POS opens in its own tab as a standalone cash-register terminal — it

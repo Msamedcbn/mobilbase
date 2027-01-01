@@ -1,4 +1,4 @@
-﻿import { requireRole } from "@/lib/auth";
+import { requireRole } from "@/lib/auth";
 import { fail, ok } from "@/lib/api-response";
 import { getErrorCode, getErrorMessage, getErrorStatus } from "@/lib/errors";
 import { tradeInCheckoutSchema } from "@/lib/validations";
@@ -119,6 +119,8 @@ export async function POST(req: Request) {
       return tx.transaction.create({
         data: {
           transactionNo: `TRD-${Date.now()}`,
+          tenantId,
+          soldByUserId: auth.user.userId,
           type: "INCOME",
           paymentMethod,
           customerId: customerId ?? null,

@@ -8,6 +8,20 @@ import { isDbDisabledMode } from "@/lib/runtime-mode";
 import { readLocalStore, writeLocalStore, localId } from "@/lib/local-store";
 import { validateBuybackSellability } from "@/lib/buyback-stock";
 import { findPriceMismatch, resolveBranchPrice } from "@/lib/pos-pricing";
+import { saveInstallmentSale } from "@/lib/installment-sales";
+
+/**
+ * Satış transaction'ı içinde fırlatılır. `return { error }` ile çıkmak
+ * Prisma'da commit demektir; stok düşülmüş ama satış reddedilmiş kalırdı.
+ */
+class CheckoutError extends Error {
+  constructor(message: string, readonly code: "VALIDATION" | "NOT_FOUND" | "STOCK", readonly status: number) {
+    super(message);
+  }
+}
+
+// Prisma varsayılanı 5 sn; kalemi çok sepetlerde uzak veritabanına yetmiyordu.
+const CHECKOUT_TX_OPTIONS = { maxWait: 10_000, timeout: 30_000 };
 
 function generateNumericReceiptNo() {
   return `${Date.now()}${Math.floor(100 + Math.random() * 900)}`;
@@ -77,6 +91,13 @@ function legFinalAmount(leg: PaymentLeg) {
   return Math.round(leg.amount * 100) / 100;
 }
 
+function creditLimitMessage(limit: number, balance: number) {
+  const tl = (n: number) => `${n.toLocaleString("tr-TR")} TL`;
+  return limit <= 0
+    ? "Bu müşterinin veresiye limiti tanımlı değil (0 TL). Müşteriler ekranından limit girin veya nakit/kart seçin."
+    : `Müşterinin veresiye/taksit limiti aşılıyor (limit: ${tl(limit)}, mevcut borç: ${tl(balance)}).`;
+}
+
 function buildInstallmentSchedule(totalAmount: number, count: number) {
   const installments = [];
   const monthlyAmount = Math.round((totalAmount / count) * 100) / 100;
@@ -113,7 +134,13 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const parsed = posCheckoutSchema.safeParse(body);
-    if (!parsed.success) return fail("Checkout verisi geçersiz", "VALIDATION", 400);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      if (issue?.path.includes("unitPrice")) {
+        return fail("Sepette satış fiyatı girilmemiş ürün var. Stok ekranından fiyatını girin.", "VALIDATION", 400);
+      }
+      return fail(`Satış bilgileri eksik veya hatalı${issue ? `: ${issue.message}` : ""}`, "VALIDATION", 400);
+    }
 
     const { items, customerId, branchId, relatedBuybackId, tradeInRef } = parsed.data;
 
@@ -278,7 +305,7 @@ export async function POST(req: Request) {
           .reduce((sum, s) => sum + s.remainingAmount, 0);
         const limit = customer.creditLimit ?? 0;
         if (netBalance + activeInstallmentDebts + debtPortion > limit) {
-          return fail("Bu işlem müşterinin veresiye/taksit limitini aşmaktadır.", "VALIDATION", 400);
+          return fail(creditLimitMessage(limit, netBalance + activeInstallmentDebts), "VALIDATION", 400);
         }
       }
 
@@ -309,6 +336,7 @@ export async function POST(req: Request) {
           store.installmentSales.push({
             id: localId("inst-sale"),
             transactionNo,
+            tenantId: auth.user.tenantId ?? null,
             customerId: customerId || null,
             totalAmount: legAmount,
             installmentCount: count,
@@ -328,6 +356,7 @@ export async function POST(req: Request) {
         store.transactions!.unshift({
           id: localId("tr"),
           transactionNo,
+          tenantId: auth.user.tenantId ?? null,
           type: "INCOME" as const,
           paymentMethod: leg.method,
           customerId: customerId || null,
@@ -367,6 +396,7 @@ export async function POST(req: Request) {
     }
 
     const tenantId = auth.user.tenantId;
+    if (!tenantId) return fail("Satış için bir mağaza hesabıyla giriş yapın.", "FORBIDDEN", 403);
 
     const customer = await prisma.customer.findFirst({
       where: { id: customerId, tenantId },
@@ -381,7 +411,7 @@ export async function POST(req: Request) {
       }, 0);
       const limit = Number(customer.creditLimit);
       if (netBalance + debtPortion > limit) {
-        return fail("Bu işlem müşterinin veresiye/taksit limitini aşmaktadır.", "VALIDATION", 400);
+        return fail(creditLimitMessage(limit, netBalance), "VALIDATION", 400);
       }
     }
 
@@ -389,98 +419,81 @@ export async function POST(req: Request) {
       return fail("Indirim/fiyat override yetkisi sadece admin kullanicida", "FORBIDDEN", 403);
     }
 
+    const bankIds = [...new Set(legs.flatMap((l) => (l.bankAccountId ? [l.bankAccountId] : [])))];
+    if (bankIds.length > 0) {
+      const ownedBanks = await prisma.bankAccount.count({ where: { id: { in: bankIds }, tenantId } });
+      if (ownedBanks !== bankIds.length) return fail("Seçilen kasa/banka hesabı bulunamadı.", "NOT_FOUND", 404);
+    }
+
     const result = await prisma.$transaction(async (tx) => {
       const activeBranchId = branchId;
-      let productMap: Map<string, any>;
+      const productIds = items.map((i) => i.productId);
 
-      if (activeBranchId) {
-        const stocks = await tx.productBranchStock.findMany({
-          where: {
-            productId: { in: items.map((i) => i.productId) },
-            branchId: activeBranchId,
-          },
-        });
-        const stockMap = new Map(stocks.map((s) => [s.productId, s]));
-        const products = await tx.product.findMany({ where: { id: { in: items.map((i) => i.productId) }, tenantId } });
-        productMap = new Map(products.map((p) => [p.id, p]));
-        const stockItems = await tx.stockItem.findMany({
-          where: { tenantId, sku: { in: products.map((p) => p.barcode) } },
-          select: { id: true, sku: true, quantity: true, imei: true, isBuybackItem: true, buybackSaleEnabled: true, buybackProcessStatus: true, name: true },
-        });
-        const stockItemBySku = new Map(stockItems.map((s) => [s.sku, s]));
+      const products = await tx.product.findMany({
+        where: { id: { in: productIds }, tenantId },
+        include: { branchStocks: true },
+      });
+      const productMap = new Map(products.map((p) => [p.id, p]));
+      const stockItems = await tx.stockItem.findMany({
+        where: { tenantId, sku: { in: products.map((p) => p.barcode) } },
+        select: { id: true, sku: true, quantity: true, imei: true, isBuybackItem: true, buybackSaleEnabled: true, buybackProcessStatus: true, name: true },
+      });
+      const stockItemBySku = new Map(stockItems.map((s) => [s.sku, s]));
 
-        for (const item of items) {
-          const product = productMap.get(item.productId);
-          const bStock = stockMap.get(item.productId);
-          const currentStock = bStock ? bStock.stock : 0;
-          if (!product) return { error: fail(`Ürün bulunamadı: ${item.productId}`, "NOT_FOUND", 404) };
-          const stockItem = stockItemBySku.get(product.barcode);
-          const sellabilityError = validateBuybackSellability(stockItem);
-          if (sellabilityError) return { error: fail(sellabilityError, "VALIDATION", 400) };
-          if (currentStock < item.quantity) {
-            return { error: fail(`${product.name} için şube stoğu yetersiz (Stok: ${currentStock})`, "STOCK", 409) };
-          }
-          if (stockItem && stockItem.quantity < item.quantity) {
-            return { error: fail(`${product.name} için stok kartı miktarı yetersiz (Stok: ${stockItem.quantity})`, "STOCK", 409) };
-          }
+      for (const item of items) {
+        const product = productMap.get(item.productId);
+        if (!product) throw new CheckoutError("Sepetteki ürün bulunamadı.", "NOT_FOUND", 404);
+
+        const stockItem = stockItemBySku.get(product.barcode);
+        const sellabilityError = validateBuybackSellability(stockItem);
+        if (sellabilityError) throw new CheckoutError(sellabilityError, "VALIDATION", 400);
+        if (stockItem && stockItem.quantity < item.quantity) {
+          throw new CheckoutError(`${product.name} için stok kartı miktarı yetersiz (Stok: ${stockItem.quantity})`, "STOCK", 409);
         }
 
-        for (const item of items) {
-          await tx.productBranchStock.update({
-            where: {
-              productId_branchId: {
-                productId: item.productId,
-                branchId: activeBranchId,
-              },
-            },
+        // Product.stock toplamdır, şube stokları onun dağılımıdır. İki satış
+        // yolu da ikisini birlikte düşer; yoksa genelden satılan tek cihaz
+        // şubede satılabilir görünmeye devam ederdi.
+        if (activeBranchId) {
+          const sold = await tx.productBranchStock.updateMany({
+            where: { productId: product.id, branchId: activeBranchId, stock: { gte: item.quantity } },
             data: { stock: { decrement: item.quantity } },
           });
-          const product = productMap.get(item.productId);
-          const stockItem = product ? stockItemBySku.get(product.barcode) : undefined;
-          if (stockItem) {
-            const remaining = stockItem.quantity - item.quantity;
-            // Serialized (IMEI) stock cards represent a single unique unit — once sold
-            // there is nothing left to restock, so remove the card instead of leaving
-            // a zeroed-out row behind.
-            if (stockItem.imei && remaining <= 0) {
-              await tx.stockItem.delete({ where: { id: stockItem.id } });
-            } else {
-              await tx.stockItem.update({ where: { id: stockItem.id }, data: { quantity: { decrement: item.quantity } } });
-            }
+          if (sold.count === 0) {
+            const available = product.branchStocks.find((b) => b.branchId === activeBranchId)?.stock ?? 0;
+            throw new CheckoutError(`${product.name} için şube stoğu yetersiz (Stok: ${available})`, "STOCK", 409);
           }
-        }
-      } else {
-        const products = await tx.product.findMany({ where: { id: { in: items.map((i) => i.productId) }, tenantId } });
-        productMap = new Map(products.map((p) => [p.id, p]));
-        const stockItems = await tx.stockItem.findMany({
-          where: { tenantId, sku: { in: products.map((p) => p.barcode) } },
-          select: { id: true, sku: true, quantity: true, imei: true, isBuybackItem: true, buybackSaleEnabled: true, buybackProcessStatus: true, name: true },
-        });
-        const stockItemBySku = new Map(stockItems.map((s) => [s.sku, s]));
-
-        for (const item of items) {
-          const product = productMap.get(item.productId);
-          if (!product) return { error: fail(`Ürün bulunamadı: ${item.productId}`, "NOT_FOUND", 404) };
-          const stockItem = stockItemBySku.get(product.barcode);
-          const sellabilityError = validateBuybackSellability(stockItem);
-          if (sellabilityError) return { error: fail(sellabilityError, "VALIDATION", 400) };
-          if (product.stock < item.quantity) return { error: fail(`${product.name} icin stok yetersiz`, "STOCK", 409) };
-          if (stockItem && stockItem.quantity < item.quantity) {
-            return { error: fail(`${product.name} için stok kartı miktarı yetersiz (Stok: ${stockItem.quantity})`, "STOCK", 409) };
+          await tx.product.updateMany({
+            where: { id: product.id, stock: { gte: item.quantity } },
+            data: { stock: { decrement: item.quantity } },
+          });
+        } else {
+          const sold = await tx.product.updateMany({
+            where: { id: product.id, stock: { gte: item.quantity } },
+            data: { stock: { decrement: item.quantity } },
+          });
+          if (sold.count === 0) {
+            throw new CheckoutError(`${product.name} için stok yetersiz (Stok: ${product.stock})`, "STOCK", 409);
+          }
+          let excess =
+            product.branchStocks.reduce((sum, b) => sum + b.stock, 0) - (product.stock - item.quantity);
+          for (const branchStock of product.branchStocks) {
+            if (excess <= 0) break;
+            const take = Math.min(excess, branchStock.stock);
+            if (take <= 0) continue;
+            await tx.productBranchStock.update({ where: { id: branchStock.id }, data: { stock: { decrement: take } } });
+            excess -= take;
           }
         }
 
-        for (const item of items) {
-          await tx.product.update({ where: { id: item.productId }, data: { stock: { decrement: item.quantity } } });
-          const product = productMap.get(item.productId);
-          const stockItem = product ? stockItemBySku.get(product.barcode) : undefined;
-          if (stockItem) {
-            const remaining = stockItem.quantity - item.quantity;
-            if (stockItem.imei && remaining <= 0) {
-              await tx.stockItem.delete({ where: { id: stockItem.id } });
-            } else {
-              await tx.stockItem.update({ where: { id: stockItem.id }, data: { quantity: { decrement: item.quantity } } });
-            }
+        if (stockItem) {
+          // Serialized (IMEI) stock cards represent a single unique unit — once sold
+          // there is nothing left to restock, so remove the card instead of leaving
+          // a zeroed-out row behind.
+          if (stockItem.imei && stockItem.quantity - item.quantity <= 0) {
+            await tx.stockItem.delete({ where: { id: stockItem.id } });
+          } else {
+            await tx.stockItem.update({ where: { id: stockItem.id }, data: { quantity: { decrement: item.quantity } } });
           }
         }
       }
@@ -544,9 +557,29 @@ export async function POST(req: Request) {
               description: `${transaction.transactionNo} no'lu POS satış borcu${leg.method === "INSTALLMENT" ? ` (${leg.installmentCount || 1} Taksit)` : ""}`,
             },
           });
+          if (leg.method === "INSTALLMENT") {
+            const count = leg.installmentCount || 1;
+            const installments = buildInstallmentSchedule(legAmount, count);
+            await saveInstallmentSale(
+              tenantId,
+              {
+                id: localId("inst-sale"),
+                transactionNo,
+                customerId,
+                totalAmount: legAmount,
+                installmentCount: count,
+                interestRate: leg.interestRate || 0,
+                remainingAmount: legAmount,
+                createdAt: new Date().toISOString(),
+                installments,
+              },
+              tx,
+            );
+            installmentsToReturn = installments;
+          }
         } else if (leg.bankAccountId) {
           const bank = await tx.bankAccount.findFirst({ where: { id: leg.bankAccountId, tenantId } });
-          if (!bank) return { error: fail("Banka hesabi bulunamadi", "NOT_FOUND", 404) };
+          if (!bank) throw new CheckoutError("Seçilen kasa/banka hesabı bulunamadı.", "NOT_FOUND", 404);
           await tx.bankAccount.update({
             where: { id: leg.bankAccountId },
             data: { balance: { increment: legAmount } },
@@ -557,38 +590,10 @@ export async function POST(req: Request) {
       }
 
       return { createdLegs, groupTransactionNo };
-    });
-
-    if ("error" in result) return result.error;
+    }, CHECKOUT_TX_OPTIONS);
 
     const { createdLegs, groupTransactionNo } = result;
     const primaryTransaction = createdLegs[0].transaction;
-
-    // Installment schedules still live in the local JSON store even in DB mode
-    // (existing architecture) — write one per INSTALLMENT leg.
-    if (legs.some((l) => l.method === "INSTALLMENT")) {
-      const store = await readLocalStore();
-      if (!store.installmentSales) store.installmentSales = [];
-      for (const { transaction, leg } of createdLegs) {
-        if (leg.method !== "INSTALLMENT") continue;
-        const legAmount = legFinalAmount(leg);
-        const count = leg.installmentCount || 1;
-        const installments = buildInstallmentSchedule(legAmount, count);
-        store.installmentSales.push({
-          id: localId("inst-sale"),
-          transactionNo: transaction.transactionNo,
-          customerId: customerId || null,
-          totalAmount: legAmount,
-          installmentCount: count,
-          interestRate: leg.interestRate || 0,
-          remainingAmount: legAmount,
-          createdAt: new Date().toISOString(),
-          installments,
-        });
-        installmentsToReturn = installments;
-      }
-      await writeLocalStore(store);
-    }
 
     await writeAuditLog({
       action: "POS_CHECKOUT",
@@ -598,6 +603,9 @@ export async function POST(req: Request) {
       tenantId: auth.user?.tenantId ?? null,
       customerId: primaryTransaction.customerId ?? undefined,
       detail: `${groupTransactionNo} / ${totalFinalAmount.toString()}${isSplit ? ` / ${legs.length} bacak` : ""}`,
+    }).catch((error) => {
+      // Satış kesinleşti; denetim kaydı hatası kasiyere "satış başarısız" dememeli.
+      console.error("[pos-checkout] denetim kaydı yazılamadı", error);
     });
 
     return ok({
@@ -623,6 +631,8 @@ export async function POST(req: Request) {
       installments: installmentsToReturn,
     }, 201, "Satış tamamlandi");
   } catch (error) {
+    if (error instanceof CheckoutError) return fail(error.message, error.code, error.status);
+    console.error("[pos-checkout]", error);
     return fail(getErrorMessage(error), getErrorCode(error), getErrorStatus(error));
   }
 }

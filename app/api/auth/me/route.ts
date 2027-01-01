@@ -4,16 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { isDbDisabledMode } from "@/lib/runtime-mode";
 import { readLocalStore } from "@/lib/local-store";
 import { isTenantFrozenFromNotes } from "@/lib/tenant-metadata";
-
-const DEFAULT_ROLE_PERMISSIONS = {
-  PLATFORM_OWNER: ["pos", "repairs", "stock", "invoicing", "buyback", "branches"],
-  ADMIN: ["pos", "repairs", "stock", "invoicing", "buyback", "branches"],
-  MANAGER: ["pos", "repairs", "stock", "invoicing", "buyback", "branches"],
-  CASHIER: ["pos"],
-  TECHNICIAN: ["repairs"],
-  ACCOUNTANT: ["invoicing"],
-  STUDIO_OPERATOR: [] as string[],
-};
+import { resolveRolePermissions } from "@/lib/role-permissions";
 
 const DEFAULT_ACTIVE_MODULES = {
   pos: true,
@@ -42,7 +33,7 @@ export async function GET() {
   }
   
   let tenantName = "VibeGSM";
-  let rolePermissions = DEFAULT_ROLE_PERMISSIONS;
+  let rolePermissions = resolveRolePermissions(null);
   let activeModules = DEFAULT_ACTIVE_MODULES;
   let branding: { accentColor?: string; logoUrl?: string } = {};
 
@@ -56,7 +47,7 @@ export async function GET() {
         tenantName = customer.fullName;
         if (customer.notes) {
           const parsed = JSON.parse(customer.notes);
-          if (parsed.rolePermissions) rolePermissions = parsed.rolePermissions;
+          rolePermissions = resolveRolePermissions(parsed.rolePermissions);
           if (parsed.modules) activeModules = { ...parsed.modules };
           if (parsed.branding) branding = parsed.branding;
         }
@@ -69,7 +60,7 @@ export async function GET() {
         tenantName = customer.fullName;
         if (customer.notes) {
           const parsed = JSON.parse(customer.notes);
-          if (parsed.rolePermissions) rolePermissions = parsed.rolePermissions;
+          rolePermissions = resolveRolePermissions(parsed.rolePermissions);
           if (parsed.modules) activeModules = { ...parsed.modules };
           if (parsed.branding) branding = parsed.branding;
         }

@@ -190,6 +190,16 @@ export function BuybackCalculator({ brands, models }: { brands: string[]; models
               <div className="mt-6 rounded-2xl bg-emerald-400/10 border border-emerald-400/20 p-5 text-center">
                 <p className="text-sm font-black text-emerald-200">Talebiniz alındı!</p>
                 <p className="mt-1 text-xs text-slate-400">En kısa sürede size dönüş yapacağız.</p>
+                <div className="mt-4 rounded-xl bg-white/[0.04] border border-white/10 p-4">
+                  <p className="text-xs font-bold text-white">Telefon dükkanınız mı var?</p>
+                  <p className="mt-1 text-xs text-slate-400">Bu hesaplama aracını kendi sitenizde değil, dükkanınızda kullanın: otomatik sözleşme + stok kaydı ile.</p>
+                  <a
+                    href="/kayit"
+                    className="mt-3 inline-block rounded-full bg-blue-200 px-5 py-2.5 text-xs font-black text-[#06111f] transition hover:bg-white"
+                  >
+                    Dükkanım İçin 7 Gün Ücretsiz Dene →
+                  </a>
+                </div>
               </div>
             )}
 

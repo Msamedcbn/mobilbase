@@ -3,15 +3,32 @@ import { requireRole } from "@/lib/auth";
 import { getErrorCode, getErrorMessage, getErrorStatus } from "@/lib/errors";
 import { fail, ok } from "@/lib/api-response";
 import { isDbDisabledMode } from "@/lib/runtime-mode";
-import { readLocalStore, writeLocalStore, localId } from "@/lib/local-store";
+import { readLocalStore, writeLocalStore, localId, type LocalStore } from "@/lib/local-store";
+import { listInstallmentSales, saveInstallmentSale } from "@/lib/installment-sales";
+import type { Prisma } from "@prisma/client";
+
+/**
+ * Veritabanı modunda yalnızca bu tenant'ın taksit planlarını taşıyan boş bir
+ * store döner; yerel JSON dosyasına ne okuma ne yazma yapılır.
+ */
+async function loadStore(tenantId: string | null): Promise<LocalStore> {
+  if (isDbDisabledMode()) return readLocalStore();
+  return {
+    customers: [],
+    accountEntries: [],
+    transactions: [],
+    bankAccounts: [],
+    installmentSales: await listInstallmentSales(tenantId),
+  } as unknown as LocalStore;
+}
 
 export async function GET() {
-  const auth = requireRole(["ADMIN", "CASHIER"]);
+  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER"]);
   if (auth.error) return auth.error;
   const tenantId = auth.user.tenantId || null;
 
   try {
-    const store = await readLocalStore();
+    const store = await loadStore(tenantId);
     const installmentSales = (store.installmentSales || []).filter((s) => s.tenantId === tenantId);
 
     let resolvedSales = [];
@@ -49,7 +66,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const auth = requireRole(["ADMIN", "CASHIER"]);
+  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER"]);
   if (auth.error) return auth.error;
   const tenantId = auth.user.tenantId || null;
 
@@ -76,7 +93,7 @@ export async function POST(req: Request) {
     }
 
     const totalAmount = Math.round(amountVal * (1 + interestVal / 100) * 100) / 100;
-    const store = await readLocalStore();
+    const store = await loadStore(tenantId);
 
     let limit = 0;
     let netBalance = 0;
@@ -215,8 +232,12 @@ export async function POST(req: Request) {
       createdAt: new Date().toISOString(),
       installments,
     };
-    store.installmentSales.push(newSale);
-    await writeLocalStore(store);
+    if (isDbDisabledMode()) {
+      store.installmentSales.push(newSale);
+      await writeLocalStore(store);
+    } else {
+      await saveInstallmentSale(tenantId!, newSale);
+    }
 
     return ok(newSale, 201, "Taksit planı başarıyla oluşturuldu.");
   } catch (error) {
@@ -225,8 +246,10 @@ export async function POST(req: Request) {
 }
 
 export async function PUT(req: Request) {
-  const auth = requireRole(["ADMIN", "CASHIER"]);
+  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER"]);
   if (auth.error) return auth.error;
+  const tenantId = auth.user.tenantId || null;
+  if (!tenantId && !isDbDisabledMode()) return fail("Tenant bağlamı bulunamadı", "FORBIDDEN", 403);
 
   try {
     const body = await req.json();
@@ -236,12 +259,12 @@ export async function PUT(req: Request) {
       return fail("installments parametresi dizi (array) olmalıdır.", "VALIDATION", 400);
     }
 
-    const store = await readLocalStore();
+    const store = await loadStore(tenantId);
     const dbDisabled = isDbDisabledMode();
 
     // Map to track bank balance adjustments: bankId -> adjustmentAmount
     const bankAdjustments: Record<string, number> = {};
-    const dbOperations: Array<() => Promise<void>> = [];
+    const dbOperations: Array<(tx: Prisma.TransactionClient) => Promise<void>> = [];
 
     // Affected sales list to recalculate remainingAmount and totalAmount
     const affectedSaleIds = new Set<string>();
@@ -251,7 +274,7 @@ export async function PUT(req: Request) {
 
       if (!saleId || !installmentId) continue;
 
-      const sale = store.installmentSales?.find((s) => s.id === saleId);
+      const sale = store.installmentSales?.find((s) => s.id === saleId && s.tenantId === tenantId);
       if (!sale) continue;
 
       const installment = sale.installments.find((i) => i.id === installmentId);
@@ -319,14 +342,14 @@ export async function PUT(req: Request) {
 
         // Database DB operations queue
         if (!dbDisabled) {
-          dbOperations.push(async () => {
-            await prisma.bankAccount.update({
-              where: { id: newBank },
+          dbOperations.push(async (tx) => {
+            await tx.bankAccount.update({
+              where: { id: newBank, tenantId },
               data: { balance: { increment: newAmount } },
             });
 
             if (sale.customerId) {
-              await prisma.accountEntry.create({
+              await tx.accountEntry.create({
                 data: {
                   customerId: sale.customerId,
                   type: "CREDIT",
@@ -337,9 +360,10 @@ export async function PUT(req: Request) {
               });
             }
 
-            await prisma.transaction.create({
+            await tx.transaction.create({
               data: {
                 transactionNo: trNo,
+                tenantId,
                 type: "INCOME",
                 paymentMethod: newBank === "bank-nakit" ? "CASH" : "CREDIT_CARD",
                 customerId: sale.customerId || null,
@@ -374,16 +398,16 @@ export async function PUT(req: Request) {
 
         // Database DB operations queue
         if (!dbDisabled) {
-          dbOperations.push(async () => {
+          dbOperations.push(async (tx) => {
             if (oldBank) {
-              await prisma.bankAccount.update({
-                where: { id: oldBank },
+              await tx.bankAccount.update({
+                where: { id: oldBank, tenantId },
                 data: { balance: { decrement: oldAmount } },
               });
             }
 
             if (sale.customerId) {
-              await prisma.accountEntry.deleteMany({
+              await tx.accountEntry.deleteMany({
                 where: {
                   customerId: sale.customerId,
                   type: "CREDIT",
@@ -394,8 +418,9 @@ export async function PUT(req: Request) {
               });
             }
 
-            await prisma.transaction.deleteMany({
+            await tx.transaction.deleteMany({
               where: {
+                tenantId,
                 note: {
                   contains: `Taksit Tahsilatı - ${sale.transactionNo} (Taksit #${installment.installmentNo})`,
                 },
@@ -441,20 +466,20 @@ export async function PUT(req: Request) {
 
           // Database updates
           if (!dbDisabled) {
-            dbOperations.push(async () => {
+            dbOperations.push(async (tx) => {
               if (oldBank) {
-                await prisma.bankAccount.update({
-                  where: { id: oldBank },
+                await tx.bankAccount.update({
+                  where: { id: oldBank, tenantId },
                   data: { balance: { decrement: oldAmount } },
                 });
               }
-              await prisma.bankAccount.update({
-                where: { id: newBank },
+              await tx.bankAccount.update({
+                where: { id: newBank, tenantId },
                 data: { balance: { increment: newAmount } },
               });
 
               if (sale.customerId) {
-                await prisma.accountEntry.updateMany({
+                await tx.accountEntry.updateMany({
                   where: {
                     customerId: sale.customerId,
                     type: "CREDIT",
@@ -466,8 +491,9 @@ export async function PUT(req: Request) {
                 });
               }
 
-              await prisma.transaction.updateMany({
+              await tx.transaction.updateMany({
                 where: {
+                  tenantId,
                   note: {
                     contains: `Taksit Tahsilatı - ${sale.transactionNo} (Taksit #${installment.installmentNo})`,
                   },
@@ -503,14 +529,14 @@ export async function PUT(req: Request) {
 
             // Database updates
             if (!dbDisabled) {
-              dbOperations.push(async () => {
-                await prisma.bankAccount.update({
-                  where: { id: oldBank },
+              dbOperations.push(async (tx) => {
+                await tx.bankAccount.update({
+                  where: { id: oldBank, tenantId },
                   data: { balance: { increment: diff } },
                 });
 
                 if (sale.customerId) {
-                  await prisma.accountEntry.updateMany({
+                  await tx.accountEntry.updateMany({
                     where: {
                       customerId: sale.customerId,
                       type: "CREDIT",
@@ -522,8 +548,9 @@ export async function PUT(req: Request) {
                   });
                 }
 
-                await prisma.transaction.updateMany({
+                await tx.transaction.updateMany({
                   where: {
+                    tenantId,
                     note: {
                       contains: `Taksit Tahsilatı - ${sale.transactionNo} (Taksit #${installment.installmentNo})`,
                     },
@@ -551,7 +578,7 @@ export async function PUT(req: Request) {
 
     // Recalculate affected sales totalAmount and remainingAmount
     for (const saleId of affectedSaleIds) {
-      const sale = store.installmentSales?.find((s) => s.id === saleId);
+      const sale = store.installmentSales?.find((s) => s.id === saleId && s.tenantId === tenantId);
       if (sale) {
         const total = sale.installments.reduce((sum, inst) => sum + inst.amount, 0);
         const remaining = sale.installments
@@ -580,8 +607,8 @@ export async function PUT(req: Request) {
           }
 
           if (!dbDisabled) {
-            dbOperations.push(async () => {
-              await prisma.accountEntry.updateMany({
+            dbOperations.push(async (tx) => {
+              await tx.accountEntry.updateMany({
                 where: {
                   customerId: sale.customerId!,
                   type: "DEBIT",
@@ -590,8 +617,8 @@ export async function PUT(req: Request) {
                 data: { amount: total },
               });
 
-              await prisma.transaction.updateMany({
-                where: { transactionNo: sale.transactionNo },
+              await tx.transaction.updateMany({
+                where: { transactionNo: sale.transactionNo, tenantId },
                 data: { totalAmount: total },
               });
             });
@@ -603,17 +630,20 @@ export async function PUT(req: Request) {
       }
     }
 
-    // Run database transactions if enabled
-    if (!dbDisabled && dbOperations.length > 0) {
-      await prisma.$transaction(async () => {
-        for (const op of dbOperations) {
-          await op();
-        }
-      });
+    if (dbDisabled) {
+      await writeLocalStore(store);
+    } else {
+      // Para hareketleri ile plan aynı transaction'da: biri yazılamazsa diğeri de geri alınır.
+      await prisma.$transaction(
+        async (tx) => {
+          for (const op of dbOperations) await op(tx);
+          for (const sale of store.installmentSales ?? []) {
+            if (affectedSaleIds.has(sale.id)) await saveInstallmentSale(tenantId!, sale, tx);
+          }
+        },
+        { maxWait: 10_000, timeout: 30_000 },
+      );
     }
-
-    // Save local store
-    await writeLocalStore(store);
 
     return ok({ success: true }, 200, "Değişiklikler başarıyla kaydedildi.");
   } catch (error) {

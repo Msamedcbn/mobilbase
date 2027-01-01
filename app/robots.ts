@@ -6,7 +6,22 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", "/blog", "/blog/"],
+      allow: [
+        "/",
+        "/blog",
+        "/blog/",
+        "/takas-hesapla",
+        "/neden-vibegsm",
+        "/teknik-servis-programi",
+        "/veresiye-takip-programi",
+        "/sehirler",
+        "/sehirler/",
+        "/karsilastir/",
+        "/en-iyi-telefoncu-yazilimlari-2026",
+        "/kayit",
+        "/yardim",
+        "/gizlilik-ve-kvkk",
+      ],
       disallow: [
         "/api/",
         "/dashboard",

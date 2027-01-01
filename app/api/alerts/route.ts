@@ -3,6 +3,8 @@ import { getSessionUser, getEffectiveTenantId } from "@/lib/auth";
 import { fail, ok } from "@/lib/api-response";
 import { getErrorMessage } from "@/lib/errors";
 import { readLocalStore } from "@/lib/local-store";
+import { isDbDisabledMode } from "@/lib/runtime-mode";
+import { listInstallmentSales } from "@/lib/installment-sales";
 
 export type CriticalStockAlert = {
   type: "CRITICAL_STOCK";
@@ -63,14 +65,20 @@ export async function GET() {
       .filter((s) => s.quantity <= s.minThreshold)
       .map((s) => ({ type: "CRITICAL_STOCK", id: s.id, name: s.name, sku: s.sku, quantity: s.quantity, minThreshold: s.minThreshold }));
 
-    // Installments live in the local JSON store regardless of DB mode (see
-    // app/api/installments/route.ts) — this endpoint reads the same source so
-    // the two screens never disagree about what's overdue.
-    const store = await readLocalStore();
+    // Same source as app/api/installments/route.ts, so the two screens never
+    // disagree about what's overdue.
+    const store = isDbDisabledMode() ? await readLocalStore() : null;
+    const installmentSales = store ? store.installmentSales || [] : await listInstallmentSales(tenantId);
+    const installmentCustomers = store
+      ? store.customers
+      : await prisma.customer.findMany({
+          where: { tenantId, id: { in: installmentSales.flatMap((s) => (s.customerId ? [s.customerId] : [])) } },
+          select: { id: true, fullName: true },
+        });
     const overdueInstallments: OverdueInstallmentAlert[] = [];
-    for (const sale of store.installmentSales || []) {
+    for (const sale of installmentSales) {
       if (sale.tenantId !== tenantId) continue;
-      const customer = sale.customerId ? store.customers.find((c) => c.id === sale.customerId) : null;
+      const customer = sale.customerId ? installmentCustomers.find((c) => c.id === sale.customerId) : null;
       for (const inst of sale.installments || []) {
         if (inst.status === "UNPAID" && new Date(inst.dueDate) < now) {
           overdueInstallments.push({

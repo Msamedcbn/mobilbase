@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PublicHeader } from "@/components/public-header";
+import { WhatsAppLinks } from "@/components/whatsapp-contacts";
 
 export const metadata: Metadata = {
   title: "Gizlilik Politikası ve KVKK Aydınlatma Metni | VibeGSM",
@@ -136,7 +137,7 @@ export default function GizlilikVeKvkkPage() {
           <p>
             Kişisel verilerinizle ilgili talepleriniz için <strong>[KVKK BAŞVURU E-POSTASI — örn. kvkk@vibegsm.com.tr]</strong>{" "}
             adresine yazılı olarak veya{" "}
-            <a href="https://wa.me/905525751101" className="font-bold text-blue-600 hover:underline">WhatsApp destek hattımızdan</a>{" "}
+            WhatsApp üzerinden (<WhatsAppLinks className="font-bold text-blue-600 hover:underline" />){" "}
             bize ulaşabilirsiniz. Başvurunuz en geç 30 gün içinde sonuçlandırılır.
           </p>
         </Section>

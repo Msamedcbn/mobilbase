@@ -1,10 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { WhatsAppButtons } from "@/components/whatsapp-contacts";
 
-const WHATSAPP_HREF =
-  "https://wa.me/905525751101?text=" +
-  encodeURIComponent("Merhaba, Excel yerine VibeGSM'e geçiş yapmak istiyorum, bilgi almak istiyorum.");
+const WHATSAPP_MESSAGE = "Merhaba, Excel yerine VibeGSM'e geçiş yapmak istiyorum, bilgi almak istiyorum.";
 
 export function RoiCalculator() {
   const [hoursPerWeek, setHoursPerWeek] = useState(6);
@@ -153,14 +152,10 @@ export function RoiCalculator() {
             )}
           </div>
 
-          <a
-            href={WHATSAPP_HREF}
-            target="_blank"
-            rel="noopener noreferrer nofollow"
-            className="mt-6 flex items-center justify-center gap-2 rounded-full bg-emerald-500 px-6 py-3.5 text-sm font-black text-white shadow-lg shadow-emerald-500/25 transition hover:bg-emerald-400"
-          >
-            Bu Rakamları WhatsApp&apos;tan Konuşalım
-          </a>
+          <p className="mt-6 text-center text-xs font-bold text-slate-300">Bu rakamları WhatsApp&apos;tan konuşalım</p>
+          <div className="mt-3 flex flex-col gap-2">
+            <WhatsAppButtons message={WHATSAPP_MESSAGE} />
+          </div>
         </div>
       </div>
 

@@ -24,6 +24,8 @@ export type EdgeSessionPayload = {
   isTrial?: boolean;
   trialExpiresAt?: string;
   sessionEpoch?: number;
+  /** İlk giriş anı; kayan oturumun üst sınırı buna göre hesaplanır. */
+  startedAt?: number;
 };
 
 function getSessionSecret() {
@@ -53,6 +55,24 @@ function timingSafeEqual(a: string, b: string) {
   return diff === 0;
 }
 
+async function hmac(encodedBody: string) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(getSessionSecret()),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(encodedBody));
+  return bytesToBase64Url(new Uint8Array(mac));
+}
+
+/** Edge counterpart of createSignedSessionToken, used to renew an active session. */
+export async function signSessionTokenEdge(payload: EdgeSessionPayload) {
+  const encodedBody = bytesToBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
+  return `${encodedBody}.${await hmac(encodedBody)}`;
+}
+
 /**
  * Returns the payload only when the signature is valid and the session has not
  * expired. Returns null for anything else — malformed, forged, or stale.
@@ -62,17 +82,7 @@ export async function verifySessionTokenEdge(token: string): Promise<EdgeSession
     const [encodedBody, signature] = token.split(".");
     if (!encodedBody || !signature) return null;
 
-    const key = await crypto.subtle.importKey(
-      "raw",
-      new TextEncoder().encode(getSessionSecret()),
-      { name: "HMAC", hash: "SHA-256" },
-      false,
-      ["sign"],
-    );
-    const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(encodedBody));
-    const expected = bytesToBase64Url(new Uint8Array(mac));
-
-    if (!timingSafeEqual(signature, expected)) return null;
+    if (!timingSafeEqual(signature, await hmac(encodedBody))) return null;
 
     const parsed = JSON.parse(base64UrlToUtf8(encodedBody)) as EdgeSessionPayload;
     if (!parsed.expiresAt || Date.now() > parsed.expiresAt) return null;

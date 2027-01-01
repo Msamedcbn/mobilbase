@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { WhatsAppButtons } from "@/components/whatsapp-contacts";
 
 export default function TrialExpiredPage() {
   const [shopName, setShopName] = useState("Bayi");
@@ -30,30 +31,28 @@ export default function TrialExpiredPage() {
         <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.04] p-6">
           <p className="text-sm font-bold text-white">VibeGSM ile devam etmek için</p>
           <p className="mt-2 text-sm leading-6 text-slate-400">
-            Size uygun paket, şube yapısı ve veri geçişi için bizimle iletişime geçin. Aynı gün kuruluma başlayalım.
+            Aylık 500₺ — taahhüt yok, dilediğinizde iptal edin. Yıllıkta %15 indirimle 5.100₺.
+            Kartınız Polar güvencesiyle çekilir, verileriniz aynen durur.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <a
-              href="https://wa.me/905525751101?text=Merhaba,%20VibeGSM%20deneme%20s%C3%BCremi%20uzatmak/abonelik%20ba%C5%9Flatmak%20istiyorum."
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-full bg-[#25D366] px-6 py-3 text-sm font-black text-white shadow-lg transition hover:brightness-105"
+              href="/ayarlar/abonelik"
+              className="rounded-full bg-blue-500 px-6 py-3 text-sm font-black text-white shadow-lg transition hover:bg-blue-400"
             >
-              WhatsApp ile Abonelik Alın
+              Aylık 500₺ ile Devam Et
             </a>
             <a
-              href="https://wa.me/905525751101"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-full border border-white/20 bg-white/5 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/10"
+              href="/ayarlar/abonelik"
+              className="rounded-full border border-emerald-400/40 bg-emerald-400/10 px-6 py-3 text-sm font-black text-emerald-200 transition hover:bg-emerald-400/20"
             >
-              Hemen Ara
+              Yıllık Al — %15 Avantajlı
             </a>
+            <WhatsAppButtons message="Merhaba, VibeGSM deneme süremi uzatmak veya abonelik başlatmak istiyorum." />
           </div>
         </div>
 
         <p className="mt-6 text-xs text-slate-500">
-          Hesabınızla ilgili sorularınız için WhatsApp hattımızdan ulaşabilirsiniz.
+          Hesabınızla ilgili sorularınız için WhatsApp&apos;tan ulaşabilirsiniz.
         </p>
       </div>
     </div>

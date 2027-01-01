@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { compareSync } from "bcryptjs";
@@ -6,6 +6,7 @@ import { getErrorCode, getErrorMessage, getErrorStatus } from "@/lib/errors";
 import { getDemoAuthUser, isDbDisabledMode, type DemoAuthUser } from "@/lib/runtime-mode";
 import { readLocalStore } from "@/lib/local-store";
 import { createSignedSessionToken } from "@/lib/session";
+import { resolveRolePermissions } from "@/lib/role-permissions";
 import { isTenantFrozenFromNotes } from "@/lib/tenant-metadata";
 import { checkRateLimit, rateLimitResponse, resetRateLimit } from "@/lib/rate-limit";
 
@@ -71,14 +72,7 @@ export async function POST(req: Request) {
 
     // Helper to fetch tenant config - customerId ile belirli tenant'ın konfigürasyonunu yükler
     const getTenantConfig = async (customerId?: string | null) => {
-      let rolePermissions: Record<string, string[]> = {
-        PLATFORM_OWNER: ["pos", "repairs", "stock", "invoicing", "buyback"],
-        ADMIN: ["pos", "repairs", "stock", "invoicing", "buyback"],
-        MANAGER: ["pos", "repairs", "stock", "invoicing", "buyback", "branches"],
-        CASHIER: ["pos"],
-        TECHNICIAN: ["repairs"],
-        ACCOUNTANT: ["invoicing"],
-      };
+      let rolePermissions = resolveRolePermissions(null);
       let activeModules: Record<string, boolean> = {
         pos: true,
         repairs: true,
@@ -94,7 +88,7 @@ export async function POST(req: Request) {
           const customer = store.customers.find((c) => customerId ? c.id === customerId : c.fullName === tenantName);
           if (customer && customer.notes) {
             const parsedNotes = JSON.parse(customer.notes);
-            if (parsedNotes.rolePermissions) rolePermissions = parsedNotes.rolePermissions;
+            rolePermissions = resolveRolePermissions(parsedNotes.rolePermissions);
             if (parsedNotes.modules) activeModules = { ...parsedNotes.modules };
           }
         } else {
@@ -103,7 +97,7 @@ export async function POST(req: Request) {
             : await prisma.customer.findFirst({ where: { fullName: process.env.TENANT_NAME ?? "VibeGSM" } });
           if (customer && customer.notes) {
             const parsedNotes = JSON.parse(customer.notes);
-            if (parsedNotes.rolePermissions) rolePermissions = parsedNotes.rolePermissions;
+            rolePermissions = resolveRolePermissions(parsedNotes.rolePermissions);
             if (parsedNotes.modules) activeModules = { ...parsedNotes.modules };
           }
         }

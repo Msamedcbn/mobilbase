@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BLOG_POSTS, getBlogPost } from "@/lib/blog-posts";
 import { PublicHeader } from "@/components/public-header";
+import { WhatsAppButtons } from "@/components/whatsapp-contacts";
 
 const BASE_URL = process.env.APP_BASE_URL ?? "https://www.vibegsm.com.tr";
 
@@ -133,14 +134,7 @@ export default function BlogPostPage({ params }: { params: { slug: string } }) {
             Stok, IMEI takibi, 15 noktalı servis kabul formu, canli WhatsApp bildirimleri, 2. el buyback ve veresiyeleri tek sistemde birleştirin.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <a
-              href={`https://wa.me/905525751101?text=${encodeURIComponent(`Merhaba, "${post.title}" blog yazınızı okudum. VibeGSM hakkında bilgi almak istiyorum.`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3.5 text-sm font-black text-white shadow-lg shadow-[#25D366]/25 transition hover:brightness-105"
-            >
-              WhatsApp ile Ulaşın
-            </a>
+            <WhatsAppButtons message={`Merhaba, "${post.title}" blog yazınızı okudum. VibeGSM hakkında bilgi almak istiyorum.`} />
             <Link
               href="/kayit"
               className="rounded-full bg-blue-600 px-6 py-3.5 text-sm font-black text-white shadow-lg shadow-blue-600/30 transition hover:bg-blue-500"
@@ -152,7 +146,28 @@ export default function BlogPostPage({ params }: { params: { slug: string } }) {
 
         {otherPosts.length > 0 && (
           <div className="mt-14">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Diğer yazılar</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Hızlı işlemler</p>
+            <div className="mt-4 grid gap-3 md:grid-cols-3">
+              <Link
+                href="/takas-hesapla"
+                className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm font-bold text-blue-800 hover:bg-blue-100"
+              >
+                Takas fiyatı hesapla →
+              </Link>
+              <Link
+                href="/karsilastir/excel"
+                className="rounded-2xl border border-slate-200 bg-white p-4 text-sm font-bold text-slate-800 hover:border-blue-200 hover:text-blue-700"
+              >
+                Excel ile karşılaştır →
+              </Link>
+              <Link
+                href="/neden-vibegsm"
+                className="rounded-2xl border border-slate-200 bg-white p-4 text-sm font-bold text-slate-800 hover:border-blue-200 hover:text-blue-700"
+              >
+                Neden VibeGSM? →
+              </Link>
+            </div>
+            <p className="mt-10 text-xs font-bold uppercase tracking-wider text-slate-500">Diğer yazılar</p>
             <div className="mt-4 grid gap-4 md:grid-cols-3">
               {otherPosts.map((p) => (
                 <Link

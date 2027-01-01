@@ -496,6 +496,14 @@ button, input, select, textarea {
   }
 }
 
+/* Tek sütunda katalog ile sepet ekranı ikiye bölüyor; müşteri ve ödeme adımı
+   yarım panele sıkışmasın diye katalog bu adımlarda gizlenir. */
+@media (max-width: 1023px) {
+  .pos-grid:not([data-step="cart"]) .pos-catalog {
+    display: none;
+  }
+}
+
 @media (max-width: 767px) {
   input, select, textarea {
     font-size: 16px !important;

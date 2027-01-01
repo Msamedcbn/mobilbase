@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { verifySessionTokenEdge } from "@/lib/session-edge";
+import { signSessionTokenEdge, verifySessionTokenEdge } from "@/lib/session-edge";
+import { SESSION_STATE_HEADER, renewSession } from "@/lib/session-policy";
+import { getInternalToken } from "@/lib/internal-token";
 import { getCachedTenantStatus, setCachedTenantStatus } from "@/lib/tenant-status-cache";
 
 const PUBLIC_PATHS = [
@@ -49,6 +51,8 @@ const PUBLIC_PATHS = [
   "/servis",
   "/neden-vibegsm",
   "/sehirler",
+  "/teknik-servis-programi",
+  "/veresiye-takip-programi",
   "/gizlilik-ve-kvkk",
 ];
 
@@ -134,14 +138,16 @@ export async function middleware(req: NextRequest) {
 
   const isStudioPath = path.startsWith("/studio") || path.startsWith("/api/studio");
 
+  const loginPath = isStudioPath ? "/studio/login" : "/login";
+
   const rejectUnauthenticated = () => {
     if (path.startsWith("/api/")) {
       return NextResponse.json(
-        { error: "Oturum bulunamadi veya gecersiz" },
-        { status: 401, headers: { "x-request-id": requestId } },
+        { error: "Oturumunuz sona erdi. Lütfen tekrar giriş yapın." },
+        { status: 401, headers: { "x-request-id": requestId, [SESSION_STATE_HEADER]: "expired" } },
       );
     }
-    const url = new URL(isStudioPath ? "/studio/login" : "/login", req.url);
+    const url = new URL(loginPath, req.url);
     const response = NextResponse.redirect(url, { headers: { "x-request-id": requestId } });
     response.cookies.delete("tp_session");
     response.headers.set("x-request-id", requestId);
@@ -158,13 +164,22 @@ export async function middleware(req: NextRequest) {
 
   // Trial expiry check — redirect expired trials to /trial-expired
   {
-    if (user?.isTrial && user?.trialExpiresAt) {
+    // Süresi dolan deneme yine de ödeme yapabilmeli; aksi halde abonelik
+    // sayfası /trial-expired'a geri dönüyor ve satın alma imkânsız kalıyordu.
+    const isPurchasePath = path.startsWith("/ayarlar/abonelik") || path.startsWith("/api/subscriptions");
+    if (user?.isTrial && user?.trialExpiresAt && !isPurchasePath) {
       const expiresAt = new Date(user.trialExpiresAt).getTime();
       if (Date.now() > expiresAt) {
         if (path === "/trial-expired") {
           const response = NextResponse.next({ request: { headers: requestHeaders } });
           response.headers.set("x-request-id", requestId);
           return response;
+        }
+        if (path.startsWith("/api/")) {
+          return NextResponse.json(
+            { error: "Deneme süreniz doldu. Devam etmek için aboneliğinizi başlatın." },
+            { status: 402, headers: { "x-request-id": requestId } },
+          );
         }
         const url = new URL("/trial-expired", req.url);
         const response = NextResponse.redirect(url, { headers: { "x-request-id": requestId } });
@@ -180,7 +195,7 @@ export async function middleware(req: NextRequest) {
       if (path.startsWith("/api/")) {
         return NextResponse.json(
           { error: "Bu islem icin yetkiniz yok" },
-          { status: 403, headers: { "x-request-id": requestId } }
+          { status: 403, headers: { "x-request-id": requestId, [SESSION_STATE_HEADER]: "wrong-account" } }
         );
       }
       const url = new URL("/studio/login", req.url);
@@ -188,6 +203,8 @@ export async function middleware(req: NextRequest) {
       return response;
     }
   }
+
+  let statusVerified = false;
 
   // Normal App Module Authorization checks
   try {
@@ -201,7 +218,7 @@ export async function middleware(req: NextRequest) {
           if (user.tenantId && user.role !== "PLATFORM_OWNER") statusParams.set("tenantId", user.tenantId);
           const statusRes = await fetch(`${req.nextUrl.origin}/api/internal/tenant-status?${statusParams.toString()}`, {
             headers: {
-              "x-internal-token": process.env.INTERNAL_API_TOKEN || process.env.SESSION_SECRET || "",
+              "x-internal-token": await getInternalToken(),
             },
             cache: "no-store",
           });
@@ -217,6 +234,7 @@ export async function middleware(req: NextRequest) {
         }
 
         if (statusPayload) {
+          statusVerified = true;
           // Session revocation: a password change or an explicit "sign out
           // everywhere" bumps the user's epoch, which orphans every cookie
           // minted before it. Tokens issued before this field existed carry no
@@ -225,10 +243,10 @@ export async function middleware(req: NextRequest) {
             if (path.startsWith("/api/")) {
               return NextResponse.json(
                 { error: "Oturumunuz sonlandirilmis. Lutfen tekrar giris yapin." },
-                { status: 401, headers: { "x-request-id": requestId } }
+                { status: 401, headers: { "x-request-id": requestId, [SESSION_STATE_HEADER]: "expired" } }
               );
             }
-            const url = new URL("/login", req.url);
+            const url = new URL(loginPath, req.url);
             const response = NextResponse.redirect(url, { headers: { "x-request-id": requestId } });
             response.cookies.delete("tp_session");
             return response;
@@ -358,6 +376,18 @@ export async function middleware(req: NextRequest) {
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("x-request-id", requestId);
+
+  // Kullanılan oturum uzar; yalnızca hesabın hâlâ geçerli olduğu doğrulandıysa.
+  const renewed = statusVerified ? renewSession(user) : null;
+  if (renewed) {
+    response.cookies.set("tp_session", await signSessionTokenEdge({ ...user, ...renewed }), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: req.nextUrl.protocol === "https:",
+      path: "/",
+      maxAge: Math.floor((renewed.expiresAt - Date.now()) / 1000),
+    });
+  }
   return response;
 }
 

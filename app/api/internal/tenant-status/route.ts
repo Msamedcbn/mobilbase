@@ -3,22 +3,23 @@ import { prisma } from "@/lib/prisma";
 import { isDbDisabledMode } from "@/lib/runtime-mode";
 import { readLocalStore } from "@/lib/local-store";
 import { isTenantFrozenFromNotes } from "@/lib/tenant-metadata";
+import { getInternalToken } from "@/lib/internal-token";
 
 let warnedAboutMissingToken = false;
 
-function isAuthorizedInternalRequest(req: Request) {
+async function isAuthorizedInternalRequest(req: Request) {
   const provided = req.headers.get("x-internal-token") || "";
-  const expected = process.env.INTERNAL_API_TOKEN || process.env.SESSION_SECRET || "";
+  const expected = await getInternalToken();
 
   if (!expected) {
-    // With neither variable set this route rejects every caller, including
+    // With no secret configured at all this route rejects every caller, including
     // middleware — which fails open, so the tenant-freeze, user-deactivation and
     // session-revocation checks all silently stop being enforced. Say so loudly
     // rather than letting the platform look like it is protecting itself.
     if (!warnedAboutMissingToken) {
       warnedAboutMissingToken = true;
       console.error(
-        "[tenant-status] INTERNAL_API_TOKEN and SESSION_SECRET are both unset — " +
+        "[tenant-status] INTERNAL_API_TOKEN, SESSION_SECRET and SUPABASE_SERVICE_ROLE_KEY are all unset — " +
           "tenant freeze, user deactivation and session revocation are NOT being enforced.",
       );
     }
@@ -29,7 +30,7 @@ function isAuthorizedInternalRequest(req: Request) {
 }
 
 export async function GET(req: Request) {
-  if (!isAuthorizedInternalRequest(req)) {
+  if (!(await isAuthorizedInternalRequest(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
