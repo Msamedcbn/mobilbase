@@ -292,7 +292,7 @@ button, input, select, textarea {
   background: #0a0e1a;
 }
 .pos-shell .font-mono {
-  font-family: var(--font-pos-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-app-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 .app-shell .font-mono {
   font-family: var(--font-app-mono), ui-monospace, SFMono-Regular, Menlo, monospace;

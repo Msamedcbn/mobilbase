@@ -1,18 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Outfit, JetBrains_Mono } from "next/font/google";
+import { appMono, appSans } from "@/app/fonts";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/confirm-modal";
 import CustomerQuickAddModal from "@/components/customer-quick-add-modal";
 import PosQuickProductModal from "@/components/pos-quick-product-modal";
 import { resolvePayments, type PosPaymentLine as PaymentLine } from "@/lib/pos-payments";
-
-// Dedicated POS typography — a distinct, technical-feeling pairing (not the
-// rest of the app's Satoshi/Plus Jakarta Sans) so the standalone terminal
-// reads as its own professional cash-register surface.
-const posSans = Outfit({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-pos-sans" });
-const posMono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-pos-mono" });
 
 // e-Arşiv akışı şu an bir simülasyon (GİB'e gerçek gönderim yok); gerçek
 // entegrasyon gelene kadar düğme gizli. Sunucu tarafı E_ARCHIVE_ENABLED ile kapalı.
@@ -804,8 +798,8 @@ export default function PosPage() {
 
   return (
     <div
-      className={`pos-shell animate-fade-in ${posSans.variable} ${posMono.variable}`}
-      style={{ fontFamily: "var(--font-pos-sans), 'Plus Jakarta Sans', sans-serif" }}
+      className={`pos-shell animate-fade-in ${appSans.variable} ${appMono.variable}`}
+      style={{ fontFamily: "var(--font-app-sans), 'Plus Jakarta Sans', sans-serif" }}
     >
       {/* Cockpit Topbar */}
       <header className="pos-topbar bg-[#0a0e1a] border-b border-white/[0.06] px-5 py-3 flex items-center gap-4 flex-wrap">

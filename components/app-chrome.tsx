@@ -2,18 +2,12 @@
 
 import { useState } from "react";
 import { usePathname } from "next/navigation";
-import { Outfit, JetBrains_Mono } from "next/font/google";
+import { appMono, appSans } from "@/app/fonts";
 import { Sidebar } from "@/components/sidebar";
 import { Toaster } from "sonner";
 import { SupportBot } from "@/components/support-bot";
 import { ProductTour } from "@/components/product-tour";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
-
-// Dashboard-wide typography — same pairing as the POS terminal, so every
-// screen the dealer actually works in (not the public marketing site) shares
-// one consistent, distinctive type system instead of the generic fallback.
-const appSans = Outfit({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-app-sans" });
-const appMono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-app-mono" });
 
 export function AppChrome({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
