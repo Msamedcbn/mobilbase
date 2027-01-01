@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vibegsm-cache-v2';
+const CACHE_NAME = 'vibegsm-cache-v3';
 
 // Next.js serves stylesheets from hashed /_next/static/css/* URLs, so there is no
 // /globals.css to fetch. Precaching it made cache.addAll() reject — and because
@@ -6,7 +6,6 @@ const CACHE_NAME = 'vibegsm-cache-v2';
 // activated, silently disabling offline support.
 const ASSETS_TO_CACHE = [
   '/',
-  '/login',
   '/manifest.json'
 ];
 
@@ -42,41 +41,32 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Yalnızca içeriği hiç değişmeyen dosyalar önbellekten verilir. Sayfalar her
+// zaman sunucudan gelir: önbellekteki panel, oturum bittikten sonra da açılıyor
+// ama hiçbir işlem yapılamıyordu.
 self.addEventListener('fetch', (event) => {
-  // Only cache GET requests and ignore api/auth requests or dynamic queries
-  if (event.request.method !== 'GET' || event.request.url.includes('/api/')) {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+
+  if (request.mode === 'navigate') {
+    event.respondWith(fetch(request).catch(async () => (await caches.match('/')) || Response.error()));
     return;
   }
 
+  if (!url.pathname.startsWith('/_next/static/')) return;
+
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        // Fetch in background to update cache (stale-while-revalidate)
-        fetch(event.request).then((networkResponse) => {
-          if (networkResponse.status === 200) {
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, networkResponse);
-            });
+    caches.match(request).then(
+      (cached) =>
+        cached ||
+        fetch(request).then((response) => {
+          if (response.status === 200) {
+            const copy = response.clone();
+            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)));
           }
-        }).catch(() => {/* ignore network failures */});
-        return cachedResponse;
-      }
-
-      return fetch(event.request).then((networkResponse) => {
-        if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
-          return networkResponse;
-        }
-
-        const responseToCache = networkResponse.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, responseToCache);
-        });
-
-        return networkResponse;
-      }).catch(() => {
-        // Fallback for offline page or basic message
-        return caches.match('/');
-      });
-    })
+          return response;
+        })
+    )
   );
 });
