@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicHeader } from "@/components/public-header";
+import { WhatsAppButtons, WhatsAppLinks } from "@/components/whatsapp-contacts";
+import { MARKETING_CONTACT } from "@/lib/contacts";
 
 const BASE_URL = process.env.APP_BASE_URL ?? "https://www.vibegsm.com.tr";
 
@@ -181,7 +183,7 @@ export default function CitySeoPage({ params }: Props) {
     name: `VibeGSM ${cityInfo.name} Telefoncu ve Teknik Servis`,
     description: cityInfo.description,
     url: `${BASE_URL}/sehirler/${cityKey}`,
-    telephone: "+905454403452",
+    telephone: `+${MARKETING_CONTACT.number}`,
     address: {
       "@type": "PostalAddress",
       addressLocality: cityInfo.name,
@@ -323,14 +325,7 @@ export default function CitySeoPage({ params }: Props) {
             <Link href="/kayit" className="text-blue-600 underline underline-offset-4">
               hesap oluşturun
             </Link>{" "}
-            veya <a
-              href={`https://wa.me/905454403452?text=${encodeURIComponent(`Merhaba, ${cityInfo.name} dükkanım için VibeGSM hakkında bilgi almak istiyorum.`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-600 underline underline-offset-4"
-            >
-              WhatsApp ile ulaşın
-            </a>
+            veya WhatsApp&apos;tan ulaşın: <WhatsAppLinks message={`Merhaba, ${cityInfo.name} dükkanım için VibeGSM hakkında bilgi almak istiyorum.`} className="text-blue-600 underline underline-offset-4" />
             .
           </p>
         </div>
@@ -344,14 +339,7 @@ export default function CitySeoPage({ params }: Props) {
             10 saniyede hesabınızı oluşturun, 7 gün boyunca hiçbir ücret ödemeden tüm özellikleri sınırsız test edin.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <a
-              href={`https://wa.me/905525751101?text=${encodeURIComponent(`Merhaba, ${cityInfo.name} dükkanım için VibeGSM hakkında bilgi almak istiyorum.`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3.5 text-sm font-black text-white shadow-lg shadow-[#25D366]/25 transition hover:brightness-105"
-            >
-              WhatsApp ile İletişime Geçin
-            </a>
+            <WhatsAppButtons message={`Merhaba, ${cityInfo.name} dükkanım için VibeGSM hakkında bilgi almak istiyorum.`} />
             <Link
               href="/kayit"
               className="rounded-full bg-blue-600 px-6 py-3.5 text-sm font-black text-white shadow-lg shadow-blue-600/30 transition hover:bg-blue-500"

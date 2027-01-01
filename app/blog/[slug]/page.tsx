@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BLOG_POSTS, getBlogPost } from "@/lib/blog-posts";
 import { PublicHeader } from "@/components/public-header";
+import { WhatsAppButtons } from "@/components/whatsapp-contacts";
 
 const BASE_URL = process.env.APP_BASE_URL ?? "https://www.vibegsm.com.tr";
 
@@ -133,14 +134,7 @@ export default function BlogPostPage({ params }: { params: { slug: string } }) {
             Stok, IMEI takibi, 15 noktalı servis kabul formu, canli WhatsApp bildirimleri, 2. el buyback ve veresiyeleri tek sistemde birleştirin.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <a
-              href={`https://wa.me/905525751101?text=${encodeURIComponent(`Merhaba, "${post.title}" blog yazınızı okudum. VibeGSM hakkında bilgi almak istiyorum.`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3.5 text-sm font-black text-white shadow-lg shadow-[#25D366]/25 transition hover:brightness-105"
-            >
-              WhatsApp ile Ulaşın
-            </a>
+            <WhatsAppButtons message={`Merhaba, "${post.title}" blog yazınızı okudum. VibeGSM hakkında bilgi almak istiyorum.`} />
             <Link
               href="/kayit"
               className="rounded-full bg-blue-600 px-6 py-3.5 text-sm font-black text-white shadow-lg shadow-blue-600/30 transition hover:bg-blue-500"

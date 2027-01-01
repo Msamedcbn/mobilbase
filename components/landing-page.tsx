@@ -9,12 +9,11 @@ import { useGSAP } from "@gsap/react";
 import { PLAN_NAME, PLAN_PRICE_TRY, ANNUAL_DISCOUNT_PCT } from "@/lib/subscription-plans";
 import { useActiveCampaigns, CampaignBanners, CampaignModals } from "@/components/campaign-popups";
 import { SalesFaqBot } from "@/components/sales-faq-bot";
+import { WhatsAppButtons, WhatsAppLinks } from "@/components/whatsapp-contacts";
 
 gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP);
 
-const WHATSAPP_NUMBER = "905525751101";
 const WHATSAPP_MESSAGE = "Merhaba, VibeGSM hakkında bilgi almak istiyorum. Bayimiz için demo talep edebilir miyim?";
-const WHATSAPP_HREF = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`;
 
 const NAV_LINKS = [
   { label: "Özellikler", href: "#features" },
@@ -435,9 +434,10 @@ export function LandingPage() {
 
         <div className={`overflow-hidden border-b border-slate-200 bg-white transition-all duration-500 ${scrolled ? "max-h-0 opacity-0" : "max-h-12 opacity-100"}`}>
           <div className="mx-auto hidden max-w-6xl items-center justify-end gap-6 px-8 py-2.5 text-[12px] font-semibold text-slate-500 md:flex">
-            <a href={WHATSAPP_HREF} target="_blank" rel="noopener noreferrer nofollow" className="flex items-center gap-1.5 rounded-full bg-[#25D366]/10 px-3.5 py-1.5 font-black text-[#1da851] transition hover:bg-[#25D366]/20">
-              💬 WhatsApp&apos;tan Yazın
-            </a>
+            <span>
+              💬 WhatsApp:{" "}
+              <WhatsAppLinks message={WHATSAPP_MESSAGE} className="font-black text-[#128C3E] transition hover:underline" />
+            </span>
           </div>
         </div>
 
@@ -506,14 +506,7 @@ export function LandingPage() {
         }`}
       >
         <div className="flex items-center gap-2.5">
-          <a
-            href={WHATSAPP_HREF}
-            target="_blank"
-            rel="noopener noreferrer nofollow"
-            className="flex flex-1 items-center justify-center rounded-full bg-[#25D366] py-3 text-sm font-black text-white shadow-md shadow-[#25D366]/25"
-          >
-            WhatsApp ile Bilgi Alın
-          </a>
+          <WhatsAppButtons message={WHATSAPP_MESSAGE} size="sm" className="flex-1" />
         </div>
       </div>
 
@@ -828,14 +821,10 @@ export function LandingPage() {
               >
                 💳 Doğrudan Satın Al
               </a>
-              <a
-                href={WHATSAPP_HREF}
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-full py-2 text-[12px] font-bold text-slate-500 transition hover:text-slate-800"
-              >
-                Sorularınız mı var? {PLAN_NAME} paketini WhatsApp&apos;tan sorun
-              </a>
+              <p className="mt-4 text-center text-[12px] font-bold text-slate-500">
+                Sorularınız mı var? WhatsApp:{" "}
+                <WhatsAppLinks message={`Merhaba, VibeGSM ${PLAN_NAME} paketi hakkında bilgi almak istiyorum.`} className="text-slate-700 underline underline-offset-2 transition hover:text-slate-900" />
+              </p>
             </div>
           </article>
         </div>
@@ -904,15 +893,7 @@ export function LandingPage() {
                 Ekibimiz geçiş planınızı sizinle birlikte çıkarır. Mevcut Excel, WhatsApp ve defter kayıtlarınız kaybolmadan VibeGSM&apos;e aktarılır.
               </p>
               <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-                <a
-                  href={WHATSAPP_HREF}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  className="group inline-flex items-center gap-3 rounded-full bg-[#25D366] pl-8 pr-2 py-2 text-sm font-black text-white shadow-lg shadow-[#25D366]/25 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:brightness-105 active:scale-[0.98]"
-                >
-                  WhatsApp ile İletişime Geçin
-                  <TrailingIcon />
-                </a>
+                <WhatsAppButtons message={WHATSAPP_MESSAGE} />
               </div>
             </div>
           </div>
@@ -938,7 +919,7 @@ export function LandingPage() {
             <a href="/blog" title="Blog" className="hover:text-slate-900 transition">Blog</a>
             <a href="/yardim" title="Yardım" className="hover:text-slate-900 transition">Yardım</a>
             <a href="/gizlilik-ve-kvkk" title="Gizlilik Politikası ve KVKK Aydınlatma Metni" className="hover:text-slate-900 transition">Gizlilik ve KVKK</a>
-            <a href={WHATSAPP_HREF} target="_blank" rel="noopener noreferrer nofollow" title="WhatsApp'tan İletişime Geçin" className="hover:text-slate-900 transition">İletişim (WhatsApp)</a>
+            <span>WhatsApp: <WhatsAppLinks message={WHATSAPP_MESSAGE} className="hover:text-slate-900 transition" /></span>
           </div>
           <div className="flex flex-wrap justify-center gap-2 text-[11px] text-slate-400">
             <span>Yerel Şehir Çözümleri:</span>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicHeader } from "@/components/public-header";
+import { WhatsAppButtons } from "@/components/whatsapp-contacts";
 
 const BASE_URL = process.env.APP_BASE_URL ?? "https://www.vibegsm.com.tr";
 
@@ -82,14 +83,7 @@ export default function TeknikServisProgramiPage() {
             >
               7 Gün Ücretsiz Deneyin
             </Link>
-            <a
-              href="https://wa.me/905454403452?text=Merhaba%2C%20teknik%20servis%20program%C4%B1%20i%C3%A7in%20bilgi%20almak%20istiyorum."
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-full bg-[#25D366] px-6 py-3.5 text-sm font-black text-white shadow-lg shadow-[#25D366]/25 hover:brightness-105"
-            >
-              WhatsApp ile Sorun
-            </a>
+            <WhatsAppButtons message="Merhaba, teknik servis programı için bilgi almak istiyorum." />
           </div>
           <p className="mt-4 text-xs font-semibold text-slate-500">
             Aylık 500₺ · Taahhüt yok · Kredi kartı gerekmez ·{" "}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { TrialSignupForm } from "@/components/trial-signup-form";
+import { WhatsAppLinks } from "@/components/whatsapp-contacts";
 
 const TITLE = "Ücretsiz Kayıt Ol — 7 Gün Demo";
 const DESCRIPTION =
@@ -37,9 +38,8 @@ export default function KayitPage() {
             <p className="mt-6 text-xs leading-relaxed text-slate-500">
               Süre bitiminde zorunlu çekim yok. Ekibimiz WhatsApp&apos;tan ulaşır, devam kararı sizde.
               Sorularınız mı var?{" "}
-              <a href="https://wa.me/905454403452?text=Merhaba%2C%20kay%C4%B1t%20%C3%B6ncesi%20bilgi%20almak%20istiyorum." target="_blank" rel="noopener noreferrer" className="font-bold text-blue-200 underline">
-                WhatsApp&apos;tan sorun →
-              </a>
+              WhatsApp:{" "}
+              <WhatsAppLinks message="Merhaba, kayıt öncesi bilgi almak istiyorum." className="font-bold text-blue-200 underline" />
             </p>
           </div>
           <div className="rounded-[32px] border border-white/10 bg-white/[0.03] backdrop-blur-2xl p-8 md:p-10 shadow-[0_8px_40px_-12px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.06)]">

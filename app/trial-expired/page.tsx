@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { WhatsAppButtons } from "@/components/whatsapp-contacts";
 
 export default function TrialExpiredPage() {
   const [shopName, setShopName] = useState("Bayi");
@@ -46,27 +47,12 @@ export default function TrialExpiredPage() {
             >
               Yıllık Al — %15 Avantajlı
             </a>
-            <a
-              href="https://wa.me/905525751101?text=Merhaba,%20VibeGSM%20deneme%20s%C3%BCremi%20uzatmak/abonelik%20ba%C5%9Flatmak%20istiyorum."
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-full bg-[#25D366] px-6 py-3 text-sm font-black text-white shadow-lg transition hover:brightness-105"
-            >
-              WhatsApp ile Abonelik Alın
-            </a>
-            <a
-              href="https://wa.me/905525751101"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-full border border-white/20 bg-white/5 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/10"
-            >
-              Hemen Ara
-            </a>
+            <WhatsAppButtons message="Merhaba, VibeGSM deneme süremi uzatmak veya abonelik başlatmak istiyorum." />
           </div>
         </div>
 
         <p className="mt-6 text-xs text-slate-500">
-          Hesabınızla ilgili sorularınız için WhatsApp hattımızdan ulaşabilirsiniz.
+          Hesabınızla ilgili sorularınız için WhatsApp&apos;tan ulaşabilirsiniz.
         </p>
       </div>
     </div>

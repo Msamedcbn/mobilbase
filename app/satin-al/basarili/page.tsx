@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { WhatsAppButtons } from "@/components/whatsapp-contacts";
 
 type State =
   | { status: "loading" }
@@ -63,9 +64,10 @@ function Content() {
               </div>
               <p className="text-lg font-black text-white">Doğrulanamadı</p>
               <p className="text-sm text-slate-400">{state.message}</p>
-              <a href="https://wa.me/905525751101" target="_blank" rel="noopener noreferrer nofollow" className="mt-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-black text-white shadow-lg shadow-[#25D366]/25 transition hover:brightness-105">
-                WhatsApp&apos;tan Destek Alın
-              </a>
+              <p className="mt-2 text-sm text-slate-400">WhatsApp&apos;tan destek alın:</p>
+              <div className="flex flex-wrap justify-center gap-3">
+                <WhatsAppButtons message="Merhaba, VibeGSM ödemem doğrulanamadı, destek almak istiyorum." />
+              </div>
             </div>
           )}
 

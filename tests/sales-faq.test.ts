@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { FAQ_NODES, FAQ_ROOT_ID, salesWhatsAppHref, searchFaq } from "@/lib/sales-faq";
+import { FAQ_NODES, FAQ_ROOT_ID, salesWhatsAppMessage, searchFaq } from "@/lib/sales-faq";
+import { DEVELOPER_CONTACT, MARKETING_CONTACT, whatsAppHref } from "../lib/contacts";
 
 describe("sales FAQ bot content", () => {
   it("every option points to an existing node", () => {
@@ -32,9 +33,10 @@ describe("sales FAQ bot content", () => {
   });
 
   it("WhatsApp link mentions the topic the visitor read", () => {
-    expect(decodeURIComponent(salesWhatsAppHref("Fiyatlar ne kadar?"))).toContain('"Fiyatlar ne kadar?" konusunu okudum');
-    expect(decodeURIComponent(salesWhatsAppHref(FAQ_NODES[FAQ_ROOT_ID].question))).not.toContain("konusunu okudum");
-    expect(salesWhatsAppHref()).toMatch(/^https:\/\/wa\.me\/905525751101\?text=/);
+    expect(salesWhatsAppMessage("Fiyatlar ne kadar?")).toContain('"Fiyatlar ne kadar?" konusunu okudum');
+    expect(salesWhatsAppMessage(FAQ_NODES[FAQ_ROOT_ID].question)).not.toContain("konusunu okudum");
+    expect(whatsAppHref(MARKETING_CONTACT, "a b")).toBe("https://wa.me/905454403452?text=a%20b");
+    expect(whatsAppHref(DEVELOPER_CONTACT)).toBe("https://wa.me/905525751101");
   });
 });
 

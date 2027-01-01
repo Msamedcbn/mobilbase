@@ -8,8 +8,6 @@
  */
 import { ANNUAL_DISCOUNT_PCT, PLAN_PRICE_TRY } from "@/lib/subscription-plans";
 
-export const SALES_WHATSAPP_NUMBER = "905525751101";
-
 export type FaqOption = { label: string; next: string };
 
 export type FaqNode = {
@@ -530,10 +528,9 @@ export function searchFaq(query: string, limit = 6): string[] {
     .map((r) => r.id);
 }
 
-/** WhatsApp bağlantısı; ziyaretçi bir konu okuduysa mesaj o konuyla başlar. */
-export function salesWhatsAppHref(topic?: string): string {
-  const text = topic && topic !== FAQ_NODES[FAQ_ROOT_ID].question
+/** WhatsApp mesajı; ziyaretçi bir konu okuduysa mesaj o konuyla başlar. */
+export function salesWhatsAppMessage(topic?: string): string {
+  return topic && topic !== FAQ_NODES[FAQ_ROOT_ID].question
     ? `Merhaba, VibeGSM sitesinde "${topic}" konusunu okudum, detaylı bilgi almak istiyorum.`
     : "Merhaba, VibeGSM hakkında detaylı bilgi almak istiyorum.";
-  return `https://wa.me/${SALES_WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
 }

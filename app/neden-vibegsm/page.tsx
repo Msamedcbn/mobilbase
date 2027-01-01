@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicHeader } from "@/components/public-header";
+import { WhatsAppButtons } from "@/components/whatsapp-contacts";
 
 const BASE_URL = process.env.APP_BASE_URL ?? "https://www.vibegsm.com.tr";
-const WHATSAPP_HREF = "https://wa.me/905525751101?text=Merhaba,%20VibeGSM%20hakk%C4%B1nda%20detayl%C4%B1%20bilgi%20almak%20istiyorum.";
+const WHATSAPP_MESSAGE = "Merhaba, VibeGSM hakkında detaylı bilgi almak istiyorum.";
 
 export const metadata: Metadata = {
   title: "Neden VibeGSM? Telefon Dükkanları İçin Bulut Otomasyonu",
@@ -147,14 +148,7 @@ export default function NedenVibeGsmPage() {
             stoklarınızı, kasalarınızı ve teknik servisinizi tek tıkla güvenceye alın.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <a
-              href={WHATSAPP_HREF}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 rounded-full bg-[#25D366] px-8 py-4 text-sm font-black text-white shadow-lg shadow-[#25D366]/20 transition hover:brightness-105"
-            >
-              WhatsApp ile Detaylı Bilgi Alın
-            </a>
+            <WhatsAppButtons message={WHATSAPP_MESSAGE} />
             <Link
               href="/"
               className="rounded-full border border-white/20 bg-white/10 px-8 py-4 text-sm font-bold text-white transition hover:bg-white/20"

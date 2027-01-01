@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FAQ_NODES, FAQ_ROOT_ID, salesWhatsAppHref, searchFaq } from "@/lib/sales-faq";
+import { FAQ_NODES, FAQ_ROOT_ID, salesWhatsAppMessage, searchFaq } from "@/lib/sales-faq";
+import { WhatsAppButtons } from "@/components/whatsapp-contacts";
 
 type ChatMessage = { from: "bot" | "user"; lines: string[] };
 
@@ -126,14 +127,10 @@ export function SalesFaqBot() {
               aria-label="Sorularda ara"
               className="w-full rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-[13px] text-slate-800 placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:outline-none"
             />
-            <a
-              href={salesWhatsAppHref(current.question)}
-              target="_blank"
-              rel="noopener noreferrer nofollow"
-              className="flex items-center justify-center gap-2 rounded-full bg-[#25D366] py-2.5 text-[13px] font-black text-white shadow-md shadow-[#25D366]/25 transition hover:brightness-105"
-            >
-              Cevabını bulamadınız mı? WhatsApp&apos;tan yazın
-            </a>
+            <p className="text-center text-xs font-semibold text-slate-600">Cevabını bulamadınız mı? WhatsApp&apos;tan yazın:</p>
+            <div className="flex gap-2">
+              <WhatsAppButtons message={salesWhatsAppMessage(current.question)} size="sm" className="flex-1" />
+            </div>
           </div>
         </div>
       )}
