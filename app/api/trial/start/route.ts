@@ -22,6 +22,7 @@ function normalizeTrPhone(input: string) {
 }
 
 const TRIAL_ROLE_PERMISSIONS = {
+  ADMIN: ["pos", "repairs", "stock", "invoicing", "buyback", "branches"],
   CASHIER: ["pos", "repairs", "stock", "invoicing", "buyback", "branches"],
 };
 const TRIAL_MODULES = {
@@ -80,7 +81,9 @@ function buildSessionPayload(args: {
     userId: args.userId,
     fullName: args.shopName,
     email: args.email,
-    role: "CASHIER" as const,
+    // Veritabanındaki rolle aynı olmalı: CASHIER oturumu deneme sahibine kasa
+    // açmayı, şube eklemeyi ve indirim yapmayı kapatıyordu.
+    role: "ADMIN" as const,
     tenantId: args.tenantId,
     branchId: null,
     isTrial: true,
@@ -171,7 +174,7 @@ export async function POST(req: Request) {
         id: userId,
         fullName: ownerName,
         email: ownerEmail,
-        role: "CASHIER",
+        role: "ADMIN",
         passwordHash,
         isActive: true,
         branchId: null,

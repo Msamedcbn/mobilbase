@@ -1,4 +1,4 @@
-﻿import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { getErrorCode, getErrorMessage, getErrorStatus } from "@/lib/errors";
 import { fail, ok } from "@/lib/api-response";
@@ -87,7 +87,12 @@ export async function GET(req: Request) {
 
   try {
     const products = await prisma.product.findMany({
-      where: { tenantId, isCatalog: catalog, isActive: true },
+      // Seri numarasız ürünlerde katalog kartı ile stok aynı kayıttır (aynı
+      // barkod). Yalnızca isCatalog=false aranırsa stoğu olan bu ürünler
+      // POS'ta hiç görünmez.
+      where: catalog
+        ? { tenantId, isCatalog: true, isActive: true }
+        : { tenantId, isActive: true, OR: [{ isCatalog: false }, { stock: { gt: 0 } }] },
       orderBy: { updatedAt: "desc" },
       include: { branchStocks: { include: { branch: true } } },
     });
@@ -338,7 +343,22 @@ export async function POST(req: Request) {
         orderBy: { createdAt: "asc" },
         select: { id: true },
       });
-      const createdProduct = hasBuybackCols
+      // IMEI yoksa stok barkodu kartın barkoduyla aynıdır; ikinci kayıt açmak
+      // [barcode, tenantId] benzersizliğine takılır, o yüzden kart güncellenir.
+      const createdProduct = stockItemSku === generatedBarcode
+        ? await (async () => {
+            if (hasBuybackCols) {
+              await prisma.stockItem.updateMany({
+                where: { sku: stockItemSku, tenantId },
+                data: { quantity: qty, isCatalog: false, condition: condition || null, serialNumber: serialNumber || null },
+              });
+            }
+            return prisma.product.update({
+              where: { id: product.id },
+              data: { stock: qty, condition: condition || null, serialNumber: serialNumber || null },
+            });
+          })()
+        : hasBuybackCols
         ? await (async () => {
             const item = await prisma.stockItem.create({
               data: {

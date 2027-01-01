@@ -5,6 +5,8 @@ import { Outfit, JetBrains_Mono } from "next/font/google";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/confirm-modal";
 import CustomerQuickAddModal from "@/components/customer-quick-add-modal";
+import PosQuickProductModal from "@/components/pos-quick-product-modal";
+import { resolvePayments, type PosPaymentLine as PaymentLine } from "@/lib/pos-payments";
 
 // Dedicated POS typography — a distinct, technical-feeling pairing (not the
 // rest of the app's Satoshi/Plus Jakarta Sans) so the standalone terminal
@@ -21,6 +23,8 @@ type Product = {
   id: string;
   name: string;
   barcode: string;
+  imei?: string | null;
+  serialNumber?: string | null;
   stock: number;
   salePrice: string;
   branchStocks?: Array<{
@@ -41,14 +45,6 @@ type CartItem = {
   stock: number;
   discountPct: number;
 };
-type PaymentLine = {
-  method: "CASH" | "CREDIT_CARD" | "ON_ACCOUNT" | "INSTALLMENT";
-  amount: number;
-  bankAccountId?: string;
-  installmentCount?: number;
-  interestRate?: number;
-};
-
 type Receipt = {
   transactionNo: string;
   paymentMethod: string;
@@ -175,6 +171,7 @@ export default function PosPage() {
   const [payments, setPayments] = useState<PaymentLine[]>([]);
   const [legAmount, setLegAmount] = useState<string>("");
   const [showQuickAddCustomer, setShowQuickAddCustomer] = useState(false);
+  const [showQuickProduct, setShowQuickProduct] = useState(false);
   const [customerHistoryOpen, setCustomerHistoryOpen] = useState(false);
   const [customerHistory, setCustomerHistory] = useState<any | null>(null);
   const [customerHistoryLoading, setCustomerHistoryLoading] = useState(false);
@@ -351,7 +348,7 @@ export default function PosPage() {
     const sellable = products.filter((p) => getStockForBranch(p, selectedBranchId) > 0);
     if (!key) return sellable;
     return sellable.filter(
-      (p) => p.name.toLowerCase().includes(key) || p.barcode.toLowerCase().includes(key)
+      (p) => [p.name, p.barcode, p.imei, p.serialNumber].some((field) => field?.toLowerCase().includes(key))
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [products, query, selectedBranchId]);
@@ -366,13 +363,24 @@ export default function PosPage() {
   const paymentsSum = useMemo(() => Math.round(payments.reduce((s, p) => s + p.amount, 0) * 100) / 100, [payments]);
   const remaining = useMemo(() => Math.max(0, Math.round((total - paymentsSum) * 100) / 100), [total, paymentsSum]);
 
-  // Keep the pending-amount field tracking the unpaid remainder until the cashier
-  // starts splitting the sale (once a leg is added, they control it manually).
+  // Sepet tutarı değişince eklenmiş ödemeler artık bu satışa ait değildir:
+  // sıfırlanır ve tutar alanı yeni toplamı gösterir.
   useEffect(() => {
-    if (payments.length === 0) {
-      setLegAmount(total > 0 ? String(total) : "");
-    }
-  }, [total, payments.length]);
+    const due = Math.round(total * 100) / 100;
+    setPayments([]);
+    setLegAmount(due > 0 ? String(due) : "");
+  }, [total]);
+
+  function pendingPayment(): PaymentLine {
+    const isInstallment = paymentMethod === "INSTALLMENT";
+    return {
+      method: paymentMethod,
+      amount: Math.round((Number(legAmount) || 0) * 100) / 100,
+      bankAccountId: paymentMethod !== "ON_ACCOUNT" && !isInstallment && bankAccountId ? bankAccountId : undefined,
+      installmentCount: isInstallment ? installmentCount : undefined,
+      interestRate: isInstallment ? interestRate : undefined,
+    };
+  }
 
   function addPaymentLine() {
     const amt = Number(legAmount);
@@ -383,28 +391,17 @@ export default function PosPage() {
     if (paymentMethod === "ON_ACCOUNT" && !customerId) {
       return toast.warning("Veresiye ödemesi için müşteri seçimi zorunlu");
     }
-    const line: PaymentLine = {
-      method: paymentMethod,
-      amount: Math.round(amt * 100) / 100,
-      bankAccountId: paymentMethod !== "ON_ACCOUNT" && paymentMethod !== "INSTALLMENT" && bankAccountId ? bankAccountId : undefined,
-      installmentCount: paymentMethod === "INSTALLMENT" ? installmentCount : undefined,
-      interestRate: paymentMethod === "INSTALLMENT" ? interestRate : undefined,
-    };
-    setPayments((prev) => {
-      const next = [...prev, line];
-      const nextRemaining = Math.max(0, Math.round((total - next.reduce((s, p) => s + p.amount, 0)) * 100) / 100);
-      setLegAmount(nextRemaining > 0 ? String(nextRemaining) : "");
-      return next;
-    });
+    updatePayments([...payments, pendingPayment()]);
+  }
+
+  function updatePayments(next: PaymentLine[]) {
+    const nextRemaining = Math.max(0, Math.round((total - next.reduce((s, p) => s + p.amount, 0)) * 100) / 100);
+    setPayments(next);
+    setLegAmount(nextRemaining > 0 ? String(nextRemaining) : "");
   }
 
   function removePaymentLine(idx: number) {
-    setPayments((prev) => {
-      const next = prev.filter((_, i) => i !== idx);
-      const nextRemaining = Math.max(0, Math.round((total - next.reduce((s, p) => s + p.amount, 0)) * 100) / 100);
-      setLegAmount(nextRemaining > 0 ? String(nextRemaining) : String(total));
-      return next;
-    });
+    updatePayments(payments.filter((_, i) => i !== idx));
   }
 
   async function loadCustomerHistory() {
@@ -459,6 +456,10 @@ export default function PosPage() {
   function addToCart(product: Product) {
     const branchStock = getStockForBranch(product, selectedBranchId);
     const branchPrice = getPriceForBranch(product, selectedBranchId);
+    if (!(branchPrice > 0)) {
+      toast.warning(`${product.name} için satış fiyatı girilmemiş. Stok ekranından fiyatını girin.`);
+      return;
+    }
 
     setCart((prev) => {
       const found = prev.find((i) => i.productId === product.id);
@@ -500,8 +501,14 @@ export default function PosPage() {
 
   function onSearchKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key !== "Enter") return;
-    const found = products.find((p) => p.barcode === query.trim());
-    if (!found) return toast.warning("Barkod ile ürün bulunamadı");
+    const code = query.trim();
+    if (!code) return;
+    const exact = products.filter((p) => [p.barcode, p.imei, p.serialNumber].includes(code));
+    const found =
+      exact.find((p) => getStockForBranch(p, selectedBranchId) > 0) ??
+      exact[0] ??
+      (filteredProducts.length === 1 ? filteredProducts[0] : undefined);
+    if (!found) return toast.warning("Bu barkod, IMEI veya isimle tek bir ürün bulunamadı");
     addToCart(found);
     setQuery("");
   }
@@ -512,26 +519,9 @@ export default function PosPage() {
       return toast.warning("Satış için müşteri seçimi zorunlu — seçin veya '+ Yeni Müşteri' ile ekleyin");
     }
 
-    let finalPayments: PaymentLine[];
-    if (payments.length > 0) {
-      if (remaining > 0.01) {
-        return toast.warning(`Kalan ${remaining.toLocaleString("tr-TR")} TL için bir ödeme yöntemi daha ekleyin`);
-      }
-      finalPayments = payments;
-    } else {
-      if (paymentMethod === "ON_ACCOUNT" && !customerId) {
-        return toast.warning("Cari hesap satışı için müşteri seçimi zorunlu");
-      }
-      finalPayments = [
-        {
-          method: paymentMethod,
-          amount: total,
-          bankAccountId: paymentMethod !== "ON_ACCOUNT" && paymentMethod !== "INSTALLMENT" && bankAccountId ? bankAccountId : undefined,
-          installmentCount: paymentMethod === "INSTALLMENT" ? installmentCount : undefined,
-          interestRate: paymentMethod === "INSTALLMENT" ? interestRate : undefined,
-        },
-      ];
-    }
+    const resolved = resolvePayments(total, payments, pendingPayment());
+    if ("error" in resolved) return toast.warning(resolved.error);
+    const finalPayments = resolved.payments;
 
     setLoading(true);
     try {
@@ -889,7 +879,7 @@ export default function PosPage() {
         </div>
       </header>
 
-      <div className="pos-grid">
+      <div className="pos-grid" data-step={checkoutStep}>
         {/* Left Side: Product Discovery & Catalog */}
         <div className="pos-catalog bg-[#f4f6f9] p-5">
           {/* Hızlı Ürünler Grid */}
@@ -946,10 +936,12 @@ export default function PosPage() {
           )}
 
           {/* Search Box */}
-          <div className="relative mb-6">
+          <div className="flex gap-3 mb-6">
+          <div className="relative flex-1 min-w-0">
             <input
               className="w-full pl-12 pr-10 py-3.5 bg-white border border-slate-200 rounded-2xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all shadow-inner text-sm font-semibold"
-              placeholder="Ürün barkodunu okutun veya isim araması yapın..."
+              placeholder="Barkod, IMEI veya ürün adı"
+              aria-label="Barkod, IMEI veya ürün adı ile ara"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onSearchKeyDown}
@@ -970,6 +962,14 @@ export default function PosPage() {
               </button>
             )}
           </div>
+          <button
+            type="button"
+            onClick={() => setShowQuickProduct(true)}
+            className="px-4 bg-white border border-slate-200 hover:border-blue-400 hover:text-blue-700 text-slate-700 text-xs font-bold rounded-2xl transition whitespace-nowrap"
+          >
+            + Hızlı ürün
+          </button>
+          </div>
           
           {/* Product Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -978,8 +978,21 @@ export default function PosPage() {
                 <svg className="w-12 h-12 text-slate-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                 </svg>
-                <p className="text-sm font-semibold">Gösterilecek ürün bulunamadı</p>
-                <p className="text-xs text-slate-400 mt-1">Arama kelimesini değiştirmeyi veya yeni ürün eklemeyi deneyin.</p>
+                <p className="text-sm font-semibold text-slate-600">
+                  {query.trim()
+                    ? "Aramayla eşleşen ürün yok"
+                    : selectedBranchId && products.some((p) => p.stock > 0)
+                    ? "Bu şubede satılabilir stok yok"
+                    : "Satılabilir ürününüz henüz yok"}
+                </p>
+                <p className="text-xs text-slate-500 mt-1 px-4 text-center">Adını ve fiyatını girin; ürün stoğa kaydedilip sepete eklensin.</p>
+                <button
+                  type="button"
+                  onClick={() => setShowQuickProduct(true)}
+                  className="mt-4 px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold rounded-xl transition"
+                >
+                  Ürün ekle ve sat
+                </button>
               </div>
             )}
             
@@ -1493,7 +1506,9 @@ export default function PosPage() {
                     value={bankAccountId}
                     onChange={(e) => setBankAccountId(e.target.value)}
                   >
-                    <option value="">Seçiniz...</option>
+                    <option value="">
+                      {banks.length === 0 ? "Kasa tanımlı değil (satış yine kaydedilir)" : "Kasa seçmeden kaydet"}
+                    </option>
                     {banks.map((b) => (
                       <option key={b.id} value={b.id}>
                         {b.name} ({Number(b.balance).toLocaleString("tr-TR")} TL)
@@ -1692,13 +1707,16 @@ export default function PosPage() {
               )}
             </div>
 
-            <button
-              onClick={checkout}
-              disabled={loading}
-              className="w-full py-3.5 bg-blue-600 hover:bg-blue-500 disabled:bg-blue-300 text-white font-bold rounded-2xl shadow-lg shadow-blue-600/20 active:scale-[0.99] transition duration-200 text-sm"
-            >
-              {loading ? "Tamamlanıyor..." : "Satışı Tamamla"}
-            </button>
+            {/* Ödeme adımı ekrandan uzun; düğme kaydırmadan hep görünür kalmalı. */}
+            <div className="sticky -bottom-6 z-10 bg-white py-3">
+              <button
+                onClick={checkout}
+                disabled={loading}
+                className="w-full py-3.5 bg-blue-600 hover:bg-blue-500 disabled:bg-blue-300 text-white font-bold rounded-2xl active:scale-[0.99] transition duration-200 text-sm"
+              >
+                {loading ? "Tamamlanıyor..." : "Satışı Tamamla"}
+              </button>
+            </div>
             </>
             )}
 
@@ -1734,6 +1752,27 @@ export default function PosPage() {
           </div>
         </aside>
       </div>
+
+      {showQuickProduct && (
+        <PosQuickProductModal
+          initialText={filteredProducts.length === 0 ? query : ""}
+          onClose={() => setShowQuickProduct(false)}
+          onCreated={async (barcode) => {
+            const res = await fetch("/api/products");
+            const json = await res.json().catch(() => null);
+            const nextProducts: Product[] = Array.isArray(json) ? json : products;
+            setProducts(nextProducts);
+            setShowQuickProduct(false);
+            setQuery("");
+            const created = nextProducts.find((p) => p.barcode === barcode);
+            if (!created) {
+              toast.warning("Ürün stoğa kaydedildi. Listede görmek için sayfayı yenileyin.");
+              return;
+            }
+            addToCart(created);
+          }}
+        />
+      )}
 
       {showQuickAddCustomer && (
         <CustomerQuickAddModal

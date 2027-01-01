@@ -30,9 +30,22 @@ export default function TrialExpiredPage() {
         <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.04] p-6">
           <p className="text-sm font-bold text-white">VibeGSM ile devam etmek için</p>
           <p className="mt-2 text-sm leading-6 text-slate-400">
-            Size uygun paket, şube yapısı ve veri geçişi için bizimle iletişime geçin. Aynı gün kuruluma başlayalım.
+            Aylık 500₺ — taahhüt yok, dilediğinizde iptal edin. Yıllıkta %15 indirimle 5.100₺.
+            Kartınız Polar güvencesiyle çekilir, verileriniz aynen durur.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <a
+              href="/ayarlar/abonelik"
+              className="rounded-full bg-blue-500 px-6 py-3 text-sm font-black text-white shadow-lg transition hover:bg-blue-400"
+            >
+              Aylık 500₺ ile Devam Et
+            </a>
+            <a
+              href="/ayarlar/abonelik"
+              className="rounded-full border border-emerald-400/40 bg-emerald-400/10 px-6 py-3 text-sm font-black text-emerald-200 transition hover:bg-emerald-400/20"
+            >
+              Yıllık Al — %15 Avantajlı
+            </a>
             <a
               href="https://wa.me/905525751101?text=Merhaba,%20VibeGSM%20deneme%20s%C3%BCremi%20uzatmak/abonelik%20ba%C5%9Flatmak%20istiyorum."
               target="_blank"

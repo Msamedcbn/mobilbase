@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { verifySessionTokenEdge } from "@/lib/session-edge";
+import { getInternalToken } from "@/lib/internal-token";
 import { getCachedTenantStatus, setCachedTenantStatus } from "@/lib/tenant-status-cache";
 
 const PUBLIC_PATHS = [
@@ -158,13 +159,22 @@ export async function middleware(req: NextRequest) {
 
   // Trial expiry check — redirect expired trials to /trial-expired
   {
-    if (user?.isTrial && user?.trialExpiresAt) {
+    // Süresi dolan deneme yine de ödeme yapabilmeli; aksi halde abonelik
+    // sayfası /trial-expired'a geri dönüyor ve satın alma imkânsız kalıyordu.
+    const isPurchasePath = path.startsWith("/ayarlar/abonelik") || path.startsWith("/api/subscriptions");
+    if (user?.isTrial && user?.trialExpiresAt && !isPurchasePath) {
       const expiresAt = new Date(user.trialExpiresAt).getTime();
       if (Date.now() > expiresAt) {
         if (path === "/trial-expired") {
           const response = NextResponse.next({ request: { headers: requestHeaders } });
           response.headers.set("x-request-id", requestId);
           return response;
+        }
+        if (path.startsWith("/api/")) {
+          return NextResponse.json(
+            { error: "Deneme süreniz doldu. Devam etmek için aboneliğinizi başlatın." },
+            { status: 402, headers: { "x-request-id": requestId } },
+          );
         }
         const url = new URL("/trial-expired", req.url);
         const response = NextResponse.redirect(url, { headers: { "x-request-id": requestId } });
@@ -201,7 +211,7 @@ export async function middleware(req: NextRequest) {
           if (user.tenantId && user.role !== "PLATFORM_OWNER") statusParams.set("tenantId", user.tenantId);
           const statusRes = await fetch(`${req.nextUrl.origin}/api/internal/tenant-status?${statusParams.toString()}`, {
             headers: {
-              "x-internal-token": process.env.INTERNAL_API_TOKEN || process.env.SESSION_SECRET || "",
+              "x-internal-token": await getInternalToken(),
             },
             cache: "no-store",
           });

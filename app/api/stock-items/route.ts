@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isDbDisabledMode } from "@/lib/runtime-mode";
 import { readLocalStore, writeLocalStore, localId } from "@/lib/local-store";
@@ -244,44 +244,58 @@ export async function POST(req: Request) {
           },
         });
 
-        const existingProduct = await prisma.product.findFirst({
+        // POS Product tablosundan okur; karşılığı yoksa ürün kasada hiç çıkmaz.
+        const productData = {
+          name: updated.name,
+          condition: updated.condition,
+          stock: updated.quantity,
+          purchasePrice: updated.purchasePrice,
+          salePrice: updated.salePrice,
+          isActive: true,
+        };
+        const matchedProduct = await prisma.product.findFirst({
           where: { barcode: stockItemSku, tenantId },
+          select: { id: true },
         });
-        if (existingProduct) {
-          await prisma.product.update({
-            where: { id: existingProduct.id },
-            data: {
-              name: updated.name,
-              condition: updated.condition,
-              stock: updated.quantity,
-              purchasePrice: updated.purchasePrice,
-              salePrice: updated.salePrice,
-            },
-          });
-
-          const defaultBranch = await prisma.branch.findFirst({
-            where: { tenantId },
-            orderBy: { createdAt: "asc" },
-            select: { id: true },
-          });
-          if (defaultBranch) {
-            await prisma.productBranchStock.upsert({
-              where: {
-                productId_branchId: {
-                  productId: existingProduct.id,
-                  branchId: defaultBranch.id,
-                },
-              },
-              create: {
-                productId: existingProduct.id,
-                branchId: defaultBranch.id,
-                stock: updated.quantity,
-              },
-              update: {
-                stock: updated.quantity,
+        const existingProduct = matchedProduct
+          ? await prisma.product.update({ where: { id: matchedProduct.id }, data: productData })
+          : await prisma.product.create({
+              data: {
+                ...productData,
+                barcode: updated.sku,
+                category: updated.category,
+                brand: updated.brand,
+                model: updated.model,
+                variantColor: updated.variantColor,
+                variantStorage: updated.variantStorage,
+                serialNumber: updated.serialNumber,
+                imei: updated.imei,
+                isCatalog: false,
+                tenantId,
               },
             });
-          }
+        const defaultBranch = await prisma.branch.findFirst({
+          where: { tenantId },
+          orderBy: { createdAt: "asc" },
+          select: { id: true },
+        });
+        if (defaultBranch) {
+          await prisma.productBranchStock.upsert({
+            where: {
+              productId_branchId: {
+                productId: existingProduct.id,
+                branchId: defaultBranch.id,
+              },
+            },
+            create: {
+              productId: existingProduct.id,
+              branchId: defaultBranch.id,
+              stock: updated.quantity,
+            },
+            update: {
+              stock: updated.quantity,
+            },
+          });
         }
 
         await writeAuditLog({
