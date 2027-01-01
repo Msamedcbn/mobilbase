@@ -7,6 +7,7 @@ import Image from "next/image";
 const NAV_LINKS = [
   { label: "Özellikler", href: "/#features" },
   { label: "Paketler", href: "/#pricing" },
+  { label: "Takas Hesapla", href: "/takas-hesapla" },
   { label: "Neden VibeGSM?", href: "/neden-vibegsm" },
   { label: "Excel ile Karşılaştır", href: "/karsilastir/excel" },
   { label: "Blog", href: "/blog" },

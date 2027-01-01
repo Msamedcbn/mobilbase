@@ -13,10 +13,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE_URL}/kayit`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${BASE_URL}/karsilastir/excel`, changeFrequency: "monthly", priority: 0.85 },
     { url: `${BASE_URL}/en-iyi-telefoncu-yazilimlari-2026`, changeFrequency: "monthly", priority: 0.85 },
+    { url: `${BASE_URL}/teknik-servis-programi`, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${BASE_URL}/veresiye-takip-programi`, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${BASE_URL}/sehirler`, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${BASE_URL}/gizlilik-ve-kvkk`, changeFrequency: "yearly", priority: 0.2 },
   ];
 
   const cityRoutes: MetadataRoute.Sitemap = [
-    "istanbul", "ankara", "izmir", "bursa", "antalya", "adana", "gaziantep", "konya", "kocaeli", "kayseri"
+    "istanbul", "ankara", "izmir", "bursa", "antalya", "adana", "gaziantep", "konya", "kocaeli", "kayseri",
+    "mersin", "eskisehir", "samsun", "trabzon", "diyarbakir", "sanliurfa", "denizli", "sakarya", "tekirdag", "balikesir",
   ].map((city) => ({
     url: `${BASE_URL}/sehirler/${city}`,
     changeFrequency: "weekly",

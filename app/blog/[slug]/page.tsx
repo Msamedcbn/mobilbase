@@ -152,7 +152,28 @@ export default function BlogPostPage({ params }: { params: { slug: string } }) {
 
         {otherPosts.length > 0 && (
           <div className="mt-14">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Diğer yazılar</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Hızlı işlemler</p>
+            <div className="mt-4 grid gap-3 md:grid-cols-3">
+              <Link
+                href="/takas-hesapla"
+                className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm font-bold text-blue-800 hover:bg-blue-100"
+              >
+                Takas fiyatı hesapla →
+              </Link>
+              <Link
+                href="/karsilastir/excel"
+                className="rounded-2xl border border-slate-200 bg-white p-4 text-sm font-bold text-slate-800 hover:border-blue-200 hover:text-blue-700"
+              >
+                Excel ile karşılaştır →
+              </Link>
+              <Link
+                href="/neden-vibegsm"
+                className="rounded-2xl border border-slate-200 bg-white p-4 text-sm font-bold text-slate-800 hover:border-blue-200 hover:text-blue-700"
+              >
+                Neden VibeGSM? →
+              </Link>
+            </div>
+            <p className="mt-10 text-xs font-bold uppercase tracking-wider text-slate-500">Diğer yazılar</p>
             <div className="mt-4 grid gap-4 md:grid-cols-3">
               {otherPosts.map((p) => (
                 <Link

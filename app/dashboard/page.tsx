@@ -748,7 +748,9 @@ export default async function DashboardPage({
             <p className="text-xs font-bold leading-tight">VibeGSM {trialDaysLeft !== null ? "Deneme" : "Business"}</p>
             <p className="text-[10px] text-slate-400 leading-tight mt-0.5">
               {trialDaysLeft !== null
-                ? <>Deneme sureniz devam ediyor (<span className="font-mono">{trialDaysLeft}</span> gun).</>
+                ? trialDaysLeft <= 3
+                  ? <><span className="font-mono font-bold text-amber-600">{trialDaysLeft}</span> gün kaldı — verileriniz korunur, şimdi geçin →</>
+                  : <>Deneme sureniz devam ediyor (<span className="font-mono">{trialDaysLeft}</span> gun).</>
                 : "Aboneliginize devam ediyorsunuz."}
             </p>
           </div>

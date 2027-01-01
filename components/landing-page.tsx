@@ -928,9 +928,13 @@ export function LandingPage() {
           <div className="flex flex-wrap justify-center gap-6 text-xs text-slate-500">
             <a href="#features" title="Özellikler" className="hover:text-slate-900 transition">Özellikler</a>
             <a href="#pricing" title="Paketler" className="hover:text-slate-900 transition">Paketler</a>
+            <a href="/takas-hesapla" title="Telefon Takas Hesaplama" className="hover:text-slate-900 transition">Takas Hesapla</a>
+            <a href="/teknik-servis-programi" title="Teknik Servis Programı" className="hover:text-slate-900 transition">Teknik Servis Programı</a>
+            <a href="/veresiye-takip-programi" title="Veresiye Takip Programı" className="hover:text-slate-900 transition">Veresiye Takip</a>
             <a href="/neden-vibegsm" title="Neden VibeGSM?" className="hover:text-slate-900 transition">Neden VibeGSM?</a>
             <a href="/karsilastir/excel" title="Excel ile Karşılaştır" className="hover:text-slate-900 transition">Excel ile Karşılaştır</a>
             <a href="/en-iyi-telefoncu-yazilimlari-2026" title="En İyi Telefoncu Yazılımları 2026" className="hover:text-slate-900 transition">Yazılım Seçim Rehberi</a>
+            <a href="/sehirler" title="Şehirlere Göre Çözümler" className="hover:text-slate-900 transition">Şehirler</a>
             <a href="/blog" title="Blog" className="hover:text-slate-900 transition">Blog</a>
             <a href="/yardim" title="Yardım" className="hover:text-slate-900 transition">Yardım</a>
             <a href="/gizlilik-ve-kvkk" title="Gizlilik Politikası ve KVKK Aydınlatma Metni" className="hover:text-slate-900 transition">Gizlilik ve KVKK</a>
@@ -947,7 +951,13 @@ export function LandingPage() {
             <a href="/sehirler/gaziantep" className="hover:text-blue-600 underline">Gaziantep</a> •
             <a href="/sehirler/konya" className="hover:text-blue-600 underline">Konya</a> •
             <a href="/sehirler/kocaeli" className="hover:text-blue-600 underline">Kocaeli</a> •
-            <a href="/sehirler/kayseri" className="hover:text-blue-600 underline">Kayseri</a>
+            <a href="/sehirler/kayseri" className="hover:text-blue-600 underline">Kayseri</a> •
+            <a href="/sehirler/mersin" className="hover:text-blue-600 underline">Mersin</a> •
+            <a href="/sehirler/eskisehir" className="hover:text-blue-600 underline">Eskişehir</a> •
+            <a href="/sehirler/samsun" className="hover:text-blue-600 underline">Samsun</a> •
+            <a href="/sehirler/trabzon" className="hover:text-blue-600 underline">Trabzon</a> •
+            <a href="/sehirler/denizli" className="hover:text-blue-600 underline">Denizli</a> •
+            <a href="/sehirler" className="hover:text-blue-600 underline font-bold">Tümü →</a>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3">
