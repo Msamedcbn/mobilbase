@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   const auth = requireRole(["ADMIN"]);
   if (auth.error) return auth.error;
   const tenantId = auth.user?.tenantId ?? null;
-  if (!tenantId) return fail("Tenant baglami bulunamadi", "NOT_FOUND", 404);
+  if (!tenantId) return fail("Tenant bağlamı bulunamadı", "NOT_FOUND", 404);
   try {
     const body = await req.json();
     if (isDbDisabledMode()) {

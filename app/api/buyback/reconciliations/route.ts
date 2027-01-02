@@ -10,7 +10,7 @@ import { isDbDisabledMode } from "@/lib/runtime-mode";
 import { localId, readLocalStore, writeLocalStore } from "@/lib/local-store";
 
 export async function POST(req: Request) {
-  const disabled = requireFeature(isReconciliationEnabled(), "Mutabakat modulu pasif");
+  const disabled = requireFeature(isReconciliationEnabled(), "Mutabakat modülü pasif");
   if (disabled) return disabled;
 
   const auth = requireRole(["ADMIN", "CASHIER"]);
@@ -23,11 +23,11 @@ export async function POST(req: Request) {
     if (isDbDisabledMode()) {
       const store = await readLocalStore();
       const deal = store.buybacks.find((b) => b.id === parsed.data.buybackDealId);
-      if (!deal) return fail("Buyback kaydi bulunamadi", "NOT_FOUND", 404);
+      if (!deal) return fail("Buyback kaydı bulunamadı", "NOT_FOUND", 404);
       const existingOpen = store.reconciliations.find(
         (r) => r.buybackDealId === deal.id && (r.status === "SENT" || r.status === "VIEWED"),
       );
-      if (existingOpen) return fail("Bu teklif icin açık mutabakat zaten var", "CONFLICT", 409);
+      if (existingOpen) return fail("Bu teklif için açık mutabakat zaten var", "CONFLICT", 409);
       const rawToken = createReconciliationToken();
       const expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24 * 3);
       const diff = Number(parsed.data.companyPrice) - Number(parsed.data.customerPrice);
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
         reconciliationLink,
         offerIdLabel: deal.id,
       });
-      return ok({ reconciliationId: reconciliation.id, tokenExpiresAt: expiresAt, reconciliationLink }, 201, "Mutabakat olusturuldu");
+      return ok({ reconciliationId: reconciliation.id, tokenExpiresAt: expiresAt, reconciliationLink }, 201, "Mutabakat oluşturuldu");
     }
 
     // BuybackDeal carries its tenant through customer.tenantId — looking it up by
@@ -65,7 +65,7 @@ export async function POST(req: Request) {
       },
       include: { customer: true },
     });
-    if (!deal) return fail("Buyback kaydi bulunamadi", "NOT_FOUND", 404);
+    if (!deal) return fail("Buyback kaydı bulunamadı", "NOT_FOUND", 404);
 
     const rawToken = createReconciliationToken();
     const tokenHash = getTokenHash(rawToken);
@@ -118,7 +118,7 @@ export async function POST(req: Request) {
         reconciliationLink,
       },
       201,
-      "Mutabakat olusturuldu",
+      "Mutabakat oluşturuldu",
     );
   } catch (error) {
     return fail(getErrorMessage(error), getErrorCode(error), 400);

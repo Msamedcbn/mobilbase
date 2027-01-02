@@ -8,6 +8,9 @@ import { Toaster } from "sonner";
 import { SupportBot } from "@/components/support-bot";
 import { ProductTour } from "@/components/product-tour";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
+import { ShopIcon } from "@/components/shop/icons";
+import { ShopSessionProvider, useShopSession } from "@/components/shop/access";
+import { hasModule, moduleForPath } from "@/lib/shop-nav";
 
 // Dashboard-wide typography — same pairing as the POS terminal, so every
 // screen the dealer actually works in (not the public marketing site) shares
@@ -45,7 +48,7 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
 
   if (isPublicOrStudio || isPos) {
     return (
-      <div className="min-h-screen" style={{ fontFamily: "'Satoshi', 'Plus Jakarta Sans', sans-serif" }}>
+      <div className={`min-h-screen ${isPos ? "shop-theme" : ""} ${appSans.variable}`} style={{ fontFamily: "'Satoshi', 'Plus Jakarta Sans', sans-serif" }}>
         <main className="w-full">{children}</main>
         <Toaster richColors position="top-right" closeButton />
       </div>
@@ -53,37 +56,54 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div
-      className={`app-shell min-h-screen overflow-x-hidden md:grid md:grid-cols-[280px_1fr] ${appSans.variable} ${appMono.variable}`}
-      style={{ fontFamily: "var(--font-app-sans), 'Plus Jakarta Sans', sans-serif" }}
-    >
-      <header className="md:hidden fixed top-0 left-0 right-0 h-14 bg-[#090d16] border-b border-white/[0.06] z-40 flex items-center justify-between px-4 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-        <div className="flex items-center gap-2.5">
-          <img src="/icon-square.png" alt="VibeGSM" className="w-8 h-8 rounded-xl shadow-lg shadow-blue-900/30 object-cover" />
-          <div>
-            <span className="font-black tracking-tight text-sm block">VibeGSM</span>
-            <span className="text-[8px] font-bold text-slate-500 tracking-wider uppercase block">Bayi Platformu</span>
-          </div>
-        </div>
+    <ShopSessionProvider>
+      <div
+        className={`shop-theme app-shell ${appSans.variable} ${appMono.variable}`}
+        style={{ fontFamily: "var(--font-app-sans), 'Plus Jakarta Sans', sans-serif" }}
+      >
+        <MobileHeader onOpen={() => setMobileOpen(true)} />
+        <div className={`mobile-backdrop ${mobileOpen ? "open" : ""}`} onClick={() => setMobileOpen(false)} />
+        <Sidebar className={`mobile-drawer ${mobileOpen ? "open" : ""}`} onNavigate={() => setMobileOpen(false)} />
+        <main className="main-content">
+          <ModuleGate pathname={pathname}>{children}</ModuleGate>
+        </main>
+        <MobileTabBar />
+        <ProductTour />
+        <SupportBot />
+        <Toaster richColors position="top-right" closeButton />
+      </div>
+    </ShopSessionProvider>
+  );
+}
 
-        <button
-          onClick={() => setMobileOpen(true)}
-          className="p-1.5 text-slate-400 hover:text-white rounded-xl hover:bg-white/5 border border-white/[0.06] transition-colors"
-          aria-label="Menu"
-        >
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-        </button>
-      </header>
+function MobileHeader({ onOpen }: { onOpen: () => void }) {
+  const { shopName, branding } = useShopSession();
+  return (
+    <header className="mobile-header md:hidden">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={branding.logoUrl || "/icon-square.png"} alt="" className="h-8 w-8 rounded-lg object-cover" />
+      <b className="min-w-0 flex-1 truncate">{shopName || "VibeGSM"}</b>
+      <button type="button" onClick={onOpen} aria-label="Menüyü aç">
+        <ShopIcon name="menu" size={22} />
+      </button>
+    </header>
+  );
+}
 
-      <div className={`mobile-backdrop ${mobileOpen ? "open" : ""}`} onClick={() => setMobileOpen(false)} />
-      <Sidebar className={`mobile-drawer ${mobileOpen ? "open" : ""}`} onNavigate={() => setMobileOpen(false)} />
-      <main className="main-content p-4 md:p-8 mt-14 md:mt-0 pb-24 md:pb-8 overflow-x-hidden w-full bg-[#f4f6f9]">{children}</main>
-      <MobileTabBar />
-      <ProductTour />
-      <SupportBot />
-      <Toaster richColors position="top-right" closeButton />
-    </div>
+/** Yönetici, paketinde olmayan modülün sayfasını adresten açabiliyor; boş form yerine nedeni görünsün. */
+function ModuleGate({ pathname, children }: { pathname: string; children: React.ReactNode }) {
+  const { access } = useShopSession();
+  const shopModule = moduleForPath(pathname ?? "");
+  // Süresi dolan denemede çalışan da ödemeyi başlatabildiği için abonelik sayfası açık kalır.
+  const open = !access || !shopModule || hasModule(access, shopModule) || pathname.startsWith("/ayarlar/abonelik");
+  if (open) return <>{children}</>;
+  return (
+    <section className="panel mx-auto mt-10 max-w-md p-8 text-center">
+      <h1 className="text-lg font-bold text-slate-900">Bu bölüm hesabınızda kapalı</h1>
+      <p className="mt-2 text-sm text-slate-600">
+        Açılması için mağaza yöneticinize, yönetici sizseniz menüdeki Destek düğmesinden VibeGSM ekibine yazın.
+      </p>
+      <a href="/dashboard" className="primary-btn mt-5">Ana sayfaya dön</a>
+    </section>
   );
 }

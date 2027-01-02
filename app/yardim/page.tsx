@@ -12,7 +12,7 @@ interface KbArticle {
 
 const KB_ARTICLES: KbArticle[] = [
   {
-    slug: "baslangic",
+    slug: "başlangıç",
     title: "VibeGSM'e Başlangıç",
     description: "İlk girişten bayi ayarlarına kadar temel adımlar.",
     body: `## Hoş Geldiniz
@@ -110,29 +110,17 @@ Buyback modülü, ikinci el telefon alım, değerlendirme ve yeniden satış sü
 Alımı yapılan cihazlar otomatik olarak stokta görünür. Servis işlemi tamamlandığında satışa hazır duruma gelir.`,
   },
   {
-    slug: "fiyatlandirma",
-    title: "Fiyatlandırma ve Paketler",
-    description: "VibeGSM abonelik paketleri, limitler ve ek hizmetler.",
-    body: `## VibeGSM Paketleri
+    slug: "fiyatlandırma",
+    title: "Fiyat ve deneme",
+    description: "Abonelik ücreti ve ücretsiz deneme.",
+    body: `## Tek abonelik, bütün bölümler
 
-VibeGSM dört farklı paket sunar. Her paket bayi ölçeğine göre farklı modül ve limitler içerir.
+- **Aylık:** 500 TL. İstediğiniz zaman bırakabilirsiniz.
+- **Yıllık:** 5.100 TL, tek seferde ödenir. Aylığa göre %15 indirimlidir.
 
-| Paket | POS | Servis | Stok | Fatura | İkinci El | Destek |
-|-------|-----|--------|------|--------|-----------|--------|
-| Lite | ✓ | ✓ | - | - | - | Standart |
-| Service | - | ✓ | ✓ | - | - | Servis Odaklı |
-| Pro | ✓ | ✓ | ✓ | ✓ | - | Hızlı |
-| Enterprise | ✓ | ✓ | ✓ | ✓ | ✓ | 7/24 SLA |
+### Ücretsiz deneme
 
-### Ek Hizmetler
-
-- **Ek Şube:** Her pakette belirli sayıda şube dahildir. İlave şubeler aylık ücrete tabidir.
-- **API Paketi:** Dış sistem entegrasyonları için ek API kotası.
-- **Depolama:** Ek veritabanı alanı.
-
-### Deneme Sürümü
-
-7 günlük ücretsiz deneme sürümünde tüm Pro özelliklerine erişebilirsiniz. Kredi kartı gerekmez.`,
+7 gün boyunca bütün bölümleri kullanabilirsiniz. Kredi kartı gerekmez.`,
   },
 ];
 
@@ -162,7 +150,7 @@ function renderMarkdown(body: string): string {
 
     const h2 = line.match(/^## (.+)$/);
     if (h2) {
-      html.push(`<h2 class="text-xl font-black text-slate-900 mt-8 mb-3">${inline(h2[1])}</h2>`);
+      html.push(`<h2 class="text-xl font-bold text-slate-900 mt-8 mb-3">${inline(h2[1])}</h2>`);
       i++;
       continue;
     }
@@ -258,7 +246,7 @@ export default function KnowledgeBasePage() {
             </button>
 
             <article className="prose prose-slate max-w-none">
-              <h1 className="text-2xl font-black text-slate-900 md:text-3xl">{activeArticle.title}</h1>
+              <h1 className="text-2xl font-bold text-slate-900 md:text-3xl">{activeArticle.title}</h1>
               <div
                 className="mt-6 text-slate-700 leading-7"
                 dangerouslySetInnerHTML={{ __html: renderMarkdown(activeArticle.body) }}
@@ -267,7 +255,7 @@ export default function KnowledgeBasePage() {
           </div>
         ) : (
           <div>
-            <h1 className="text-3xl font-black text-slate-900 md:text-4xl">Yardım Merkezi</h1>
+            <h1 className="text-3xl font-bold text-slate-900 md:text-4xl">Yardım Merkezi</h1>
             <p className="mt-3 text-base text-slate-500">
               VibeGSM hakkında sık sorulan sorular ve kullanım kılavuzları.
             </p>
@@ -286,16 +274,16 @@ export default function KnowledgeBasePage() {
                 <button
                   key={article.slug}
                   onClick={() => setActiveArticle(article)}
-                  className="rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:shadow-md hover:border-blue-300"
+                  className="rounded-xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:shadow-md hover:border-blue-300"
                 >
-                  <h3 className="text-base font-black text-slate-900">{article.title}</h3>
+                  <h3 className="text-base font-bold text-slate-900">{article.title}</h3>
                   <p className="mt-2 text-sm leading-6 text-slate-500">{article.description}</p>
                 </button>
               ))}
             </div>
 
             {filtered.length === 0 && (
-              <div className="mt-10 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center">
+              <div className="mt-10 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center">
                 <p className="text-sm font-bold text-slate-500">Aramanızla eşleşen sonuç bulunamadı.</p>
                 <p className="mt-1 text-xs text-slate-400">Farklı anahtar kelimeler deneyin veya destek ekibimize ulaşın.</p>
               </div>

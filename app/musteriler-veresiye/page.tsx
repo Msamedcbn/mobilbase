@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
+import { recordStatusLabel } from "@/lib/shop-labels";
 import CustomerQuickAddModal from "@/components/customer-quick-add-modal";
 
 type Customer = {
@@ -104,12 +105,6 @@ export default function CustomersVeresiyePage() {
         setLedger(ledgData.data || ledgData);
         const loadedBanks = bankData.data || bankData || [];
         setBanks(loadedBanks);
-        if (loadedBanks.length > 0) {
-          setBankAccountId(loadedBanks[0].id);
-        }
-        if (loadedCustomers.length > 0) {
-          setEntryCustomerId((prev) => prev || loadedCustomers[0].id);
-        }
       } else {
         toast.error("Veriler yüklenirken hata oluştu.");
       }
@@ -138,9 +133,9 @@ export default function CustomersVeresiyePage() {
   // Filtered customer list
   const filteredCustomers = useMemo(() => {
     return customers.filter((c) => {
-      const term = search.toLowerCase();
+      const term = search.toLocaleLowerCase("tr-TR").trim();
       const baseMatch = (
-        c.fullName.toLowerCase().includes(term) ||
+        c.fullName.toLocaleLowerCase("tr-TR").includes(term) ||
         c.phone.includes(term) ||
         (c.email && c.email.toLowerCase().includes(term))
       );
@@ -180,7 +175,7 @@ export default function CustomersVeresiyePage() {
       });
 
       if (res.ok) {
-        toast.success("Limit başarıyla güncellendi.");
+        toast.success("Limit güncellendi.");
         setIsLimitModalOpen(false);
         fetchData();
       } else {
@@ -211,7 +206,7 @@ export default function CustomersVeresiyePage() {
         const currentBal = getCustomerBalance(entryCustomerId);
         const limit = cust.creditLimit ?? 0;
         if (currentBal + amt > limit) {
-          toast.error(`Limit Aşımı! Bu işlemle bakiye (${currentBal + amt} TL) limiti (${limit} TL) aşacaktır.`);
+          toast.error(`Veresiye limiti ${limit.toLocaleString("tr-TR")} TL. Bu tutarla borç ${(currentBal + amt).toLocaleString("tr-TR")} TL olur. Önce limiti yükseltin.`);
           return;
         }
       }
@@ -231,13 +226,13 @@ export default function CustomersVeresiyePage() {
       });
 
       if (res.ok) {
-        toast.success("Cari hareket başarıyla eklendi.");
+        toast.success("Kaydedildi.");
         setIsEntryModalOpen(false);
         setEntryAmount("");
         setEntryDesc("");
         fetchData();
       } else {
-        toast.error("Cari hareket kaydedilemedi.");
+        toast.error("Kaydedilemedi. Yeniden deneyin.");
       }
     } catch {
       toast.error("İşlem başarısız.");
@@ -278,7 +273,7 @@ export default function CustomersVeresiyePage() {
     }
 
     if (!settings || !settings.whatsappEnabled || !settings.whatsappNumber) {
-      toast.error("WhatsApp bildirim entegrasyonu kurulmamış veya aktif edilmemiş. Lütfen Ayarlar sayfasından kurulumu tamamlayın.");
+      toast.error("WhatsApp kapalı. Ayarlar'dan numaranızı ekleyip açın.");
       return;
     }
 
@@ -296,161 +291,61 @@ export default function CustomersVeresiyePage() {
     window.open(url, "_blank");
   };
 
-  if (loading && customers.length === 0) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-10 w-10 border-2 border-slate-200 border-t-blue-600"></div>
-      </div>
-    );
-  }
+  const openEntry = (type: "DEBIT" | "CREDIT", customerId = "", amount = "") => {
+    setEntryCustomerId(customerId);
+    setEntryType(type);
+    setEntryAmount(amount);
+    setEntryDesc("");
+    // Veresiye vermek kasadan para çıkarmaz; hesap yalnız tahsilatta hazır seçilir.
+    setBankAccountId(type === "CREDIT" ? banks[0]?.id ?? "" : "");
+    setIsEntryModalOpen(true);
+  };
 
   return (
-    <section className="space-y-8 pb-12">
-      {/* Overview Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Kayıtlı Müşteri</span>
-            <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center shrink-0">
-              <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-4.13a4 4 0 10-4-4 4 4 0 004 4zm6 4a4 4 0 10-4-4" />
-              </svg>
-            </div>
-          </div>
-          <p className="text-3xl font-black text-slate-900 mt-3 font-mono">{customers.length}</p>
+    <section className="space-y-5">
+      <div className="page-head">
+        <div>
+          <h1>Müşteriler ve Veresiye</h1>
+          <p>Müşteri listesi, veresiye borçları ve tahsilatlar.</p>
         </div>
-
-        <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Veresiye Sattıklarım (Alacak)</span>
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
-              <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 7v10m-4-4l4 4 4-4M5 4h14" />
-              </svg>
-            </div>
-          </div>
-          <p className="text-3xl font-black text-emerald-600 mt-3 font-mono">
-            {totalOnAccountSales.toLocaleString("tr-TR", { style: "currency", currency: "TRY" })}
-          </p>
-        </div>
-
-        <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Veresiye Aldıklarım (Tahsilat)</span>
-            <div className="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center shrink-0">
-              <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 17V7m-4 4l4-4 4 4M5 20h14" />
-              </svg>
-            </div>
-          </div>
-          <p className="text-3xl font-black text-rose-600 mt-3 font-mono">
-            {totalOnAccountCollections.toLocaleString("tr-TR", { style: "currency", currency: "TRY" })}
-          </p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="plain-btn" disabled={customers.length === 0} onClick={() => openEntry("DEBIT")}>Borç ekle</button>
+          <button type="button" className="plain-btn" disabled={customers.length === 0} onClick={() => openEntry("CREDIT")}>Tahsilat al</button>
+          <button type="button" className="primary-btn" onClick={() => setIsAddCustomerModalOpen(true)}>Yeni müşteri</button>
         </div>
       </div>
 
-      {/* Control Bar */}
-      <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-        <div className="relative w-full md:w-96">
-          <input
-            type="text"
-            className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-            placeholder="Müşteri adı veya telefon ile ara..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <div className="absolute top-3.5 right-4 text-slate-400">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-          </div>
+      <dl className="panel grid grid-cols-2 gap-5 p-5 lg:grid-cols-4">
+        <div className="figure small">
+          <dt>Kalan veresiye alacağı</dt>
+          <dd>{netBalance.toLocaleString("tr-TR", { minimumFractionDigits: 2 })} TL</dd>
         </div>
-
-        <div className="flex flex-col sm:flex-row w-full md:w-auto items-center gap-2.5">
-          <button
-            onClick={() => setIsAddCustomerModalOpen(true)}
-            className="group w-full md:w-auto px-4 py-3 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 transition-all active:scale-95 flex items-center justify-center gap-2"
-          >
-            <svg className="w-4 h-4 text-slate-500 opacity-80 group-hover:opacity-100 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
-            </svg>
-            Yeni Müşteri
-          </button>
-
-          <button
-            onClick={() => {
-              if (customers.length > 0) setEntryCustomerId(customers[0].id);
-              setEntryType("DEBIT");
-              setEntryAmount("");
-              setIsEntryModalOpen(true);
-            }}
-            className="w-full md:w-auto px-5 py-3 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-xl transition-all shadow-sm shadow-rose-900/10 active:scale-95 flex items-center justify-center gap-2"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0z" />
-            </svg>
-            Cari Aç (Borçlandır)
-          </button>
-
-          <button
-            onClick={() => {
-              if (customers.length > 0) setEntryCustomerId(customers[0].id);
-              setEntryType("CREDIT");
-              setEntryAmount("");
-              setIsEntryModalOpen(true);
-            }}
-            className="w-full md:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition-all shadow-sm shadow-emerald-900/10 active:scale-95 flex items-center justify-center gap-2"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            Cari Kapat (Tahsilat Al)
-          </button>
+        <div className="figure small">
+          <dt>Veresiye satış</dt>
+          <dd>{totalOnAccountSales.toLocaleString("tr-TR", { minimumFractionDigits: 2 })} TL</dd>
         </div>
-
-        <div className="flex items-center gap-1 w-full md:w-auto bg-slate-100 rounded-xl p-1">
-          <button onClick={() => setBalanceFilter("ALL")} className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${balanceFilter === "ALL" ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:text-slate-900"}`}>Tüm Bakiye</button>
-          <button onClick={() => setBalanceFilter("RECEIVABLE")} className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${balanceFilter === "RECEIVABLE" ? "bg-emerald-600 text-white shadow-sm" : "text-emerald-700 hover:text-emerald-800"}`}>Alacaklarım</button>
-          <button onClick={() => setBalanceFilter("PAYABLE")} className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${balanceFilter === "PAYABLE" ? "bg-rose-600 text-white shadow-sm" : "text-rose-700 hover:text-rose-800"}`}>Vereceklerim</button>
+        <div className="figure small">
+          <dt>Tahsil edilen</dt>
+          <dd>{totalOnAccountCollections.toLocaleString("tr-TR", { minimumFractionDigits: 2 })} TL</dd>
         </div>
-      </div>
+        <div className="figure small">
+          <dt>Müşteri</dt>
+          <dd>{customers.length}</dd>
+        </div>
+      </dl>
+
       {/* Customer store-history search */}
-      <div className="panel bg-white border border-slate-200 rounded-2xl p-4">
-        <div className="flex flex-col md:flex-row md:items-center gap-3">
-          <div className="w-full md:max-w-md relative">
-            <input
-              className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="Müşteri adı veya telefon ile mağaza geçmişi sorgula..."
-              value={historyQuery}
-              onChange={(e) => setHistoryQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void handleCustomerHistorySearch();
-              }}
-            />
-          </div>
-          <button
-            onClick={() => void handleCustomerHistorySearch()}
-            disabled={historyLoading}
-            className="px-6 py-3 bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-all active:scale-95 flex items-center justify-center gap-2"
-          >
-            {historyLoading ? (
-              <span className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
-            ) : (
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            )}
-            {historyLoading ? "Sorgulanıyor..." : "Geçmiş İşlemleri Sorgula"}
-          </button>
+      <div className="panel bg-white border border-slate-200 rounded-xl p-4">
+        <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); void handleCustomerHistorySearch(); }}>
+          <label className="form-label w-full sm:w-80">
+            Müşterinin bütün geçmişi
+            <input className="field" placeholder="Ad ya da telefon" value={historyQuery} onChange={(e) => setHistoryQuery(e.target.value)} />
+          </label>
+          <button className="plain-btn" disabled={historyLoading}>{historyLoading ? "Aranıyor…" : "Geçmişi göster"}</button>
           {historyResults.length > 0 && (
-            <button
-              onClick={() => { setHistoryResults([]); setHistoryQuery(""); }}
-              className="px-4 py-3 text-sm text-slate-500 hover:text-slate-800 transition-colors"
-            >
-              Temizle
-            </button>
+            <button type="button" className="text-link" onClick={() => { setHistoryResults([]); setHistoryQuery(""); }}>Kapat</button>
           )}
-        </div>
+        </form>
 
         {historyResults.length > 0 && (
           <div className="mt-4 grid gap-3">
@@ -459,29 +354,28 @@ export default function CustomersVeresiyePage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <strong className="text-slate-900">{item.customer.fullName}</strong>
-                    <div className="text-xs text-slate-500">{item.customer.phone}</div>
+                    <div className="text-xs text-slate-600">{item.customer.phone}</div>
                   </div>
-                  <div className="text-xs text-slate-600 font-mono">
+                  <div className="text-xs text-slate-600 tabular-nums">
                     Borç: <strong className="text-rose-600">{Number(item.summary.totalDebit).toLocaleString("tr-TR")} TL</strong>
-                    {" · "}Tahsilat: <strong className="text-emerald-600">{Number(item.summary.totalCredit).toLocaleString("tr-TR")} TL</strong>
-                    {" · "}Net: <strong>{Number(item.summary.netBalance).toLocaleString("tr-TR")} TL</strong>
+                    {", "}Tahsilat: <strong className="text-emerald-600">{Number(item.summary.totalCredit).toLocaleString("tr-TR")} TL</strong>
+                    {", "}Net: <strong>{Number(item.summary.netBalance).toLocaleString("tr-TR")} TL</strong>
                   </div>
                 </div>
 
-                <div className="mt-2 text-xs text-slate-500">
-                  Tamir: {item.summary.repairCount} · İşlem: {item.summary.transactionCount} · Cihaz: {item.summary.deviceCount}
+                <div className="mt-2 text-xs text-slate-600">
+                  Tamir: {item.summary.repairCount}, işlem: {item.summary.transactionCount}, cihaz: {item.summary.deviceCount}
                 </div>
 
                 {item.timeline.length === 0 ? (
-                  <p className="mt-3 text-xs text-slate-400">Bu müşteri için mağaza hareketi bulunamadı.</p>
+                  <p className="mt-3 text-xs text-slate-500">Bu müşteri için mağaza hareketi bulunamadı.</p>
                 ) : (
                   <div className="mt-3 overflow-x-auto">
                     <table className="w-full border-collapse text-left text-xs">
                       <thead>
-                        <tr className="border-b border-slate-200 text-slate-500 uppercase">
+                        <tr className="border-b border-slate-200 text-slate-600 ">
                           <th className="py-2 pr-3">Tarih</th>
-                          <th className="py-2 pr-3">Tip</th>
-                          <th className="py-2 pr-3">Açıklama</th>
+                                                    <th className="py-2 pr-3">Açıklama</th>
                           <th className="py-2 pr-3 text-right">Tutar</th>
                           <th className="py-2">Durum</th>
                         </tr>
@@ -489,13 +383,12 @@ export default function CustomersVeresiyePage() {
                       <tbody className="divide-y divide-slate-100 text-slate-700">
                         {item.timeline.slice(0, 20).map((row) => (
                           <tr key={row.id}>
-                            <td className="py-2 pr-3 text-slate-500">{new Date(row.date).toLocaleString("tr-TR")}</td>
-                            <td className="py-2 pr-3">{row.kind}</td>
-                            <td className="py-2 pr-3">{row.title}{row.detail ? ` — ${row.detail}` : ""}</td>
-                            <td className={`py-2 pr-3 text-right font-mono font-bold ${row.direction === "IN" ? "text-emerald-600" : row.direction === "OUT" ? "text-rose-600" : ""}`}>
+                            <td className="py-2 pr-3 text-slate-600">{new Date(row.date).toLocaleString("tr-TR")}</td>
+                                                        <td className="py-2 pr-3">{row.title}{row.detail ? `: ${row.detail}` : ""}</td>
+                            <td className={`py-2 pr-3 text-right tabular-nums font-bold ${row.direction === "IN" ? "text-emerald-600" : row.direction === "OUT" ? "text-rose-600" : ""}`}>
                               {row.amount == null ? "-" : `${Number(row.amount).toLocaleString("tr-TR")} TL`}
                             </td>
-                            <td className="py-2">{row.status || "-"}</td>
+                            <td className="py-2">{recordStatusLabel(row.status) || "-"}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -508,207 +401,115 @@ export default function CustomersVeresiyePage() {
         )}
       </div>
 
-      <div className="panel bg-white border border-slate-200 rounded-xl px-5 py-3.5 flex items-center justify-between">
-        <span className="text-sm font-medium text-slate-500">Net Veresiye Bakiye</span>
-        <strong className={`font-mono text-base ${netBalance >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
-          {netBalance.toLocaleString("tr-TR", { style: "currency", currency: "TRY" })}
-        </strong>
-      </div>
+      
 
-      {/* Customer List */}
-      <div className="panel bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-        <div className="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
-          <h3 className="text-base font-bold text-slate-900">Müşteri Cari Durum Listesi</h3>
+      <div className="panel">
+        <div className="flex flex-wrap items-center gap-3 p-4">
+          <div className="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input className="field" aria-label="Müşteri ara" placeholder="Ad, telefon ya da e-posta" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+          <div className="segments" role="group" aria-label="Bakiye">
+            <button type="button" aria-pressed={balanceFilter === "ALL"} onClick={() => setBalanceFilter("ALL")}>Tümü</button>
+            <button type="button" aria-pressed={balanceFilter === "RECEIVABLE"} onClick={() => setBalanceFilter("RECEIVABLE")}>Borçlu</button>
+            <button type="button" aria-pressed={balanceFilter === "PAYABLE"} onClick={() => setBalanceFilter("PAYABLE")}>Bizden alacaklı</button>
+          </div>
         </div>
-        <div className="overflow-x-auto">
-          {filteredCustomers.length === 0 ? (
-            <div className="p-8 text-center text-slate-500">Müşteri bulunamadı.</div>
-          ) : (
-            <table className="w-full border-collapse text-left">
+        {loading && customers.length === 0 ? (
+          <div className="empty-box" aria-live="polite">Müşteriler yükleniyor…</div>
+        ) : filteredCustomers.length === 0 ? (
+          <div className="empty-box">{customers.length === 0 ? "Henüz müşteri yok. Yeni müşteri düğmesiyle ekleyin." : "Bu aramaya uyan müşteri yok."}</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="data-table">
               <thead>
-                <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase bg-slate-50">
-                  <th className="px-6 py-4">Müşteri</th>
-                  <th className="px-6 py-4">Telefon</th>
-                  <th className="px-6 py-4">Veresiye Limiti</th>
-                  <th className="px-6 py-4">Net Bakiye</th>
-                  <th className="px-6 py-4">Durum</th>
-                  <th className="px-6 py-4 text-right">İşlemler</th>
+                <tr>
+                  <th>Müşteri</th>
+                  <th className="!text-right">Bakiye</th>
+                  <th className="!text-right">Veresiye limiti</th>
+                  <th><span className="sr-only">İşlemler</span></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm text-slate-700">
+              <tbody>
                 {filteredCustomers.map((c) => {
                   const bal = getCustomerBalance(c.id);
                   const limit = c.creditLimit ?? 0;
-                  const isLimitExceeded = bal > limit;
-
                   return (
-                    <tr key={c.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-6 py-4 font-semibold text-slate-900">{c.fullName}</td>
-                      <td className="px-6 py-4 text-slate-500 font-mono">{c.phone}</td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-slate-900">
-                            {limit.toLocaleString("tr-TR", { minimumFractionDigits: 2 })} TL
-                          </span>
-                          <button
-                            onClick={() => {
-                              setSelectedCustomer(c);
-                              setNewLimitValue(limit.toString());
-                              setIsLimitModalOpen(true);
-                            }}
-                            className="text-slate-400 hover:text-blue-600 transition-colors p-1"
-                            title="Limiti Düzenle"
-                          >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                            </svg>
-                          </button>
+                    <tr key={c.id}>
+                      <td className="min-w-[180px]">
+                        <strong className="block font-semibold text-slate-900">{c.fullName}</strong>
+                        <span className="text-sm tabular-nums text-slate-600">{c.phone}</span>
+                      </td>
+                      <td className="whitespace-nowrap text-right tabular-nums">
+                        <span className={bal === 0 ? "text-slate-600" : "font-semibold text-slate-900"}>{Math.abs(bal).toLocaleString("tr-TR", { minimumFractionDigits: 2 })} TL</span>
+                        {bal !== 0 && <span className="block text-sm text-slate-600">{bal > 0 ? "borcu var" : "bizden alacaklı"}</span>}
+                      </td>
+                      <td className="whitespace-nowrap text-right tabular-nums">
+                        <button type="button" className="text-link" aria-label={`${c.fullName} veresiye limitini değiştir`} onClick={() => { setSelectedCustomer(c); setNewLimitValue(limit.toString()); setIsLimitModalOpen(true); }}>
+                          {limit > 0 ? `${limit.toLocaleString("tr-TR")} TL` : "Limit ver"}
+                        </button>
+                        {bal > limit && <span className="block text-sm text-red-700">{(bal - limit).toLocaleString("tr-TR")} TL aşıldı</span>}
+                      </td>
+                      <td>
+                        <div className="flex justify-end gap-1">
+                          <button type="button" className="row-btn" onClick={() => openEntry("DEBIT", c.id)}>Borç ekle</button>
+                          <button type="button" className="row-btn" onClick={() => openEntry("CREDIT", c.id, bal > 0 ? String(bal) : "")}>Tahsilat al</button>
+                          <button type="button" className="row-btn" onClick={() => viewCustomerHistory(c)}>Geçmiş</button>
+                          {bal > 0 && <button type="button" className="row-btn" onClick={() => sendWhatsAppReminder(c)}>WhatsApp&apos;tan hatırlat</button>}
                         </div>
                       </td>
-                      <td className="px-6 py-4 font-mono font-bold">
-                        <span className={bal > 0 ? "text-emerald-600" : bal < 0 ? "text-rose-600" : "text-slate-700"}>
-                          {bal.toLocaleString("tr-TR", { minimumFractionDigits: 2 })} TL
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        {isLimitExceeded ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-600 border border-rose-500/20 animate-pulse">
-                            <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-                            </svg>
-                            Limit Aşıldı ({(bal - limit).toLocaleString("tr-TR")} TL)
-                          </span>
-                        ) : bal > 0 ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-                            Alacaklım
-                          </span>
-                        ) : bal < 0 ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-600 border border-rose-500/20">
-                            Vereceğim
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">
-                            Dengede
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            onClick={() => viewCustomerHistory(c)}
-                            className="px-2.5 py-1.5 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors font-semibold"
-                          >
-                            Geçmiş
-                          </button>
-                          <button
-                            onClick={() => {
-                              setEntryCustomerId(c.id);
-                              setEntryType("DEBIT");
-                              setEntryAmount("");
-                              setIsEntryModalOpen(true);
-                            }}
-                            className="px-2.5 py-1.5 text-xs bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg transition-colors font-bold"
-                          >
-                            Cari Aç
-                          </button>
-                          <button
-                            onClick={() => {
-                              setEntryCustomerId(c.id);
-                              setEntryType("CREDIT");
-                              setEntryAmount(bal > 0 ? String(bal) : "");
-                              setIsEntryModalOpen(true);
-                            }}
-                            className="px-2.5 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors font-bold shadow-sm"
-                          >
-                            Cari Kapat
-                          </button>
-                          <button
-                            onClick={() => sendWhatsAppReminder(c)}
-                            className="p-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded-lg transition-all border border-emerald-200 flex items-center justify-center"
-                            title="WhatsApp Borç Hatırlat"
-                          >
-                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                              <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.73-1.45L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.37 9.864-9.799.002-2.63-1.023-5.101-2.885-6.963C16.588 1.981 14.111.957 11.997.957c-5.439 0-9.862 4.37-9.866 9.801-.002 1.761.478 3.483 1.393 5.015l-.997 3.64 3.738-.97c1.547.842 3.12 1.282 4.379 1.282zm10.742-7.85c-.29-.145-1.716-.848-1.983-.945-.267-.097-.461-.145-.655.145-.194.29-.752.945-.921 1.14-.169.194-.339.219-.63.073-.29-.145-1.229-.453-2.34-1.445-.864-.77-1.447-1.722-1.617-2.013-.17-.29-.018-.447.127-.592.13-.13.29-.339.436-.509.145-.17.194-.29.291-.485.097-.194.049-.364-.024-.509-.073-.145-.655-1.577-.898-2.16-.236-.57-.478-.49-.655-.499-.17-.008-.364-.01-.558-.01-.194 0-.509.073-.776.364-.267.29-1.02 1.02-1.02 2.475 0 1.455 1.069 2.859 1.214 3.053.145.194 2.1 3.21 5.09 4.5 1.776.767 2.477.83 3.364.698.544-.08 1.716-.703 1.958-1.382.242-.679.242-1.261.169-1.382-.072-.12-.267-.194-.557-.339z" />
-                            </svg>
-                          </button>
-                        </div>
-                      </td>
-
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
-      {/* Ledger History */}
-      <div className="panel bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-        <div className="px-6 py-4 border-b border-slate-200">
-          <h3 className="text-base font-bold text-slate-900">Son Cari Hareketler</h3>
-        </div>
-        <div className="overflow-x-auto">
-          {ledger.length === 0 ? (
-            <div className="p-8 text-center text-slate-500">Henüz cari hareket bulunmuyor.</div>
-          ) : (
-            <table className="w-full border-collapse text-left">
+      <div className="panel">
+        <h2 className="panel-title px-4 pt-4">Son veresiye hareketleri</h2>
+        {ledger.length === 0 ? (
+          <div className="empty-box">{loading ? "Yükleniyor…" : "Henüz veresiye ya da tahsilat yok."}</div>
+        ) : (
+          <div className="mt-3 max-h-[480px] overflow-auto">
+            <table className="data-table">
               <thead>
-                <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase bg-slate-50">
-                  <th className="px-6 py-4">Tarih</th>
-                  <th className="px-6 py-4">Müşteri</th>
-                  <th className="px-6 py-4">İşlem Tipi</th>
-                  <th className="px-6 py-4">Tutar</th>
-                  <th className="px-6 py-4">Açıklama</th>
-                </tr>
+                <tr><th>Tarih</th><th>Müşteri</th><th>İşlem</th><th className="!text-right">Tutar</th><th>Açıklama</th></tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm text-slate-700">
+              <tbody>
                 {ledger.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-4 text-slate-500">
-                      {new Date(item.createdAt).toLocaleString("tr-TR")}
-                    </td>
-                    <td className="px-6 py-4 font-semibold text-slate-900">
-                      {item.customer?.fullName || "Bilinmeyen Müşteri"}
-                    </td>
-                    <td className="px-6 py-4">
-                      {item.type === "DEBIT" ? (
-                        <span className="inline-flex px-2 py-1 rounded bg-emerald-500/10 text-emerald-600 text-xs font-medium border border-emerald-500/20">
-                          Veresiye Satış (Alacak)
-                        </span>
-                      ) : (
-                        <span className="inline-flex px-2 py-1 rounded bg-rose-500/10 text-rose-500 text-xs font-medium border border-rose-500/20">
-                          Veresiye Tahsilat (Aldığım)
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 font-mono font-bold text-slate-900">
-                      {Number(item.amount).toLocaleString("tr-TR", { minimumFractionDigits: 2 })} TL
-                    </td>
-                    <td className="px-6 py-4 text-slate-500">{item.description || "-"}</td>
+                  <tr key={item.id}>
+                    <td className="whitespace-nowrap">{new Date(item.createdAt).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" })}</td>
+                    <td className="font-semibold text-slate-900">{item.customer?.fullName || "Silinmiş müşteri"}</td>
+                    <td>{item.type === "DEBIT" ? "Borç eklendi" : "Tahsilat alındı"}</td>
+                    <td className="whitespace-nowrap text-right tabular-nums">{Number(item.amount).toLocaleString("tr-TR", { minimumFractionDigits: 2 })} TL</td>
+                    <td>{item.description || "-"}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* MODAL 1: Edit Credit Limit */}
       {isLimitModalOpen && selectedCustomer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-6">
             <div>
-              <h3 className="text-xl font-bold text-slate-900">Veresiye Limitini Düzenle</h3>
-              <p className="text-sm text-slate-500 mt-1">{selectedCustomer.fullName} için maksimum borç limiti.</p>
+              <h3 className="text-xl font-bold text-slate-900">Veresiye limiti</h3>
+              <p className="text-sm text-slate-600 mt-1">{selectedCustomer.fullName} en fazla bu kadar borçlanabilir.</p>
             </div>
 
             <form onSubmit={handleUpdateLimit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2">Limit Tutarı (TL)</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-2">Limit (TL)</label>
                 <input
                   type="number"
-                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono"
+                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent tabular-nums"
                   placeholder="örn. 5000"
                   value={newLimitValue}
                   onChange={(e) => setNewLimitValue(e.target.value)}
@@ -722,13 +523,13 @@ export default function CustomersVeresiyePage() {
                 <button
                   type="button"
                   onClick={() => setIsLimitModalOpen(false)}
-                  className="px-4 py-2 text-sm text-slate-500 hover:text-slate-900 transition-colors"
+                  className="plain-btn"
                 >
                   Vazgeç
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold rounded-xl transition-all"
+                  className="primary-btn"
                 >
                   Kaydet
                 </button>
@@ -740,112 +541,52 @@ export default function CustomersVeresiyePage() {
 
       {/* MODAL 2: Add Cari Entry */}
       {isEntryModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-          <div className="w-full max-w-lg bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="w-full max-w-lg bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-6">
             <div>
-              <h3 className="flex items-center gap-2 text-xl font-bold text-slate-900">
-                <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${entryType === "DEBIT" ? "bg-rose-500/10 text-rose-600" : "bg-emerald-500/10 text-emerald-600"}`}>
-                  {entryType === "DEBIT" ? (
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0z" />
-                    </svg>
-                  ) : (
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                  )}
-                </span>
-                {entryType === "DEBIT" ? "Cari Aç (Borç Ekle / Veresiye Verme)" : "Cari Kapat (Tahsilat Al / Borç Kapatma)"}
-              </h3>
-              <p className="text-sm text-slate-500 mt-1">
-                {entryType === "DEBIT" ? "Müşteri hesabına borç kaydedin (Cari Açma)." : "Müşteriden ödeme alarak cari hesabı kapatın veya bakiyeyi düşürün."}
-              </p>
+              <h3 className="text-lg font-bold text-slate-900">{entryType === "DEBIT" ? "Borç ekle" : "Tahsilat al"}</h3>
+              <p className="mt-1 text-sm text-slate-600">{entryType === "DEBIT" ? "Tutar müşterinin borcuna eklenir." : "Tutar müşterinin borcundan düşer."}</p>
             </div>
 
             <form onSubmit={handleAddEntry} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-2">Müşteri Seçin</label>
-                  <select
-                    className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    value={entryCustomerId}
-                    onChange={(e) => setEntryCustomerId(e.target.value)}
-                    required
-                  >
-                    {customers.map((c) => (
-                      <option key={c.id} value={c.id} className="bg-white text-slate-900">
-                        {c.fullName} ({c.phone})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-2">İşlem Tipi</label>
-                  <select
-                    className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-bold"
-                    value={entryType}
-                    onChange={(e) => setEntryType(e.target.value as "DEBIT" | "CREDIT")}
-                    required
-                  >
-                    <option value="DEBIT" className="bg-white text-rose-700 font-bold">Cari Aç (Borçlandır)</option>
-                    <option value="CREDIT" className="bg-white text-emerald-700 font-bold">Cari Kapat (Tahsilat Al / Sıfırla)</option>
-                  </select>
-                </div>
-              </div>
-
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2">Tutar (TL)</label>
-                <input
-                  type="number"
-                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono"
-                  placeholder="örn. 1500"
-                  value={entryAmount}
-                  onChange={(e) => setEntryAmount(e.target.value)}
-                  min="0.01"
-                  step="0.01"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2">İşlem Yapılan Kasa/Banka</label>
-                <select
-                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  value={bankAccountId}
-                  onChange={(e) => setBankAccountId(e.target.value)}
-                >
-                  <option value="">İşlem Kasası/Bankası Seçin (İsteğe Bağlı)</option>
-                  {banks.map((b) => (
-                    <option key={b.id} value={b.id} className="bg-white text-slate-900">
-                      {b.name} ({Number(b.balance).toLocaleString("tr-TR")} TL)
-                    </option>
+              <label className="form-label">
+                Müşteri
+                <select className="field" value={entryCustomerId} onChange={(e) => setEntryCustomerId(e.target.value)} required>
+                  <option value="">Müşteri seçin</option>
+                  {customers.map((c) => (
+                    <option key={c.id} value={c.id}>{c.fullName} ({c.phone})</option>
                   ))}
                 </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2">Açıklama</label>
-                <textarea
-                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent h-20 resize-none"
-                  placeholder="İşlem açıklaması girin..."
-                  value={entryDesc}
-                  onChange={(e) => setEntryDesc(e.target.value)}
-                />
-              </div>
+              </label>
+              <label className="form-label">
+                Tutar (TL)
+                <input type="number" className="field" value={entryAmount} onChange={(e) => setEntryAmount(e.target.value)} min="0.01" step="0.01" required />
+              </label>
+              <label className="form-label">
+                {entryType === "CREDIT" ? "Paranın girdiği hesap" : "Elden ya da bankadan para verdiyseniz hesabı"}
+                <select className="field" value={bankAccountId} onChange={(e) => setBankAccountId(e.target.value)}>
+                  <option value="">{entryType === "CREDIT" ? "Hesaba işleme" : "Para çıkışı yok"}</option>
+                  {banks.map((b) => (
+                    <option key={b.id} value={b.id}>{b.name} ({Number(b.balance).toLocaleString("tr-TR")} TL)</option>
+                  ))}
+                </select>
+              </label>
+              <label className="form-label">
+                Açıklama
+                <textarea className="field h-20 resize-none" value={entryDesc} onChange={(e) => setEntryDesc(e.target.value)} />
+              </label>
 
               <div className="flex justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setIsEntryModalOpen(false)}
-                  className="px-4 py-2 text-sm text-slate-500 hover:text-slate-900 transition-colors"
+                  className="plain-btn"
                 >
                   Vazgeç
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold rounded-xl transition-all"
+                  className="primary-btn"
                 >
                   Kaydet
                 </button>

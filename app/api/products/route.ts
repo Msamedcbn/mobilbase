@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
+import { accessOf, canSeeCost } from "@/lib/shop-nav";
 import { getErrorCode, getErrorMessage, getErrorStatus } from "@/lib/errors";
 import { fail, ok } from "@/lib/api-response";
 import { isDbDisabledMode } from "@/lib/runtime-mode";
@@ -46,6 +47,9 @@ export async function GET(req: Request) {
   const auth = requireRole(["ADMIN", "CASHIER", "TECHNICIAN", "MANAGER", "ACCOUNTANT"]);
   if (auth.error) return auth.error;
   const tenantId = auth.user.tenantId;
+  const showCost = canSeeCost(accessOf(auth.user));
+  const visible = <T extends { purchasePrice?: unknown }>({ purchasePrice, ...rest }: T) =>
+    showCost ? { ...rest, purchasePrice } : rest;
 
   const { searchParams } = new URL(req.url);
   const catalog = searchParams.get("catalog") === "true";
@@ -82,7 +86,7 @@ export async function GET(req: Request) {
           })),
       }));
 
-    return ok(stockItemsAsProducts);
+    return ok(stockItemsAsProducts.map(visible));
   }
 
   try {
@@ -96,7 +100,7 @@ export async function GET(req: Request) {
       orderBy: { updatedAt: "desc" },
       include: { branchStocks: { include: { branch: true } } },
     });
-    return ok(products);
+    return ok(products.map(visible));
   } catch (error) {
     return fail(getErrorMessage(error), getErrorCode(error), getErrorStatus(error));
   }
@@ -183,20 +187,20 @@ export async function POST(req: Request) {
       if (!store.stockItems) store.stockItems = [];
       const exists = store.stockItems.some((x) => x.sku.toLowerCase() === generatedBarcode.toLowerCase() && x.tenantId === tenantId);
       if (exists) {
-        return fail("Bu SKU zaten kayitli.", "VALIDATION", 400);
+        return fail("Bu SKU zaten kayıtlı.", "VALIDATION", 400);
       }
 
       const initialQty = Number(stock || 0);
       if (requiresSerial && initialQty > 0) {
         const trimmedImei = imei ? String(imei).trim() : "";
         if (!trimmedImei) {
-          return fail("Stok eklemek icin IMEI numarasi zorunludur.", "VALIDATION", 400);
+          return fail("Stok eklemek için IMEI numarası zorunludur.", "VALIDATION", 400);
         }
         if (trimmedImei.length < 14 || trimmedImei.length > 16) {
-          return fail("Gecerli bir IMEI numarasi girin (14-16 haneli).", "VALIDATION", 400);
+          return fail("Geçerli bir IMEI numarası girin (14-16 haneli).", "VALIDATION", 400);
         }
         if (initialQty > 1) {
-          return fail("Seri numarali cihazlar icin baslangic stogu en fazla 1 olabilir.", "VALIDATION", 400);
+          return fail("Seri numaralı cihazlar için başlangıç stoğu en fazla 1 olabilir.", "VALIDATION", 400);
         }
       }
 
@@ -275,20 +279,20 @@ export async function POST(req: Request) {
       }
 
       await writeLocalStore(store);
-      return ok(newCatalogItem, 201, "Ürün kaydi basarili");
+      return ok(newCatalogItem, 201, "Ürün kaydı başarılı");
     }
 
     const initialQty = Number(stock || 0);
     if (requiresSerial && initialQty > 0) {
       const trimmedImei = imei ? String(imei).trim() : "";
       if (!trimmedImei) {
-        return fail("Stok eklemek icin IMEI numarasi zorunludur.", "VALIDATION", 400);
+        return fail("Stok eklemek için IMEI numarası zorunludur.", "VALIDATION", 400);
       }
       if (trimmedImei.length < 14 || trimmedImei.length > 16) {
-        return fail("Gecerli bir IMEI numarasi girin (14-16 haneli).", "VALIDATION", 400);
+        return fail("Geçerli bir IMEI numarası girin (14-16 haneli).", "VALIDATION", 400);
       }
       if (initialQty > 1) {
-        return fail("Seri numarali cihazlar icin baslangic stogu en fazla 1 olabilir.", "VALIDATION", 400);
+        return fail("Seri numaralı cihazlar için başlangıç stoğu en fazla 1 olabilir.", "VALIDATION", 400);
       }
     }
 
@@ -430,7 +434,7 @@ export async function POST(req: Request) {
       }
     }
 
-    return ok(product, 201, "Ürün kaydi basarili");
+    return ok(product, 201, "Ürün kaydı başarılı");
   } catch (error) {
     return fail(getErrorMessage(error), getErrorCode(error), getErrorStatus(error));
   }

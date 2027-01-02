@@ -9,8 +9,8 @@ describe("buyback stock rules", () => {
   });
 
   it("blocks non-ready or closed buyback items from sale", () => {
-    expect(validateBuybackSellability({ isBuybackItem: true, name: "Cihaz", buybackSaleEnabled: false, buybackProcessStatus: "READY_FOR_SALE" })).toContain("satisa kapali");
-    expect(validateBuybackSellability({ isBuybackItem: true, name: "Cihaz", buybackSaleEnabled: true, buybackProcessStatus: "SERVICE_TRANSFERRED" })).toContain("satisa hazir degil");
+    expect(validateBuybackSellability({ isBuybackItem: true, name: "Cihaz", buybackSaleEnabled: false, buybackProcessStatus: "READY_FOR_SALE" })).toContain("satışa kapalı");
+    expect(validateBuybackSellability({ isBuybackItem: true, name: "Cihaz", buybackSaleEnabled: true, buybackProcessStatus: "SERVICE_TRANSFERRED" })).toContain("satışa hazır değil");
     expect(validateBuybackSellability({ isBuybackItem: true, name: "Cihaz", buybackSaleEnabled: true, buybackProcessStatus: "READY_FOR_SALE" })).toBeNull();
   });
 });

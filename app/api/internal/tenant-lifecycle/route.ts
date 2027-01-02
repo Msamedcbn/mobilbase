@@ -91,6 +91,6 @@ export async function GET(req: Request) {
     });
   } catch (err: any) {
     console.error("[tenant-lifecycle]", err);
-    return NextResponse.json({ error: "Lifecycle job basarisiz" }, { status: 500 });
+    return NextResponse.json({ error: "Lifecycle job başarısız" }, { status: 500 });
   }
 }

@@ -1,7 +1,9 @@
 "use client";
 
+import { recordStatusLabel } from "@/lib/shop-labels";
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
+import { useConfirm } from "@/components/confirm-modal";
 
 type Customer = {
   id: string;
@@ -77,18 +79,18 @@ const STATUS_LABELS: Record<string, string> = {
   RECEIVED: "Teslim Alındı",
   IN_PROGRESS: "Onarımda",
   WAITING_PART: "Parça Bekliyor",
-  READY: "Tamamlandı (Hazır)",
+  READY: "Teslime hazır",
   DELIVERED: "Teslim Edildi",
   CANCELED: "İptal Edildi",
 };
 
 const STATUS_COLORS: Record<string, string> = {
   RECEIVED: "#64748b",
-  IN_PROGRESS: "#eab308",
-  WAITING_PART: "#f97316",
-  READY: "#10b981",
-  DELIVERED: "#6366f1",
-  CANCELED: "#ef4444",
+  IN_PROGRESS: "#854d0e",
+  WAITING_PART: "#9a3412",
+  READY: "#047857",
+  DELIVERED: "#475569",
+  CANCELED: "#b91c1c",
 };
 
 interface PhoneVisualExpertiseProps {
@@ -117,7 +119,6 @@ function PhoneVisualExpertise({ value, onChange }: PhoneVisualExpertiseProps) {
         fill: "rgba(16, 185, 129, 0.18)",
         stroke: "#10b981",
         strokeWidth: 2,
-        filter: "drop-shadow(0 0 4px rgba(16, 185, 129, 0.4))",
       };
     }
     if (state === "BAD") {
@@ -125,13 +126,12 @@ function PhoneVisualExpertise({ value, onChange }: PhoneVisualExpertiseProps) {
         fill: "rgba(239, 68, 68, 0.25)",
         stroke: "#ef4444",
         strokeWidth: 2.5,
-        filter: "drop-shadow(0 0 6px rgba(239, 68, 68, 0.6))",
-        className: "part-interactive pulse-bad",
+        className: "part-interactive",
       };
     }
     return {
-      fill: "rgba(30, 41, 59, 0.45)",
-      stroke: "rgba(148, 163, 184, 0.2)",
+      fill: "#ffffff",
+      stroke: "#94a3b8",
       strokeWidth: 1.5,
       strokeDasharray: "4 4",
     };
@@ -145,34 +145,16 @@ function PhoneVisualExpertise({ value, onChange }: PhoneVisualExpertiseProps) {
   });
 
   return (
-    <div className="relative mx-auto mb-6 w-full max-w-[920px] overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 p-3 shadow-xl md:p-4">
-      {/* Visual background scanning lines */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(59,130,246,0.10),transparent_35%),radial-gradient(circle_at_80%_15%,rgba(99,102,241,0.10),transparent_35%)]" />
-      <style>{`
-        .pulse-bad {
-          animation: visualPulse 1.8s infinite ease-in-out;
-        }
-        @keyframes visualPulse {
-          0% { fill: rgba(239, 68, 68, 0.1); stroke: #ef4444; filter: drop-shadow(0 0 2px rgba(239,68,68,0.3)); }
-          50% { fill: rgba(239, 68, 68, 0.35); stroke: #f87171; filter: drop-shadow(0 0 8px rgba(239,68,68,0.7)); }
-          100% { fill: rgba(239, 68, 68, 0.1); stroke: #ef4444; filter: drop-shadow(0 0 2px rgba(239,68,68,0.3)); }
-        }
-        .part-interactive:hover {
-          filter: brightness(1.2) saturate(1.2);
-          stroke-width: 2.5px;
-        }
-      `}</style>
+    <div className="mx-auto mb-6 w-full max-w-[920px] rounded-xl border border-slate-200 bg-slate-50 p-4">
+      <style>{`.part-interactive:hover { stroke-width: 3px; }`}</style>
 
-      <div className="relative z-10 mb-3 flex flex-wrap items-start justify-center gap-3 md:gap-5">
+      <div className="mb-3 flex flex-wrap items-start justify-center gap-6">
         {/* Front View */}
-        <div className="rounded-xl border border-slate-800/60 bg-slate-900/45 p-2 text-center md:p-3">
-          <div className="mb-3 flex items-center justify-center gap-1.5 rounded-lg border border-slate-700/60 bg-slate-950/50 px-3 py-1.5 font-mono text-2xs font-bold uppercase tracking-widest text-slate-300">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse"></span>
-            ÖN YÜZ (FRONT SIDE)
-          </div>
+        <div className="text-center">
+          <p className="mb-2 text-sm font-medium text-slate-700">Ön yüz</p>
           <svg width="128" height="224" viewBox="0 0 160 280" className="overflow-visible select-none">
             {/* Outer phone container rect (non-interactive) */}
-            <rect x="10" y="10" width="140" height="260" rx="24" fill="#090d16" stroke="rgba(148, 163, 184, 0.15)" strokeWidth="2.5" />
+            <rect x="10" y="10" width="140" height="260" rx="24" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="2.5" />
             
             {/* Screen Area (screen) */}
             <rect x="16" y="26" width="128" height="228" rx="14" className="part-interactive" {...getStylesForPart("screen")} {...partEvents("screen")} />
@@ -199,17 +181,14 @@ function PhoneVisualExpertise({ value, onChange }: PhoneVisualExpertiseProps) {
         </div>
 
         {/* Back View */}
-        <div className="rounded-xl border border-slate-800/60 bg-slate-900/45 p-2 text-center md:p-3">
-          <div className="mb-3 flex items-center justify-center gap-1.5 rounded-lg border border-slate-700/60 bg-slate-950/50 px-3 py-1.5 font-mono text-2xs font-bold uppercase tracking-widest text-slate-300">
-            <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse"></span>
-            ARKA YÜZ (BACK SIDE)
-          </div>
+        <div className="text-center">
+          <p className="mb-2 text-sm font-medium text-slate-700">Arka yüz</p>
           <svg width="128" height="224" viewBox="0 0 160 280" className="overflow-visible select-none">
             {/* Outer phone container rect (non-interactive) */}
-            <rect x="10" y="10" width="140" height="260" rx="24" fill="#090d16" stroke="rgba(148, 163, 184, 0.15)" strokeWidth="2.5" />
+            <rect x="10" y="10" width="140" height="260" rx="24" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="2.5" />
             
             {/* Back Camera Module (non-interactive outline) */}
-            <rect x="20" y="22" width="40" height="40" rx="10" fill="rgba(30, 41, 59, 0.2)" stroke="rgba(148, 163, 184, 0.12)" strokeWidth="1.5" />
+            <rect x="20" y="22" width="40" height="40" rx="10" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="1.5" />
             
             {/* Back Camera Lens (backCam) */}
             <circle cx="40" cy="42" r="10" className="part-interactive" {...getStylesForPart("backCam")} {...partEvents("backCam")} />
@@ -243,52 +222,28 @@ function PhoneVisualExpertise({ value, onChange }: PhoneVisualExpertiseProps) {
         </div>
       </div>
 
-      {/* Interactive Info Panel */}
-      <div className="relative z-10 mx-auto mt-2 min-h-[48px] max-w-[840px] rounded-xl border border-slate-700/70 bg-slate-950/60 px-3 py-2 text-center shadow-inner">
+      <p className="min-h-[24px] text-center text-sm text-slate-700" aria-live="polite">
         {hoveredPart ? (
-          <div className="flex flex-wrap items-center justify-center gap-1.5 font-mono text-2xs text-slate-200 md:text-xs">
-            <span className="inline-flex items-center gap-1 text-blue-400">
-              <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M11.25 3.75l-8.25 9h4.5l-1.5 7.5 8.25-9h-4.5l1.5-7.5z" />
-              </svg>
-              DIAGNOSTIC:
-            </span>
-            <strong>{CHECKLIST_KEYS.find(k => k.key === hoveredPart)?.label}</strong>
-            <span>➜</span>
-            <span className={
-              value[hoveredPart] === "OK" ? "text-emerald-400 font-bold" : value[hoveredPart] === "BAD" ? "text-rose-400 font-bold animate-pulse" : "text-slate-500"
-            }>
-              {value[hoveredPart] === "OK" ? "ÇALIŞIYOR (STATUS: OK)" : value[hoveredPart] === "BAD" ? "SORUNLU / HASARLI (STATUS: ALERT)" : "SEÇİLMEDİ (STATUS: NULL)"}
-            </span>
-          </div>
+          <>
+            <strong className="font-semibold text-slate-900">{CHECKLIST_KEYS.find(k => k.key === hoveredPart)?.label}</strong>{": "}
+            {value[hoveredPart] === "OK" ? "çalışıyor" : value[hoveredPart] === "BAD" ? "sorunlu" : "seçilmedi"}
+          </>
         ) : (
-          <div className="flex items-center justify-center gap-1.5 font-mono text-[10px] text-slate-400 md:text-2xs">
-            <span className="inline-block w-2 h-2 rounded-full bg-blue-400/80 animate-ping"></span>
-            <span>Durumu değiştirmek için görseldeki parçalara tıklayın (NA ➜ OK ➜ BAD)</span>
-          </div>
+          "Parçaya tıkladıkça durumu değişir: çalışıyor, sorunlu, seçilmedi."
         )}
-      </div>
+      </p>
 
-      {/* Color legend */}
-      <div className="relative z-10 mt-3 flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-mono tracking-wide text-slate-300 md:text-2xs">
-        <div className="flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/20 border border-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]"></span>
-          Çalışıyor
-        </div>
-        <div className="flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/10 px-2.5 py-1">
-          <span className="w-2.5 h-2.5 rounded-full bg-rose-500/25 border border-rose-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]"></span>
-          Sorunlu
-        </div>
-        <div className="flex items-center gap-1.5 rounded-full border border-slate-600/70 bg-slate-800/60 px-2.5 py-1">
-          <span className="w-2.5 h-2.5 rounded-full bg-slate-800 border border-dashed border-slate-600"></span>
-          Seçilmedi
-        </div>
-      </div>
+      <ul className="mt-2 flex flex-wrap justify-center gap-4 text-sm text-slate-700">
+        <li className="flex items-center gap-2"><i className="h-3 w-3 rounded-sm border-2 border-emerald-500 bg-emerald-100" />Çalışıyor</li>
+        <li className="flex items-center gap-2"><i className="h-3 w-3 rounded-sm border-2 border-red-500 bg-red-100" />Sorunlu</li>
+        <li className="flex items-center gap-2"><i className="h-3 w-3 rounded-sm border border-dashed border-slate-400 bg-white" />Seçilmedi</li>
+      </ul>
     </div>
   );
 }
 
 export default function RepairPage() {
+  const { confirm, confirmDialog } = useConfirm();
   const [repairs, setRepairs] = useState<RepairRecord[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [settings, setSettings] = useState<any>(null);
@@ -659,7 +614,7 @@ export default function RepairPage() {
       setIsNewModalOpen(false);
       
       if (settings?.whatsappEnabled) {
-        const wantsNotify = window.confirm("Müşteriye cihazın teslim alındığına dair WhatsApp bildirimi göndermek ister misiniz?");
+        const wantsNotify = await confirm("Cihazı teslim aldığınızı müşteriye WhatsApp'tan bildirelim mi?", { confirmLabel: "Mesajı aç", cancelLabel: "Gerek yok" });
         if (wantsNotify) {
           const createdRepair = json.data || json;
           const targetCust = customerMode === "CREATE" 
@@ -760,7 +715,7 @@ export default function RepairPage() {
       setIsDetailModalOpen(false);
       
       if ((editStatus === "READY" || editStatus === "DELIVERED") && settings?.whatsappEnabled) {
-        const wantsNotify = window.confirm("Müşteriye WhatsApp üzerinden güncel durum bildirimi göndermek ister misiniz?");
+        const wantsNotify = await confirm("Yeni durumu müşteriye WhatsApp'tan bildirelim mi?", { confirmLabel: "Mesajı aç", cancelLabel: "Gerek yok" });
         if (wantsNotify) {
           const tempRecord = {
             ...selectedRepair,
@@ -1038,148 +993,74 @@ export default function RepairPage() {
   }
 
   return (
-    <section className="relative animate-fade-in">
+    <section className="space-y-5">
       {/* Page Header Cards */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+      <div className="page-head">
         <div>
-          <h2 className="page-title m-0">Teknik Servis Yönetimi</h2>
-          <p className="text-slate-500 text-xs md:text-sm m-0 mt-1">Cihaz kayıtları, diagnostik ekspertizler ve onarım süreci takibi.</p>
+          <h1>Teknik Servis</h1>
+          <p>Tamire alınan cihazlar, kontrol sonuçları ve onarım durumu.</p>
         </div>
-        <button onClick={() => { resetWizard(); setIsNewModalOpen(true); }} className="primary-btn shrink-0 flex items-center gap-2 px-5 py-2.5 font-semibold text-sm hover:shadow-lg transition-all duration-300">
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-          </svg>
+        <button onClick={() => { resetWizard(); setIsNewModalOpen(true); }} className="primary-btn">
           Yeni Servis Kaydı
         </button>
       </div>
 
-      {/* Premium Stats Grid */}
-      <div className="stats-grid mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="panel overflow-hidden relative group p-5 bg-blue-600 text-white border-0 shadow-lg">
-          <div className="absolute right-3 bottom-3 opacity-10 group-hover:scale-110 transition-transform duration-300">
-            <svg className="w-16 h-16 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
-            </svg>
-          </div>
-          <p className="m-0 text-xs font-bold opacity-80 uppercase tracking-wider">Aktif Cihazlar</p>
-          <h3 className="m-0 mt-2 text-3xl font-extrabold font-mono">{stats.active}</h3>
-          <p className="m-0 mt-1 text-2xs opacity-75">Tamir ve parça bekleyenler</p>
+      <dl className="panel grid grid-cols-2 gap-5 p-5 lg:grid-cols-4">
+        <div className="figure small">
+          <dt>Tamirdeki cihaz</dt>
+          <dd>{stats.active}</dd>
+          <p>Parça bekleyenler dahil</p>
         </div>
-
-        <div className="panel overflow-hidden relative group p-5 bg-white">
-          <div className="absolute right-3 bottom-3 opacity-10 text-emerald-800 group-hover:scale-110 transition-transform duration-300">
-            <svg className="w-16 h-16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-          <p className="m-0 text-xs font-bold text-slate-500 uppercase tracking-wider">Hazır / Teslim Edilecek</p>
-          <h3 className="m-0 mt-2 text-3xl font-extrabold text-emerald-600 font-mono">{stats.ready}</h3>
-          <p className="m-0 mt-1 text-2xs text-slate-400">Onarımı biten cihazlar</p>
+        <div className="figure small">
+          <dt>Teslime hazır</dt>
+          <dd>{stats.ready}</dd>
         </div>
-
-        <div className="panel overflow-hidden relative group p-5 bg-white">
-          <div className="absolute right-3 bottom-3 opacity-10 text-indigo-800 group-hover:scale-110 transition-transform duration-300">
-            <svg className="w-16 h-16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h3.75M9 15h3.375c1.08 0 1.958-.87 1.958-1.958a1.958 1.958 0 00-1.958-1.958H9V15zM21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-          <p className="m-0 text-xs font-bold text-slate-500 uppercase tracking-wider">Bugün Teslim Edilen</p>
-          <h3 className="m-0 mt-2 text-3xl font-extrabold text-indigo-600 font-mono">{stats.deliveredToday}</h3>
-          <p className="m-0 mt-1 text-2xs text-slate-400">Dükkandan çıkan cihazlar</p>
+        <div className="figure small">
+          <dt>Bugün teslim edilen</dt>
+          <dd>{stats.deliveredToday}</dd>
         </div>
-
-        <div className="panel overflow-hidden relative group p-5 bg-white">
-          <div className="absolute right-3 bottom-3 opacity-10 text-slate-800 group-hover:scale-110 transition-transform duration-300">
-            <svg className="w-16 h-16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
-            </svg>
-          </div>
-          <p className="m-0 text-xs font-bold text-slate-500 uppercase tracking-wider">Kayıtlı Cihaz Sayısı</p>
-          <h3 className="m-0 mt-2 text-3xl font-extrabold text-slate-900 font-mono">{repairs.length}</h3>
-          <p className="m-0 mt-1 text-2xs text-slate-400">Toplam arıza girdisi</p>
+        <div className="figure small">
+          <dt>Toplam servis kaydı</dt>
+          <dd>{repairs.length}</dd>
         </div>
-      </div>
+      </dl>
 
       {/* Control panel: Search & Filters */}
-      <div className="panel p-4 mb-6 flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
-        <div className="flex gap-2 flex-wrap items-center">
-          {["ALL", "RECEIVED", "IN_PROGRESS", "WAITING_PART", "READY", "DELIVERED", "CANCELED"].map((st) => {
-            const active = statusFilter === st;
-            return (
-              <button
-                key={st}
-                onClick={() => setStatusFilter(st)}
-                className={`px-4 py-2 text-xs md:text-sm font-semibold rounded-xl border transition-all duration-200 shadow-sm ${
-                  active 
-                    ? "bg-blue-700 border-blue-700 text-white shadow-blue-700/10" 
-                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800"
-                }`}
-              >
-                {st === "ALL" ? "Tümü" : STATUS_LABELS[st]}
-              </button>
-            );
-          })}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="date"
-            className="field text-xs py-1.5 px-2"
-            style={{ width: "8.5rem" }}
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            title="Kayıt tarihi başlangıç"
-          />
-          <span className="text-xs text-slate-400">–</span>
-          <input
-            type="date"
-            className="field text-xs py-1.5 px-2"
-            style={{ width: "8.5rem" }}
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            title="Kayıt tarihi bitiş"
-          />
-          {(dateFrom || dateTo) && (
-            <button
-              type="button"
-              onClick={() => { setDateFrom(""); setDateTo(""); }}
-              className="field text-xs py-1.5 px-3 cursor-pointer"
-            >
-              Temizle
+      <div className="panel grid gap-4 p-4">
+        <div className="segments max-w-full justify-self-start overflow-x-auto" role="group" aria-label="Servis durumu">
+          {["ALL", "RECEIVED", "IN_PROGRESS", "WAITING_PART", "READY", "DELIVERED", "CANCELED"].map((st) => (
+            <button key={st} type="button" aria-pressed={statusFilter === st} onClick={() => setStatusFilter(st)}>
+              {st === "ALL" ? "Tümü" : STATUS_LABELS[st]}
             </button>
-          )}
+          ))}
         </div>
-        <div className="w-full md:w-80 shrink-0">
-          <input
-            className="field w-full"
-            placeholder="Müşteri, Model, IMEI veya Arıza Ara..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="form-label w-full sm:w-80">
+            Ara
+            <input className="field" placeholder="Müşteri, model, IMEI ya da arıza" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </label>
+          <label className="form-label">
+            Kayıt tarihi, ilk gün
+            <input type="date" className="field" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+          </label>
+          <label className="form-label">
+            Son gün
+            <input type="date" className="field" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+          </label>
+          {(dateFrom || dateTo) && (
+            <button type="button" className="plain-btn" onClick={() => { setDateFrom(""); setDateTo(""); }}>Tarihi temizle</button>
+          )}
         </div>
       </div>
 
-      <div className="panel p-4 mb-6">
-        <div className="flex flex-col md:flex-row md:items-center gap-3">
-          <div className="w-full md:max-w-md">
-            <input
-              className="field w-full"
-              placeholder="Müşteri adı veya telefon ile geçmiş sorgula..."
-              value={historyQuery}
-              onChange={(e) => setHistoryQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void handleCustomerHistorySearch();
-              }}
-            />
-          </div>
-          <button
-            className="primary-btn"
-            onClick={() => void handleCustomerHistorySearch()}
-            disabled={historyLoading}
-            style={{ minWidth: 180 }}
-          >
-            {historyLoading ? "Sorgulanıyor..." : "Müşteri Geçmiş Sorgula"}
-          </button>
-        </div>
+      <div className="panel p-4">
+        <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); void handleCustomerHistorySearch(); }}>
+          <label className="form-label w-full sm:w-80">
+            Müşterinin bütün geçmişi
+            <input className="field" placeholder="Ad ya da telefon" value={historyQuery} onChange={(e) => setHistoryQuery(e.target.value)} />
+          </label>
+          <button className="plain-btn" disabled={historyLoading}>{historyLoading ? "Aranıyor…" : "Geçmişi göster"}</button>
+        </form>
 
         {historyResults.length > 0 && (
           <div className="mt-4 grid gap-3">
@@ -1188,17 +1069,17 @@ export default function RepairPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <strong>{item.customer.fullName}</strong>
-                    <div className="text-xs text-slate-500">{item.customer.phone}</div>
+                    <div className="text-xs text-slate-600">{item.customer.phone}</div>
                   </div>
                   <div className="text-xs text-slate-600">
-                    Borç: <strong className="font-mono">{Number(item.summary.totalDebit).toLocaleString("tr-TR")} TL</strong> | Tahsilat:{" "}
-                    <strong className="font-mono">{Number(item.summary.totalCredit).toLocaleString("tr-TR")} TL</strong> | Net:{" "}
-                    <strong className="font-mono">{Number(item.summary.netBalance).toLocaleString("tr-TR")} TL</strong>
+                    Borç: <strong className="tabular-nums">{Number(item.summary.totalDebit).toLocaleString("tr-TR")} TL</strong> | Tahsilat:{" "}
+                    <strong className="tabular-nums">{Number(item.summary.totalCredit).toLocaleString("tr-TR")} TL</strong> | Net:{" "}
+                    <strong className="tabular-nums">{Number(item.summary.netBalance).toLocaleString("tr-TR")} TL</strong>
                   </div>
                 </div>
 
-                <div className="mt-2 text-xs text-slate-500">
-                  Tamir: <span className="font-mono">{item.summary.repairCount}</span> | İşlem: <span className="font-mono">{item.summary.transactionCount}</span> | Cihaz: <span className="font-mono">{item.summary.deviceCount}</span>
+                <div className="mt-2 text-xs text-slate-600">
+                  Tamir: <span className="tabular-nums">{item.summary.repairCount}</span> | İşlem: <span className="tabular-nums">{item.summary.transactionCount}</span> | Cihaz: <span className="tabular-nums">{item.summary.deviceCount}</span>
                 </div>
 
                 <div className="mt-2 overflow-x-auto">
@@ -1215,11 +1096,11 @@ export default function RepairPage() {
                     <tbody>
                       {item.timeline.slice(0, 20).map((row) => (
                         <tr key={row.id}>
-                          <td className="font-mono text-xs">{new Date(row.date).toLocaleString("tr-TR")}</td>
+                          <td className="tabular-nums text-xs">{new Date(row.date).toLocaleString("tr-TR")}</td>
                           <td>{row.kind}</td>
                           <td>{row.title}{row.detail ? ` - ${row.detail}` : ""}</td>
-                          <td className="font-mono">{row.amount == null ? "-" : `${Number(row.amount).toLocaleString("tr-TR")} TL`}</td>
-                          <td>{row.status || "-"}</td>
+                          <td className="tabular-nums">{row.amount == null ? "-" : `${Number(row.amount).toLocaleString("tr-TR")} TL`}</td>
+                          <td>{row.status ? recordStatusLabel(row.status) : "-"}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1233,23 +1114,22 @@ export default function RepairPage() {
 
       {/* Repairs Table / Cards */}
       {loading ? (
-        <div className="panel p-12 text-center text-slate-400">Veriler yükleniyor...</div>
+        <div className="panel p-12 text-center text-slate-500">Veriler yükleniyor...</div>
       ) : filteredRepairs.length === 0 ? (
-        <div className="empty-box p-12">Kayıt bulunamadı.</div>
+        <div className="panel"><div className="empty-box">{repairs.length === 0 ? "Henüz servis kaydı yok." : "Bu aramaya uyan kayıt yok."}</div></div>
       ) : (
         <div className="panel overflow-hidden p-0">
           <div className="overflow-x-auto">
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Kayıt No</th>
+                  <th>Kayıt</th>
                   <th>Müşteri</th>
                   <th>Cihaz</th>
                   <th>Şikayet / Arıza</th>
                   <th>Durum</th>
                   <th>Ücret</th>
-                  <th>Kayıt Tarihi</th>
-                  <th className="w-[120px]"></th>
+                  <th><span className="sr-only">İşlem</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -1258,21 +1138,24 @@ export default function RepairPage() {
                   const color = STATUS_COLORS[item.status] || "var(--muted)";
                   return (
                     <tr key={item.id} className="cursor-pointer" onClick={() => openDetail(item)}>
-                      <td className="font-mono font-semibold text-slate-500">#{getNumericServiceNo(item)}</td>
+                      <td className="tabular-nums">
+                        <div className="font-semibold text-slate-700">#{getNumericServiceNo(item)}</div>
+                        <div className="text-xs text-slate-600">{new Date(item.receivedAt).toLocaleDateString("tr-TR")}</div>
+                      </td>
                       <td>
                         <div className="font-semibold text-slate-800">{item.device.customer.fullName}</div>
-                        <div className="text-xs text-slate-500 font-mono">{item.device.customer.phone}</div>
+                        <div className="text-xs text-slate-600 tabular-nums">{item.device.customer.phone}</div>
                       </td>
                       <td>
                         <div className="font-semibold text-slate-800">{item.device.brand} {item.device.model}</div>
-                        <div className="text-xs text-slate-500">IMEI: <span className="font-mono">{item.device.imei || "-"}</span></div>
+                        <div className="text-xs text-slate-600">IMEI: <span className="tabular-nums">{item.device.imei || "-"}</span></div>
                       </td>
                       <td className="max-w-[220px] overflow-hidden text-ellipsis whitespace-nowrap">
                         {item.issueDescription}
                       </td>
                       <td>
                         <span
-                          className="inline-block rounded-full px-2.5 py-1 text-xs font-bold"
+                          className="inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold"
                           style={{
                             backgroundColor: color + "1a",
                             color: color,
@@ -1281,18 +1164,15 @@ export default function RepairPage() {
                           {statusLabel}
                         </span>
                       </td>
-                      <td className="font-mono font-bold text-blue-600">
+                      <td className="whitespace-nowrap tabular-nums font-bold text-slate-900">
                         {Number(item.totalCost).toLocaleString("tr-TR")} TL
-                      </td>
-                      <td className="text-xs text-slate-500 font-mono">
-                        {new Date(item.receivedAt).toLocaleDateString("tr-TR")}
                       </td>
                       <td onClick={(e) => e.stopPropagation()}>
                         <button
                           onClick={() => openDetail(item)}
-                          className="primary-btn rounded-lg px-3 py-1.5 text-xs"
+                          className="plain-btn"
                         >
-                          Yönet
+                          Aç
                         </button>
                       </td>
                     </tr>
@@ -1306,85 +1186,33 @@ export default function RepairPage() {
 
       {/* 1. NEW SERVICE RECORD MODAL (WIZARD) */}
       {isNewModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm grid place-items-center z-50 p-4 animate-fade-in">
-          <div className="panel w-full max-w-2xl max-h-[90vh] flex flex-col p-0 border border-slate-200 shadow-2xl bg-white/95 backdrop-blur-md overflow-hidden rounded-2xl">
+        <div className="fixed inset-0 bg-slate-900/60 grid place-items-center z-50 p-4 animate-fade-in">
+          <div className="panel w-full max-w-2xl max-h-[90vh] flex flex-col p-0 border border-slate-200 shadow-2xl bg-white overflow-hidden rounded-xl">
             {/* Header */}
             <div className="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50/50">
               <div>
                 <h3 className="m-0 text-lg font-bold text-slate-900">Yeni Servis Kaydı</h3>
-                <p className="m-0 text-slate-400 text-xs mt-0.5">Adım adım müşteri, cihaz ve arıza kaydı oluşturun.</p>
+                <p className="m-0 text-slate-500 text-xs mt-0.5">Müşteri, cihaz ve arıza bilgisini girin.</p>
               </div>
               <button
                 onClick={() => setIsNewModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors w-8 h-8 rounded-full flex items-center justify-center text-xl font-bold cursor-pointer"
+                className="text-slate-500 hover:text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors w-8 h-8 rounded-full flex items-center justify-center text-xl font-bold cursor-pointer"
               >
                 &times;
               </button>
             </div>
 
-            {/* Step Indicators */}
-            <div className="flex bg-slate-50/30 border-b border-slate-200">
-              {[
-                {
-                  label: "Müşteri Bilgileri",
-                  icon: (
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
-                    </svg>
-                  ),
-                },
-                {
-                  label: "Cihaz Detayları",
-                  icon: (
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
-                    </svg>
-                  ),
-                },
-                {
-                  label: "Ön Kontrol & Arıza",
-                  icon: (
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008z" />
-                    </svg>
-                  ),
-                },
-              ].map((step, idx) => {
-                const stepNum = idx + 1;
-                const active = wizardStep === stepNum;
-                const done = wizardStep > stepNum;
-                return (
-                  <div
-                    key={step.label}
-                    className={`flex-1 text-center py-3.5 px-2 text-xs md:text-sm font-semibold transition-all duration-300 relative ${
-                      active ? "text-blue-700 bg-white" : done ? "text-emerald-600 bg-emerald-50/30" : "text-slate-400"
-                    }`}
-                  >
-                    <div className="flex items-center justify-center gap-1.5 flex-col sm:flex-row">
-                      <span className={`w-5.5 h-5.5 rounded-full flex items-center justify-center text-[10px] md:text-xs font-bold transition-all duration-300 border ${
-                        active 
-                          ? "bg-blue-700 border-blue-700 text-white shadow-sm" 
-                          : done 
-                          ? "bg-emerald-600 border-emerald-600 text-white" 
-                          : "bg-slate-100 border-slate-200 text-slate-400"
-                      }`}>
-                        {done ? (
-                          <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                          </svg>
-                        ) : (
-                          stepNum
-                        )}
-                      </span>
-                      <span className="hidden sm:inline">{step.label}</span>
-                      <span className="sm:hidden">{step.icon}</span>
-                    </div>
-                    {active && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-700" />}
-                    {done && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-emerald-600" />}
-                  </div>
-                );
-              })}
-            </div>
+            <ol className="flex gap-5 border-b border-slate-200 px-6">
+              {["Müşteri", "Cihaz", "Arıza"].map((label, idx) => (
+                <li
+                  key={label}
+                  aria-current={wizardStep === idx + 1 ? "step" : undefined}
+                  className={`-mb-px border-b-2 py-3 text-sm font-semibold ${wizardStep === idx + 1 ? "border-blue-700 text-blue-700" : "border-transparent text-slate-500"}`}
+                >
+                  {label}
+                </li>
+              ))}
+            </ol>
 
             {/* Content Scroll Area */}
             <div className="p-6 overflow-y-auto flex-1 bg-white">
@@ -1398,7 +1226,7 @@ export default function RepairPage() {
                       className={`flex-1 py-2.5 px-3 text-xs md:text-sm font-semibold rounded-lg transition-all duration-200 cursor-pointer ${
                         customerMode === "SELECT" 
                           ? "bg-white text-slate-900 shadow-sm border border-slate-200/30" 
-                          : "text-slate-500 hover:text-slate-800"
+                          : "text-slate-600 hover:text-slate-800"
                       }`}
                     >
                       Mevcut Müşteri Seç
@@ -1409,7 +1237,7 @@ export default function RepairPage() {
                       className={`flex-1 py-2.5 px-3 text-xs md:text-sm font-semibold rounded-lg transition-all duration-200 cursor-pointer ${
                         customerMode === "CREATE" 
                           ? "bg-white text-slate-900 shadow-sm border border-slate-200/30" 
-                          : "text-slate-500 hover:text-slate-800"
+                          : "text-slate-600 hover:text-slate-800"
                       }`}
                     >
                       Yeni Müşteri Ekle
@@ -1418,7 +1246,7 @@ export default function RepairPage() {
 
                   {customerMode === "SELECT" ? (
                     <div className="animate-fade-in">
-                      <label className="text-xs font-bold text-slate-500 block mb-2 uppercase tracking-wide">Kayıtlı Müşteri</label>
+                      <label className="text-xs font-bold text-slate-600 block mb-2 ">Kayıtlı Müşteri</label>
                       <select
                         className="field w-full"
                         value={selectedCustomerId}
@@ -1434,20 +1262,20 @@ export default function RepairPage() {
                     <div className="grid gap-4 animate-fade-in">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Ad Soyad *</label>
+                          <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Ad Soyad *</label>
                           <input className="field w-full" placeholder="Müşteri ad soyad" value={newCustName} onChange={(e) => setNewCustName(e.target.value)} />
                         </div>
                         <div>
-                          <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Telefon *</label>
+                          <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Telefon *</label>
                           <input className="field w-full" placeholder="Örn: 5554443322" value={newCustPhone} onChange={(e) => setNewCustPhone(e.target.value)} />
                         </div>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">E-posta</label>
+                        <label className="text-xs font-bold text-slate-600 block mb-1.5 ">E-posta</label>
                         <input className="field w-full" placeholder="E-posta adresi (opsiyonel)" value={newCustEmail} onChange={(e) => setNewCustEmail(e.target.value)} />
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Müşteri Notu</label>
+                        <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Müşteri Notu</label>
                         <textarea className="field w-full min-h-[75px]" placeholder="Müşteri hakkında özel notlar..." value={newCustNotes} onChange={(e) => setNewCustNotes(e.target.value)} />
                       </div>
                     </div>
@@ -1465,7 +1293,7 @@ export default function RepairPage() {
                       className={`flex-1 py-2.5 px-3 text-xs md:text-sm font-semibold rounded-lg transition-all duration-200 cursor-pointer ${
                         deviceMode === "SELECT" 
                           ? "bg-white text-slate-900 shadow-sm border border-slate-200/30" 
-                          : "text-slate-500 hover:text-slate-800"
+                          : "text-slate-600 hover:text-slate-800"
                       }`}
                       disabled={customerMode === "CREATE"}
                     >
@@ -1477,7 +1305,7 @@ export default function RepairPage() {
                       className={`flex-1 py-2.5 px-3 text-xs md:text-sm font-semibold rounded-lg transition-all duration-200 cursor-pointer ${
                         deviceMode === "CREATE" 
                           ? "bg-white text-slate-900 shadow-sm border border-slate-200/30" 
-                          : "text-slate-500 hover:text-slate-800"
+                          : "text-slate-600 hover:text-slate-800"
                       }`}
                     >
                       Yeni Cihaz Tanımla
@@ -1486,7 +1314,7 @@ export default function RepairPage() {
 
                   {deviceMode === "SELECT" && customerMode === "SELECT" ? (
                     <div className="animate-fade-in">
-                      <label className="text-xs font-bold text-slate-500 block mb-2 uppercase tracking-wide">Cihaz Seçimi</label>
+                      <label className="text-xs font-bold text-slate-600 block mb-2 ">Cihaz Seçimi</label>
                       {selectedCustomerDevices.length === 0 ? (
                         <div className="empty-box m-0 p-6">
                           Müşteriye ait cihaz bulunamadı. Lütfen &quot;Yeni Cihaz Tanımla&quot; sekmesine geçin.
@@ -1508,7 +1336,7 @@ export default function RepairPage() {
                     <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 animate-fade-in">
                       {availableModels.length > 0 && (
                         <div className="sm:col-span-2">
-                          <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Hızlı Model Seçimi (Kayıtlı Listeden)</label>
+                          <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Hızlı Model Seçimi (Kayıtlı Listeden)</label>
                           <select
                             className="field w-full"
                             value=""
@@ -1532,15 +1360,15 @@ export default function RepairPage() {
                       )}
 
                       <div>
-                        <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Marka *</label>
+                        <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Marka *</label>
                         <input className="field w-full" placeholder="Örn: Apple" value={newDevBrand} onChange={(e) => setNewDevBrand(e.target.value)} />
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Model *</label>
+                        <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Model *</label>
                         <input className="field w-full" placeholder="Örn: iPhone 14 Pro" value={newDevModel} onChange={(e) => setNewDevModel(e.target.value)} />
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Kapasite *</label>
+                        <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Kapasite *</label>
                         <select className="field w-full" value={newDevStorage} onChange={(e) => setNewDevStorage(e.target.value)}>
                           <option value="64GB">64GB</option>
                           <option value="128GB">128GB</option>
@@ -1550,12 +1378,12 @@ export default function RepairPage() {
                         </select>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">IMEI (Opsiyonel)</label>
+                        <label className="text-xs font-bold text-slate-600 block mb-1.5 ">IMEI (Opsiyonel)</label>
                         <input className="field w-full" placeholder="15 haneli numara" maxLength={16} value={newDevImei} onChange={(e) => setNewDevImei(e.target.value)} />
                       </div>
 
                       <div>
-                        <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Renk (Hızlı Seçim)</label>
+                        <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Renk (Hızlı Seçim)</label>
                         <select
                           className="field w-full"
                           value=""
@@ -1576,12 +1404,12 @@ export default function RepairPage() {
                         </select>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Renk Detayı</label>
+                        <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Renk Detayı</label>
                         <input className="field w-full" placeholder="Örn: Grafit" value={newDevColor} onChange={(e) => setNewDevColor(e.target.value)} />
                       </div>
 
                       <div>
-                        <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Kozmetik Durumu (Hızlı Seçim)</label>
+                        <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Kozmetik Durumu (Hızlı Seçim)</label>
                         <select
                           className="field w-full"
                           value=""
@@ -1602,7 +1430,7 @@ export default function RepairPage() {
                         </select>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Kozmetik Detayı / Notu</label>
+                        <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Kozmetik Detayı / Notu</label>
                         <input className="field w-full" placeholder="Örn: Temiz, Ekran Çizik" value={newDevCondNote} onChange={(e) => setNewDevCondNote(e.target.value)} />
                       </div>
                     </div>
@@ -1614,14 +1442,14 @@ export default function RepairPage() {
               {wizardStep === 3 && (
                 <div className="grid gap-6 animate-fade-in">
                   <div>
-                    <h4 className="m-0 mb-2 text-xs font-bold text-slate-900 uppercase tracking-widest flex items-center gap-1.5">
-                      <svg className="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <h4 className="m-0 mb-2 text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                      <svg className="h-4 w-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h3.75M9 15h3.375c1.08 0 1.958-.87 1.958-1.958a1.958 1.958 0 00-1.958-1.958H9V15zM9 15v-4.5m0 0h3.75M15 9h.008v.008H15V9z" />
                         <path strokeLinecap="round" strokeLinejoin="round" d="M9 3.75H6.75A2.25 2.25 0 004.5 6v13.5A2.25 2.25 0 006.75 21.75h10.5A2.25 2.25 0 0019.5 19.5V6a2.25 2.25 0 00-2.25-2.25H15m-6 0a1.5 1.5 0 011.5-1.5h3a1.5 1.5 0 011.5 1.5m-6 0a1.5 1.5 0 001.5 1.5h3a1.5 1.5 0 001.5-1.5m0 0h1.5" />
                       </svg>
                       Cihaz Ön Kontrol Listesi
                     </h4>
-                    <p className="m-0 mb-4 text-slate-400 text-2xs md:text-xs">Cihaz dükkana teslim edilirken parçaların durumunu işaretleyin. Bu çıktı fişe yansıyacaktır.</p>
+                    <p className="m-0 mb-4 text-slate-500 text-xs md:text-xs">Cihaz dükkana teslim edilirken parçaların durumunu işaretleyin. Bu çıktı fişe yansıyacaktır.</p>
                     <PhoneVisualExpertise value={checklist} onChange={setChecklist} />
                     
                     <div className="grid gap-2 grid-cols-1 sm:grid-cols-2 mt-4 bg-slate-50 p-4 rounded-xl border border-slate-200/60">
@@ -1669,22 +1497,22 @@ export default function RepairPage() {
                   </div>
 
                   <div className="border-t border-slate-200 pt-5">
-                    <h4 className="m-0 mb-3 text-xs font-bold text-slate-900 uppercase tracking-widest flex items-center gap-1.5">
-                      <svg className="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <h4 className="m-0 mb-3 text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                      <svg className="h-4 w-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
                       Arıza & Fiyat Detayları
                     </h4>
                     <div className="grid gap-4">
                       <div>
-                        <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Arıza Açıklaması / Talep Edilen İşlem *</label>
+                        <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Arıza Açıklaması / Talep Edilen İşlem *</label>
                         <div className="flex gap-2">
                           <input className="field w-full" placeholder="Örn: Ekran kırık, batarya şişmiş, değişecek" value={issueDescription} onChange={(e) => setIssueDescription(e.target.value)} />
                           <button
                             type="button"
                             onClick={handleAiRecommendation}
                             disabled={aiLoading || !issueDescription}
-                            className="primary-btn shrink-0 flex items-center gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium hover:shadow-lg transition-all duration-300 disabled:opacity-50 disabled:pointer-events-none px-4 py-2 text-xs md:text-sm cursor-pointer"
+                            className="primary-btn shrink-0 flex items-center gap-1.5 text-white font-medium hover:shadow-lg transition-all duration-300 disabled:opacity-50 disabled:pointer-events-none px-4 py-2 text-xs md:text-sm cursor-pointer"
                           >
                             {aiLoading ? (
                               "Analiz..."
@@ -1706,12 +1534,12 @@ export default function RepairPage() {
                           <div className="absolute top-0 right-0 w-24 h-24 bg-blue-400/10 rounded-full blur-xl pointer-events-none" />
                           <div className="flex items-center justify-between font-bold text-xs md:text-sm text-blue-800 mb-2 border-b border-blue-100 pb-1.5">
                             <span className="flex items-center gap-1.5">
-                              <svg className="h-4 w-4 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" />
                               </svg>
                               Yapay Zeka Teşhisi ve Fiyatlandırma
                             </span>
-                            <span className="bg-blue-100 text-blue-800 text-xs px-2 py-0.5 rounded-full flex items-center gap-1 font-mono">
+                            <span className="bg-blue-100 text-blue-800 text-xs px-2 py-0.5 rounded-full flex items-center gap-1 tabular-nums">
                               <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6l4 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z" />
                               </svg>
@@ -1728,21 +1556,21 @@ export default function RepairPage() {
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Tahmini İşçilik Bedeli (TL)</label>
+                          <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Tahmini İşçilik Bedeli (TL)</label>
                           <input type="number" min={0} className="field w-full" value={laborCost} onChange={(e) => setLaborCost(e.target.value)} />
                         </div>
                         <div>
-                          <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Tahmini Parça Bedeli (TL)</label>
+                          <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Tahmini Parça Bedeli (TL)</label>
                           <input type="number" min={0} className="field w-full" value={partCost} onChange={(e) => setPartCost(e.target.value)} />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center border-t border-slate-200 pt-4 mt-2">
-                        <div className="text-base md:text-lg font-extrabold text-slate-900">
+                        <div className="text-base md:text-lg font-bold text-slate-900">
                           Öngörülen Toplam: <span className="text-blue-700">{(Number(laborCost) + Number(partCost)).toLocaleString("tr-TR")} TL</span>
                         </div>
                         <div>
-                          <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Cihaz Giriş Durumu</label>
+                          <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Cihaz Giriş Durumu</label>
                           <select className="field w-full" value={initialStatus} onChange={(e) => setInitialStatus(e.target.value as any)}>
                             <option value="RECEIVED">Teslim Alındı</option>
                             <option value="IN_PROGRESS">Onarımda</option>
@@ -1760,12 +1588,12 @@ export default function RepairPage() {
             {/* Footer Buttons */}
             <div className="px-6 py-4 border-t border-slate-200 flex justify-between bg-slate-50/50 gap-3">
               {wizardStep > 1 ? (
-                <button type="button" className="primary-btn px-4 py-2 bg-slate-600 text-white cursor-pointer" onClick={() => setWizardStep(prev => prev - 1)}>
-                  Geri Dön
+                <button type="button" className="plain-btn" onClick={() => setWizardStep(prev => prev - 1)}>
+                  Geri
                 </button>
               ) : (
-                <button type="button" className="primary-btn px-4 py-2 bg-slate-600 text-white cursor-pointer" onClick={() => setIsNewModalOpen(false)}>
-                  İptal Et
+                <button type="button" className="plain-btn" onClick={() => setIsNewModalOpen(false)}>
+                  Vazgeç
                 </button>
               )}
 
@@ -1796,7 +1624,7 @@ export default function RepairPage() {
                     setWizardStep(prev => prev + 1);
                   }}
                 >
-                  Sonraki Adım
+                  Devam et
                 </button>
               ) : (
                 <button type="button" className="primary-btn px-6 py-2 cursor-pointer ml-auto" onClick={handleCreateRepair} disabled={loading}>
@@ -1810,18 +1638,18 @@ export default function RepairPage() {
 
       {/* 2. REPAIR DETAIL & STATUS ACTION MODAL */}
       {isDetailModalOpen && selectedRepair && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 p-3 backdrop-blur-sm animate-fade-in sm:p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 p-3 animate-fade-in sm:p-4">
           <div className="flex h-full w-full items-center justify-center">
-            <div className="panel flex w-full max-w-5xl max-h-[calc(100vh-1.5rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white/95 p-0 shadow-2xl backdrop-blur-md sm:max-h-[calc(100vh-2rem)]">
+            <div className="panel flex w-full max-w-5xl max-h-[calc(100vh-1.5rem)] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-0 shadow-2xl sm:max-h-[calc(100vh-2rem)]">
             {/* Header */}
             <div className="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50/50">
               <div>
                 <h3 className="m-0 text-lg font-bold text-slate-900">Servis Kaydı Detayları</h3>
-                <p className="m-0 text-slate-400 text-xs mt-0.5 font-mono">Kayıt No: #{getNumericServiceNo(selectedRepair)}</p>
+                <p className="m-0 text-slate-500 text-xs mt-0.5 tabular-nums">Kayıt No: #{getNumericServiceNo(selectedRepair)}</p>
               </div>
               <button
                 onClick={() => setIsDetailModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors w-8 h-8 rounded-full flex items-center justify-center text-xl font-bold cursor-pointer"
+                className="text-slate-500 hover:text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors w-8 h-8 rounded-full flex items-center justify-center text-xl font-bold cursor-pointer"
               >
                 &times;
               </button>
@@ -1832,17 +1660,17 @@ export default function RepairPage() {
               {/* Row 1: Customer & Device Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="panel p-4 bg-slate-50/80 border-slate-200/60 shadow-xs hover:border-slate-200">
-                  <h4 className="m-0 mb-2 text-xs font-bold text-slate-500 uppercase tracking-widest">Müşteri Bilgileri</h4>
+                  <h4 className="m-0 mb-2 text-xs font-bold text-slate-600 ">Müşteri Bilgileri</h4>
                   <div className="font-bold text-sm text-slate-900">{selectedRepair.device.customer.fullName}</div>
-                  <div className="text-xs text-slate-600 mt-1 flex items-center gap-1.5 font-mono">
-                    <svg className="h-3.5 w-3.5 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <div className="text-xs text-slate-600 mt-1 flex items-center gap-1.5 tabular-nums">
+                    <svg className="h-3.5 w-3.5 shrink-0 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z" />
                     </svg>
                     {selectedRepair.device.customer.phone}
                   </div>
                   {selectedRepair.device.customer.email && (
-                    <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
-                      <svg className="h-3.5 w-3.5 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <div className="text-xs text-slate-600 mt-0.5 flex items-center gap-1.5">
+                      <svg className="h-3.5 w-3.5 shrink-0 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
                       </svg>
                       {selectedRepair.device.customer.email}
@@ -1851,18 +1679,18 @@ export default function RepairPage() {
                 </div>
 
                 <div className="panel p-4 bg-slate-50/80 border-slate-200/60 shadow-xs hover:border-slate-200">
-                  <h4 className="m-0 mb-2 text-xs font-bold text-slate-500 uppercase tracking-widest">Cihaz Bilgileri</h4>
+                  <h4 className="m-0 mb-2 text-xs font-bold text-slate-600 ">Cihaz Bilgileri</h4>
                   <div className="font-bold text-sm text-slate-900">{selectedRepair.device.brand} {selectedRepair.device.model} {selectedRepair.device.storage || ""}</div>
                   <div className="text-xs text-slate-600 mt-1 flex items-center gap-1.5">
-                    <svg className="h-3.5 w-3.5 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <svg className="h-3.5 w-3.5 shrink-0 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z" />
                       <path strokeLinecap="round" strokeLinejoin="round" d="M6 6h.008v.008H6V6z" />
                     </svg>
-                    IMEI: <span className="font-mono">{selectedRepair.device.imei || "-"}</span>
+                    IMEI: <span className="tabular-nums">{selectedRepair.device.imei || "-"}</span>
                   </div>
                   {selectedRepair.device.color && (
-                    <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
-                      <svg className="h-3.5 w-3.5 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <div className="text-xs text-slate-600 mt-0.5 flex items-center gap-1.5">
+                      <svg className="h-3.5 w-3.5 shrink-0 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M4.098 19.902a3.75 3.75 0 005.304 0l6.401-6.402M6.75 21A3.75 3.75 0 013 17.25V4.125C3 3.504 3.504 3 4.125 3h5.25c.621 0 1.125.504 1.125 1.125v4.072M6.75 21a3.75 3.75 0 003.75-3.75V8.197M6.75 21h13.125c.621 0 1.125-.504 1.125-1.125v-5.25c0-.621-.504-1.125-1.125-1.125h-4.072M10.5 8.197l2.88-2.88c.44-.439 1.152-.439 1.591 0l3.712 3.712c.44.44.44 1.152 0 1.591l-2.88 2.88M6.75 17.25h.008v.008H6.75v-.008z" />
                       </svg>
                       Renk: {selectedRepair.device.color}
@@ -1873,7 +1701,7 @@ export default function RepairPage() {
 
               {/* Row 2: Condition Pre-Check Results */}
               <div>
-                <h4 className="m-0 mb-3 text-xs font-bold text-slate-900 uppercase tracking-widest">Ön Kontrol Durumu</h4>
+                <h4 className="m-0 mb-3 text-xs font-bold text-slate-900 ">Ön Kontrol Durumu</h4>
                 <PhoneVisualExpertise value={editChecklist} onChange={setEditChecklist} />
                 
                 <div className="grid gap-2 grid-cols-1 sm:grid-cols-2 bg-slate-50 p-4 rounded-xl border border-slate-200/60">
@@ -1919,27 +1747,27 @@ export default function RepairPage() {
 
               {/* Row 3: Repair Edit Form fields */}
               <div>
-                <h4 className="m-0 mb-3 text-xs font-bold text-slate-900 uppercase tracking-widest">Servis Kaydı Güncelle</h4>
+                <h4 className="m-0 mb-3 text-xs font-bold text-slate-900 ">Servis Kaydı Güncelle</h4>
                 <div className="grid gap-4">
                   <div>
-                    <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Müşteri Şikayeti / Arıza Tanımı</label>
+                    <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Müşteri Şikayeti / Arıza Tanımı</label>
                     <input className="field w-full" value={editIssue} onChange={(e) => setEditIssue(e.target.value)} />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Teknisyen Teşhis ve Kozmetik Notları</label>
+                    <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Teknisyen Teşhis ve Kozmetik Notları</label>
                     <textarea className="field w-full min-h-[70px]" value={editCustomNote} onChange={(e) => setEditCustomNote(e.target.value)} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">İşçilik Bedeli (TL)</label>
+                      <label className="text-xs font-bold text-slate-600 block mb-1.5 ">İşçilik Bedeli (TL)</label>
                       <input type="number" min={0} className="field w-full" value={editLabor} onChange={(e) => setEditLabor(e.target.value)} />
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Yedek Parça Bedeli (TL)</label>
+                      <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Yedek Parça Bedeli (TL)</label>
                       <input type="number" min={0} className="field w-full" value={editPart} onChange={(e) => setEditPart(e.target.value)} />
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Güncel Durum</label>
+                      <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Güncel Durum</label>
                       <select
                         className="field w-full font-bold"
                         value={editStatus}
@@ -1960,7 +1788,7 @@ export default function RepairPage() {
                         <option value="CANCELED">İptal Edildi</option>
                       </select>
                       {(selectedRepair?.status === "DELIVERED" || selectedRepair?.status === "CANCELED") && (
-                        <p className="text-[11px] text-slate-400 mt-1">
+                        <p className="text-xs text-slate-500 mt-1">
                           Teslim edilmiş/iptal edilmiş kayıtların durumu, oluşturulan fatura ve kasa hareketi nedeniyle değiştirilemez.
                         </p>
                       )}
@@ -1968,9 +1796,9 @@ export default function RepairPage() {
                   </div>
 
                   {editStatus === "DELIVERED" && selectedRepair?.status !== "DELIVERED" && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border border-blue-200/50 bg-blue-50/20 p-4.5 rounded-2xl animate-fade-in col-span-full">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border border-blue-200/50 bg-blue-50/20 p-4.5 rounded-xl animate-fade-in col-span-full">
                       <div>
-                        <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Ödeme Yöntemi</label>
+                        <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Ödeme Yöntemi</label>
                         <select 
                           className="field w-full bg-white font-bold" 
                           value={editPaymentMethod} 
@@ -1984,21 +1812,21 @@ export default function RepairPage() {
                       
                       {(editPaymentMethod === "CASH" || editPaymentMethod === "CREDIT_CARD") && (
                         <div>
-                          <label className="text-xs font-bold text-slate-500 block mb-1.5 uppercase tracking-wide">Kasa / Banka Hesabı</label>
+                          <label className="text-xs font-bold text-slate-600 block mb-1.5 ">Kasa / Banka Hesabı</label>
                           <select 
                             className="field w-full bg-white font-bold" 
                             value={editBankAccountId} 
                             onChange={(e) => setEditBankAccountId(e.target.value)}
                           >
                             {banks.map((b) => (
-                              <option key={b.id} value={b.id}>{b.name} ({Number(b.balance).toLocaleString("tr-TR")} TL)</option>
+                              <option key={b.id} value={b.id}>{b.balance == null ? b.name : `${b.name} (${Number(b.balance).toLocaleString("tr-TR")} TL)`}</option>
                             ))}
                           </select>
                         </div>
                       )}
                     </div>
                   )}
-                  <div className="text-sm md:text-base font-extrabold mt-2 flex justify-between items-center border-t border-slate-200 pt-4">
+                  <div className="text-sm md:text-base font-bold mt-2 flex justify-between items-center border-t border-slate-200 pt-4">
                     <span>Toplam Hizmet Bedeli: <span className="text-blue-700">{(Number(editLabor) + Number(editPart)).toLocaleString("tr-TR")} TL</span></span>
                   </div>
                 </div>
@@ -2006,7 +1834,7 @@ export default function RepairPage() {
 
               {/* Row 4: Action Tools (Print & Notification Hooks) */}
               <div className="border-t border-dashed border-slate-200 pt-4">
-                <h4 className="m-0 mb-3 text-xs font-bold text-slate-500 uppercase tracking-widest">Hızlı İşlemler</h4>
+                <h4 className="m-0 mb-3 text-xs font-bold text-slate-600 ">Hızlı İşlemler</h4>
                 <div className="flex gap-2 flex-wrap">
                   <button
                     onClick={() => printKabulFisi(selectedRepair)}
@@ -2045,7 +1873,7 @@ export default function RepairPage() {
             {/* Footer */}
             <div className="shrink-0 border-t border-slate-200 bg-slate-50/80 px-4 py-3 md:px-6 md:py-4 flex justify-end gap-2">
               <button
-                className="primary-btn px-4 py-2 bg-slate-600 text-white cursor-pointer"
+                className="plain-btn"
                 onClick={() => setIsDetailModalOpen(false)}
               >
                 Kapat
@@ -2062,6 +1890,7 @@ export default function RepairPage() {
           </div>
         </div>
       )}
+      {confirmDialog}
     </section>
   );
 }

@@ -69,13 +69,13 @@ export async function PATCH(req: Request) {
     await writeAuditLog({
       action: "STOCK_BULK_PRICE_UPDATE",
       entityType: "StockItem",
-      detail: `${items.length} urun icin toplu fiyat guncellemesi (mod: ${mode}, deger: ${value})`,
+      detail: `${items.length} ürün için toplu fiyat güncellemesi (mod: ${mode}, değer: ${value})`,
       actorUserId: auth.user?.userId,
       tenantId: auth.user?.tenantId ?? null,
     });
 
     return NextResponse.json({ updated: items.length });
   } catch (error) {
-    return NextResponse.json({ error: getErrorMessage(error, "Toplu guncelleme basarisiz.") }, { status: getErrorStatus(error) });
+    return NextResponse.json({ error: getErrorMessage(error, "Toplu güncelleme başarısız.") }, { status: getErrorStatus(error) });
   }
 }

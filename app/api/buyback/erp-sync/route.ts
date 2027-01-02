@@ -7,13 +7,13 @@ import { isDbDisabledMode } from "@/lib/runtime-mode";
 import { localId, readLocalStore, writeLocalStore } from "@/lib/local-store";
 
 export async function POST(req: Request) {
-  const disabled = requireFeature(isErpSyncEnabled(), "ERP senkronizasyon modulu pasif");
+  const disabled = requireFeature(isErpSyncEnabled(), "ERP senkronizasyon modülü pasif");
   if (disabled) return disabled;
 
   const auth = requireRole(["ADMIN"]);
   if (auth.error) return auth.error;
   const tenantId = auth.user?.tenantId ?? null;
-  if (!tenantId) return fail("Tenant baglami bulunamadi", "NOT_FOUND", 404);
+  if (!tenantId) return fail("Tenant bağlamı bulunamadı", "NOT_FOUND", 404);
 
   try {
     const body = await req.json();
@@ -56,7 +56,7 @@ export async function POST(req: Request) {
         }
       }
       await writeLocalStore(store);
-      return ok({ inserted, updated, errors }, 200, "ERP senkronizasyonu tamamlandi");
+      return ok({ inserted, updated, errors }, 200, "ERP senkronizasyonu tamamlandı");
     }
 
     for (const rule of parsed.data.pricingRules) {
@@ -119,9 +119,9 @@ export async function POST(req: Request) {
       },
     });
 
-    return ok({ inserted, updated, errors }, 200, "ERP senkronizasyonu tamamlandi");
+    return ok({ inserted, updated, errors }, 200, "ERP senkronizasyonu tamamlandı");
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "ERP sync hatasi", "INTERNAL", 400);
+    return fail(error instanceof Error ? error.message : "ERP sync hatası", "INTERNAL", 400);
   }
 }
 

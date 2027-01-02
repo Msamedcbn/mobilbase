@@ -27,7 +27,7 @@ export async function enqueueReconciliationNotifications(input: {
 
   const subject = `Mutabakat Bekleniyor - Teklif ${input.offerIdLabel}`;
   const body = `
-    <p>Mutabakat degerlendirmesi icin asagidaki baglantiyi acin:</p>
+    <p>Mutabakat değerlendirmesi için aşağıdaki bağlantıyı açın:</p>
     <p><a href="${input.reconciliationLink}">${input.reconciliationLink}</a></p>
   `;
 

@@ -112,14 +112,14 @@ function inferStorageFromModel(model: string) {
   return match ? match[1].toUpperCase().replace(/\s+/g, "") : "MODEL_ICINDE";
 }
 
-const steps = ["CIHAZ", "CIHAZ DURUMU", "ILETISIM VE ONAY"];
+const steps = ["CIHAZ", "CIHAZ DURUMU", "İLETİŞİM VE ONAY"];
 
 const inputCls = "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm transition-colors focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10";
-const primaryBtnCls = "inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-900/10 transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-45";
+const primaryBtnCls = "inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-45";
 const secondaryBtnCls = "inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45";
-const iconBtnCls = "inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900";
+const iconBtnCls = "inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900";
 const pdfBtnCls = "inline-flex h-8 items-center justify-center rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-blue-600";
-const thCls = "px-4 py-3 text-left text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500";
+const thCls = "px-4 py-3 text-left text-xs font-bold text-slate-600";
 const tdCls = "px-4 py-3 text-slate-700";
 
 function IconRefresh() {
@@ -240,7 +240,7 @@ export default function BuybackOperationsPage() {
   const [pricingLogs, setPricingLogs] = useState<PricingAuditLog[]>([]);
   const [pdfSettings, setPdfSettings] = useState<PdfSettings>({
     template1DealerName: "Merkez",
-    template1PartnerName: "Is Ortagi",
+    template1PartnerName: "İş Ortağı",
     template2CompanyTradeName: "",
     template2CompanyTaxInfo: "/",
     template2CompanyAddress: "",
@@ -270,7 +270,7 @@ export default function BuybackOperationsPage() {
     try {
       const res = await fetch("/api/buybacks");
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Teklifler yuklenemedi");
+      if (!res.ok) throw new Error(json.error ?? "Teklifler yüklenemedi");
       setDeals(
         (json as any[]).map((d) => ({
           ...d,
@@ -279,7 +279,7 @@ export default function BuybackOperationsPage() {
         })),
       );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Teklifler yuklenemedi");
+      toast.error(error instanceof Error ? error.message : "Teklifler yüklenemedi");
     } finally {
       setLoadingDeals(false);
     }
@@ -290,10 +290,10 @@ export default function BuybackOperationsPage() {
     try {
       const res = await fetch("/api/offer-pricing-rules");
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Fiyat kurallari yuklenemedi");
+      if (!res.ok) throw new Error(json.error ?? "Fiyat kuralları yüklenemedi");
       setRules((json as any[]).map((r) => normalizeRule(r)));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Fiyat kurallari yuklenemedi");
+      toast.error(error instanceof Error ? error.message : "Fiyat kuralları yüklenemedi");
     } finally {
       setLoadingRules(false);
     }
@@ -303,11 +303,11 @@ export default function BuybackOperationsPage() {
     try {
       const res = await fetch("/api/buyback/catalog");
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Katalog yuklenemedi");
+      if (!res.ok) throw new Error(json.error ?? "Katalog yüklenemedi");
       const items = Array.isArray(json.items) ? json.items : [];
       setCatalogItems(items);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Katalog yuklenemedi");
+      toast.error(error instanceof Error ? error.message : "Katalog yüklenemedi");
     }
   }, []);
 
@@ -315,10 +315,10 @@ export default function BuybackOperationsPage() {
     try {
       const res = await fetch("/api/buyback/pricing-audit");
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Fiyat denetim kayitlari yuklenemedi");
+      if (!res.ok) throw new Error(json.error ?? "Fiyat denetim kayıtları yüklenemedi");
       setPricingLogs(Array.isArray(json) ? json : []);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Fiyat denetim kayitlari yuklenemedi");
+      toast.error(error instanceof Error ? error.message : "Fiyat denetim kayıtları yüklenemedi");
     }
   }, []);
 
@@ -326,7 +326,7 @@ export default function BuybackOperationsPage() {
     try {
       const res = await fetch("/api/products");
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Urunler yuklenemedi");
+      if (!res.ok) throw new Error(json.error ?? "Ürünler yüklenemedi");
       const items = (Array.isArray(json) ? json : []).map((p: any) => ({
         id: String(p.id),
         name: String(p.name),
@@ -336,7 +336,7 @@ export default function BuybackOperationsPage() {
       setProducts(items);
       if (items.length > 0 && !tradeInProductId) setTradeInProductId(items[0].id);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Urunler yuklenemedi");
+      toast.error(error instanceof Error ? error.message : "Ürünler yüklenemedi");
     }
   }, [tradeInProductId]);
 
@@ -344,10 +344,10 @@ export default function BuybackOperationsPage() {
     try {
       const res = await fetch("/api/admin/system/pdf-settings");
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "PDF ayarlari yuklenemedi");
+      if (!res.ok) throw new Error(json.error ?? "PDF ayarları yüklenemedi");
       setPdfSettings(json);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "PDF ayarlari yuklenemedi");
+      toast.error(error instanceof Error ? error.message : "PDF ayarları yüklenemedi");
     }
   }, []);
 
@@ -485,9 +485,9 @@ export default function BuybackOperationsPage() {
         const [firstName, ...rest] = String(fullName).trim().split(" ");
         setData((prev) => ({ ...prev, fullName, phone: json.customer.phone ?? prev.phone }));
         setContact((prev) => ({ ...prev, firstName: firstName ?? prev.firstName, lastName: rest.join(" ") || prev.lastName, email: json.customer.email ?? prev.email }));
-        toast.success("Musteri bilgileri otomatik getirildi");
+        toast.success("Müşteri bilgileri otomatik getirildi");
       } else {
-        toast.info("Bu TC no ile kayit bulunamadi");
+        toast.info("Bu TC no ile kayıt bulunamadı");
       }
     } finally {
       setLoadingCustomer(false);
@@ -509,7 +509,7 @@ export default function BuybackOperationsPage() {
         }),
       });
       const customerJson = await customerRes.json();
-      if (!customerRes.ok) throw new Error(customerJson.error ?? "Musteri kaydedilemedi");
+      if (!customerRes.ok) throw new Error(customerJson.error ?? "Müşteri kaydedilemedi");
 
       const deviceRes = await fetch("/api/devices", {
         method: "POST",
@@ -522,12 +522,12 @@ export default function BuybackOperationsPage() {
           imei: data.imei,
           conditionNote: Object.keys(questionAnswers).length > 0
             ? Object.entries(questionAnswers).map(([k, v]) => `${k}:${v}`).join(" | ")
-            : `Ekran:${data.screenCondition} | Kasa:${data.bodyCondition} | Pil:${data.batteryHealth} | Arizali Aksam:${data.hasBrokenComponent === "yes" ? "Var" : "Yok"}`,
+            : `Ekran:${data.screenCondition} | Kasa:${data.bodyCondition} | Pil:${data.batteryHealth} | Arızalı Aksam:${data.hasBrokenComponent === "yes" ? "Var" : "Yok"}`,
           isSecondHandStock: true,
         }),
       });
       const deviceJson = await deviceRes.json();
-      if (!deviceRes.ok) throw new Error(deviceJson.error ?? "Cihaz stoga eklenemedi");
+      if (!deviceRes.ok) throw new Error(deviceJson.error ?? "Cihaz stoğa eklenemedi");
 
       const res = await fetch("/api/buyback-wizard", {
         method: "POST",
@@ -542,7 +542,7 @@ export default function BuybackOperationsPage() {
         }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Islem kaydedilemedi");
+      if (!res.ok) throw new Error(json.error ?? "İşlem kaydedilemedi");
 
       if (tradeInEnabled && tradeInProductId) {
         const tradeRes = await fetch("/api/trade-in/checkout", {
@@ -558,11 +558,11 @@ export default function BuybackOperationsPage() {
           }),
         });
         const tradeJson = await tradeRes.json();
-        if (!tradeRes.ok) throw new Error(tradeJson.error ?? "Takas checkout tamamlanamadi");
+        if (!tradeRes.ok) throw new Error(tradeJson.error ?? "Takas checkout tamamlanamadı");
         toast.success(`Takas tamamlandi. Fark: ${Number(tradeJson.differenceAmount ?? 0).toLocaleString("tr-TR")} TL`);
       }
 
-      toast.success(json.message ?? "Sozlesme onaylandi");
+      toast.success(json.message ?? "Sözleşme onaylandı");
       setData(initialData);
       setContact({ firstName: "", lastName: "", email: "", city: "", district: "", iban: "TR", ibanHolder: "", address: "", consentChecked: false });
       setImageFiles({ front: "", back: "", top: "", bottom: "" });
@@ -572,7 +572,7 @@ export default function BuybackOperationsPage() {
       setStep(1);
       await refreshDeals();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Bir hata olustu");
+      toast.error(error instanceof Error ? error.message : "Bir hata oluştu");
     } finally {
       setSubmitting(false);
     }
@@ -586,17 +586,17 @@ export default function BuybackOperationsPage() {
         body: JSON.stringify({ status: item.status, agreedPrice: item.agreedPrice, evaluationNote: item.evaluationNote }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Teklif guncellenemedi");
-      toast.success("Teklif guncellendi");
+      if (!res.ok) throw new Error(json.error ?? "Teklif güncellenemedi");
+      toast.success("Teklif güncellendi");
       await refreshDeals();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Teklif guncellenemedi");
+      toast.error(error instanceof Error ? error.message : "Teklif güncellenemedi");
     }
   }
 
   async function runBulkStatusUpdate() {
     if (selectedIds.length === 0) {
-      toast.info("Toplu islem icin en az bir kayit secin");
+      toast.info("Toplu işlem için en az bir kayıt seçin");
       return;
     }
 
@@ -607,12 +607,12 @@ export default function BuybackOperationsPage() {
         body: JSON.stringify({ ids: selectedIds, status: bulkStatus }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Toplu durum guncellenemedi");
+      if (!res.ok) throw new Error(json.error ?? "Toplu durum güncellenemedi");
       toast.success(`Toplu guncelleme tamamlandi (${json.updatedCount})`);
       setSelectedIds([]);
       await refreshDeals();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Toplu durum guncellenemedi");
+      toast.error(error instanceof Error ? error.message : "Toplu durum güncellenemedi");
     }
   }
 
@@ -629,13 +629,13 @@ export default function BuybackOperationsPage() {
         }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Fiyat kurali olusturulamadi");
-      toast.success("Fiyat kurali olusturuldu");
+      if (!res.ok) throw new Error(json.error ?? "Fiyat kuralı oluşturulamadı");
+      toast.success("Fiyat kuralı oluşturuldu");
       setRuleForm(initialRule);
       await refreshRules();
       await refreshPricingLogs();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Fiyat kurali olusturulamadi");
+      toast.error(error instanceof Error ? error.message : "Fiyat kuralı oluşturulamadı");
     } finally {
       setCreatingRule(false);
     }
@@ -649,12 +649,12 @@ export default function BuybackOperationsPage() {
         body: JSON.stringify(rule),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Kural guncellenemedi");
-      toast.success("Kural guncellendi");
+      if (!res.ok) throw new Error(json.error ?? "Kural güncellenemedi");
+      toast.success("Kural güncellendi");
       await refreshRules();
       await refreshPricingLogs();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Kural guncellenemedi");
+      toast.error(error instanceof Error ? error.message : "Kural güncellenemedi");
     }
   }
 
@@ -679,10 +679,10 @@ export default function BuybackOperationsPage() {
         body: JSON.stringify(pdfSettings),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "PDF ayarlari kaydedilemedi");
-      toast.success("PDF ayarlari kaydedildi");
+      if (!res.ok) throw new Error(json.error ?? "PDF ayarları kaydedilemedi");
+      toast.success("PDF ayarları kaydedildi");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "PDF ayarlari kaydedilemedi");
+      toast.error(error instanceof Error ? error.message : "PDF ayarları kaydedilemedi");
     }
   }
 
@@ -690,10 +690,10 @@ export default function BuybackOperationsPage() {
     try {
       const res = await fetch("/api/buyback/notifications/process", { method: "POST" });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Kuyruk islenemedi");
+      if (!res.ok) throw new Error(json.error ?? "Kuyruk işlenemedi");
       toast.success(`Kuyruk islendi: ${json.sent} gonderildi`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Kuyruk islenemedi");
+      toast.error(error instanceof Error ? error.message : "Kuyruk işlenemedi");
     }
   }
 
@@ -706,7 +706,7 @@ export default function BuybackOperationsPage() {
         body: JSON.stringify(payload),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "ERP sync basarisiz");
+      if (!res.ok) throw new Error(json.error ?? "ERP sync başarısız");
       toast.success(`ERP sync tamamlandi: +${json.inserted} / ~${json.updated}`);
       await refreshRules();
     } catch (error) {
@@ -736,7 +736,7 @@ export default function BuybackOperationsPage() {
     window.open(url, "_blank", "noopener,noreferrer");
   }
   function exportPoolCsv() {
-    const header = ["BuybackID", "Durum", "Musteri", "Cihaz", "Teklif", "Anlasilan", "Tarih"];
+    const header = ["BuybackID", "Durum", "Müşteri", "Cihaz", "Teklif", "Anlaşılan", "Tarih"];
     const rows = filteredDeals.map((d) => [
       d.id,
       d.status,
@@ -763,17 +763,17 @@ export default function BuybackOperationsPage() {
     try {
       const res = await fetch(`/api/buybacks/${deal.id}`);
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Detay yuklenemedi");
+      if (!res.ok) throw new Error(json.error ?? "Detay yüklenemedi");
       setDetailData(json as BuybackDetail);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Detay yuklenemedi");
+      toast.error(error instanceof Error ? error.message : "Detay yüklenemedi");
     } finally {
       setDetailLoading(false);
     }
   }
   function parseImageCards(notes?: string | null) {
     if (!notes) return [];
-    const marker = "Gorseller:";
+    const marker = "Görseller:";
     const idx = notes.indexOf(marker);
     if (idx < 0) return [];
     const raw = notes.slice(idx + marker.length).trim();
@@ -789,14 +789,14 @@ export default function BuybackOperationsPage() {
     try {
       const text = await file.text();
       if (!text.trim()) {
-        toast.error("Secilen CSV dosyasi bos.");
+        toast.error("Seçilen CSV dosyasi boş.");
         return;
       }
       setCsvData(text);
       setCsvFileName(file.name);
-      toast.success(`CSV yuklendi: ${file.name}`);
+      toast.success(`CSV yüklendi: ${file.name}`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "CSV dosyasi okunamadi");
+      toast.error(error instanceof Error ? error.message : "CSV dosyasi okunamadı");
     }
   }
 
@@ -812,25 +812,25 @@ export default function BuybackOperationsPage() {
   return (
     <section className="space-y-6 pb-10">
       <div>
-        <h2 className="text-2xl font-black tracking-tight text-slate-900">Buyback Surec ve Operasyon Merkezi</h2>
-        <p className="mt-1 text-sm text-slate-500">Ikinci el alim tekliflerini, fiyat motorunu ve ERP/PDF sureclerini tek ekrandan yonetin.</p>
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900">Buyback Süreç ve Operasyon Merkezi</h2>
+        <p className="mt-1 text-sm text-slate-600">İkinci el alım tekliflerini, fiyat motorunu ve ERP/PDF süreçlerini tek ekrandan yönetin.</p>
       </div>
 
       {!buybackOpsEnabled && (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center text-sm text-slate-500">
-          Buyback yeni operasyon modulu su an pasif.
+        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center text-sm text-slate-600">
+          Buyback yeni operasyon modülü şu an pasif.
         </div>
       )}
       {buybackOpsEnabled && (
-        <div className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
+        <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm">
           {tabs.map((tab) => {
             const active = activePanel === tab.key;
             return (
               <button
                 key={tab.key}
                 onClick={() => setActivePanel(tab.key)}
-                className={`rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-200 ${active ? "text-white shadow-md" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}
-                style={active ? { background: "linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)", boxShadow: "0 4px 16px rgba(59,130,246,0.3)" } : undefined}
+                className={`rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-200 ${active ? "text-white shadow-md" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}
+                style={active ? { background: "#2563eb" } : undefined}
               >
                 {tab.label}
               </button>
@@ -842,21 +842,21 @@ export default function BuybackOperationsPage() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard label="Toplam Teklif" value={stats.total} />
         <StatCard label="Taslak" value={stats.draft} />
-        <StatCard label="Onayli" value={stats.approved} />
+        <StatCard label="Onaylı" value={stats.approved} />
         <StatCard label="Tamamlanan" value={stats.completed} />
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-base font-bold text-slate-900">Operasyon Kontrol Merkezi</h3>
-            <p className="mt-1 text-[13px] text-slate-500">Buyback, takas, PDF, ERP ve kuyruk sureclerinin tek ekrandan yonetim ozeti</p>
+            <p className="mt-1 text-[13px] text-slate-600">Buyback, takas, PDF, ERP ve kuyruk süreçlerinin tek ekrandan yönetim özeti</p>
           </div>
           <button
             onClick={() => setShowControlCenter((v) => !v)}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50"
           >
-            {showControlCenter ? "Daralt" : "Genislet"}
+            {showControlCenter ? "Daralt" : "Genişlet"}
             <svg className={`h-3.5 w-3.5 transition-transform duration-200 ${showControlCenter ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
               <path d="M6 9l6 6 6-6" />
             </svg>
@@ -866,37 +866,37 @@ export default function BuybackOperationsPage() {
           <div className="mt-4 space-y-3">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">Toplam Teklif Hacmi</p>
-                <p className="mt-1.5 font-mono text-xl font-bold text-slate-900">{Math.round(controlRows.totalOffer).toLocaleString("tr-TR")} TL</p>
+                <p className="text-xs font-bold text-slate-600">Toplam Teklif Hacmi</p>
+                <p className="mt-1.5 tabular-nums text-xl font-bold text-slate-900">{Math.round(controlRows.totalOffer).toLocaleString("tr-TR")} TL</p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">Final Bedel Toplami</p>
-                <p className="mt-1.5 font-mono text-xl font-bold text-slate-900">{Math.round(controlRows.totalFinal).toLocaleString("tr-TR")} TL</p>
+                <p className="text-xs font-bold text-slate-600">Final Bedel Toplamı</p>
+                <p className="mt-1.5 tabular-nums text-xl font-bold text-slate-900">{Math.round(controlRows.totalFinal).toLocaleString("tr-TR")} TL</p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">Onay Orani</p>
-                <p className="mt-1.5 font-mono text-xl font-bold text-slate-900">%{controlRows.approvalRate}</p>
+                <p className="text-xs font-bold text-slate-600">Onay Oranı</p>
+                <p className="mt-1.5 tabular-nums text-xl font-bold text-slate-900">%{controlRows.approvalRate}</p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">Modul Durumu</p>
+                <p className="text-xs font-bold text-slate-600">Modül Durumu</p>
                 <p className="mt-1.5 text-sm font-bold text-slate-900">Buyback {buybackOpsEnabled ? "AKTIF" : "PASIF"} / ERP {erpSyncEnabled ? "AKTIF" : "PASIF"}</p>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <button onClick={() => setActivePanel("wizard")} className="rounded-xl bg-blue-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-900/10 transition-colors hover:bg-blue-500">Sihirbaz Operasyonu</button>
-              <button onClick={() => setActivePanel("pool")} className="rounded-xl bg-blue-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-900/10 transition-colors hover:bg-blue-500">Havuz ve Detay Yonetimi</button>
-              <button onClick={() => setActivePanel("ops")} className="rounded-xl bg-blue-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-900/10 transition-colors hover:bg-blue-500">Kuyruk / ERP Merkezi</button>
-              <button onClick={() => setActivePanel("pdf")} className="rounded-xl bg-blue-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-900/10 transition-colors hover:bg-blue-500">PDF ve Gecmis Merkezi</button>
+              <button onClick={() => setActivePanel("wizard")} className="rounded-xl bg-blue-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-500">Sihirbaz Operasyonu</button>
+              <button onClick={() => setActivePanel("pool")} className="rounded-xl bg-blue-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-500">Havuz ve Detay Yönetimi</button>
+              <button onClick={() => setActivePanel("ops")} className="rounded-xl bg-blue-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-500">Kuyruk / ERP Merkezi</button>
+              <button onClick={() => setActivePanel("pdf")} className="rounded-xl bg-blue-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-500">PDF ve Geçmiş Merkezi</button>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-              <p className="text-sm font-bold text-slate-900">Canli Gelisim Kapsami</p>
+              <p className="text-sm font-bold text-slate-900">Canlı Gelisim Kapsamı</p>
               <div className="mt-2 space-y-1.5">
                 {[
-                  "CSV telefon importu + soru kirilim katalogu",
-                  "Dinamik sihirbaz (soru zorunlulugu + teklif karti)",
-                  "Buyback + takas quote/checkout akisi",
-                  "P1/P2/P3 PDF uretimi ve dokuman erisimi",
-                  "Detay modal: belgeler + soru/cevap + operasyon ozeti",
+                  "CSV telefon importu + soru kırılım kataloğu",
+                  "Dinamik sihirbaz (soru zorunluluğu + teklif kartı)",
+                  "Buyback + takas quote/checkout akışı",
+                  "P1/P2/P3 PDF üretimi ve doküman erisimi",
+                  "Detay modal: belgeler + soru/cevap + operasyon özeti",
                 ].map((line) => (
                   <div key={line} className="flex items-start gap-2 text-[13px] text-slate-600">
                     <svg className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
@@ -911,7 +911,7 @@ export default function BuybackOperationsPage() {
         )}
       </div>
 
-      {buybackOpsEnabled && activePanel === "wizard" && <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      {buybackOpsEnabled && activePanel === "wizard" && <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <h3 className="text-base font-bold text-slate-900">1) Buyback Sihirbazi</h3>
         <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
           {steps.map((s, idx) => {
@@ -919,8 +919,8 @@ export default function BuybackOperationsPage() {
             return (
               <div
                 key={s}
-                className={`rounded-xl px-3 py-2.5 text-center text-sm font-semibold transition-all duration-200 ${active ? "text-white shadow-md" : "border border-slate-200 text-slate-500"}`}
-                style={active ? { background: "linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)", boxShadow: "0 4px 16px rgba(59,130,246,0.3)" } : undefined}
+                className={`rounded-xl px-3 py-2.5 text-center text-sm font-semibold transition-all duration-200 ${active ? "text-white shadow-md" : "border border-slate-200 text-slate-600"}`}
+                style={active ? { background: "#2563eb" } : undefined}
               >
                 {idx + 1}. {s}
               </div>
@@ -928,7 +928,7 @@ export default function BuybackOperationsPage() {
           })}
         </div>
 
-        <div className="mt-4 rounded-2xl border border-slate-100 bg-white p-4 sm:p-5">
+        <div className="mt-4 rounded-xl border border-slate-100 bg-white p-4 sm:p-5">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(250px,320px)]">
             <div>
               {step === 1 && <StepOne
@@ -966,10 +966,10 @@ export default function BuybackOperationsPage() {
                 onSubmit={handleWizardSubmit}
               />}
             </div>
-            <aside className="self-start rounded-2xl bg-blue-600 p-4 text-white shadow-lg shadow-blue-900/20">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-blue-100">Tahmini Teklif</p>
-              <p className="mt-2 font-mono text-4xl font-black">{offeredPrice.toLocaleString("tr-TR")} TL</p>
-              <p className="mt-2 text-xs text-blue-100">Secimlere gore anlik hesaplanir.</p>
+            <aside className="self-start rounded-xl bg-blue-600 p-4 text-white shadow-lg">
+              <p className="text-xs font-bold text-blue-100">Tahmini Teklif</p>
+              <p className="mt-2 tabular-nums text-4xl font-bold">{offeredPrice.toLocaleString("tr-TR")} TL</p>
+              <p className="mt-2 text-xs text-blue-100">Seçimlere göre anlık hesaplanır.</p>
               {step === 2 && missingQuestionCount > 0 ? (
                 <p className="mt-3 text-xs font-semibold text-amber-200">{missingQuestionCount} soru daha cevaplanmali.</p>
               ) : null}
@@ -989,9 +989,9 @@ export default function BuybackOperationsPage() {
               <button
                 disabled={step === 2 && modelQuestions.length > 0 && missingQuestionCount > 0}
                 onClick={() => setStep((s) => Math.min(3, s + 1))}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-900/10 transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-45"
               >
-                {step === 1 ? "Sorulara Gec" : "Iletisim ve Onay"}
+                {step === 1 ? "Sorulara Geç" : "İletişim ve Onay"}
                 <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6" /></svg>
               </button>
             )}
@@ -999,19 +999,19 @@ export default function BuybackOperationsPage() {
         </div>
       </div>}
 
-      {buybackOpsEnabled && activePanel === "pool" && <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      {buybackOpsEnabled && activePanel === "pool" && <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <h3 className="text-base font-bold text-slate-900">2) Teklif Operasyon Havuzu</h3>
         <div className="mt-3.5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatCard label="Toplam Buyback" value={deals.length} />
-          <StatCard label="Bekleyen Islem" value={deals.filter((d) => d.status === "DRAFT").length} />
+          <StatCard label="Bekleyen İşlem" value={deals.filter((d) => d.status === "DRAFT").length} />
           <StatCard label="Toplam Teklif (TL)" value={Math.round(deals.reduce((s, d) => s + Number(d.offeredPrice || 0), 0))} />
-          <StatCard label="Bugun Islem" value={deals.filter((d) => d.createdAt && new Date(d.createdAt).toDateString() === new Date().toDateString()).length} />
+          <StatCard label="Bugün İşlem" value={deals.filter((d) => d.createdAt && new Date(d.createdAt).toDateString() === new Date().toDateString()).length} />
         </div>
         <div className="mt-3.5 rounded-xl border border-slate-200 bg-slate-50 p-3">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
-            <input className={inputCls} placeholder="Buyback ID, musteri, seri no..." value={poolSearch} onChange={(e) => setPoolSearch(e.target.value)} />
+            <input className={inputCls} placeholder="Buyback ID, müşteri, seri no..." value={poolSearch} onChange={(e) => setPoolSearch(e.target.value)} />
             <select className={inputCls} value={poolStatus} onChange={(e) => setPoolStatus(e.target.value as "ALL" | BuybackDeal["status"])}>
-              <option value="ALL">Tum Durumlar</option>
+              <option value="ALL">Tüm Durumlar</option>
               <option value="DRAFT">DRAFT</option>
               <option value="APPROVED">APPROVED</option>
               <option value="REJECTED">REJECTED</option>
@@ -1030,7 +1030,7 @@ export default function BuybackOperationsPage() {
             <option value="REJECTED">REJECTED</option>
             <option value="COMPLETED">COMPLETED</option>
           </select>
-          <button onClick={runBulkStatusUpdate} className={primaryBtnCls}>Secilenleri Guncelle</button>
+          <button onClick={runBulkStatusUpdate} className={primaryBtnCls}>Seçilenleri Güncelle</button>
           <button onClick={() => void refreshDeals()} className={secondaryBtnCls}>
             <IconRefresh /> Listeyi Yenile
           </button>
@@ -1038,19 +1038,19 @@ export default function BuybackOperationsPage() {
 
         <div className="mt-3.5 overflow-hidden rounded-xl border border-slate-200">
           {loadingDeals ? (
-            <div className="px-6 py-10 text-center text-sm text-slate-500">Teklifler yukleniyor...</div>
+            <div className="px-6 py-10 text-center text-sm text-slate-600">Teklifler yükleniyor...</div>
           ) : filteredDeals.length === 0 ? (
-            <div className="px-6 py-10 text-center text-sm text-slate-500">Henuz ikinci el teklifi yok.</div>
+            <div className="px-6 py-10 text-center text-sm text-slate-600">Henüz ikinci el teklifi yok.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-slate-50">
                   <tr>
                     <th className={thCls}><input type="checkbox" checked={selectedIds.length > 0 && selectedIds.length === deals.length} onChange={(e) => setSelectedIds(e.target.checked ? deals.map((d) => d.id) : [])} /></th>
-                    <th className={thCls}>Musteri</th>
+                    <th className={thCls}>Müşteri</th>
                     <th className={thCls}>Cihaz</th>
                     <th className={thCls}>Teklif</th>
-                    <th className={thCls}>Anlasilan</th>
+                    <th className={thCls}>Anlaşılan</th>
                     <th className={thCls}>Durum</th>
                     <th className={thCls}>Not</th>
                     <th className={thCls}>PDF</th>
@@ -1071,10 +1071,10 @@ export default function BuybackOperationsPage() {
                       </td>
                       <td className={tdCls}>{item.customer?.fullName ?? "-"}</td>
                       <td className={tdCls}>{item.device ? `${item.device.brand} ${item.device.model}` : "-"}</td>
-                      <td className={`${tdCls} font-mono`}>{Number(item.offeredPrice).toFixed(2)} TL</td>
+                      <td className={`${tdCls} tabular-nums`}>{Number(item.offeredPrice).toFixed(2)} TL</td>
                       <td className={tdCls}>
                         <input
-                          className={`${inputCls} font-mono`}
+                          className={`${inputCls} tabular-nums`}
                           type="number"
                           min={0}
                           step="0.01"
@@ -1126,11 +1126,11 @@ export default function BuybackOperationsPage() {
         </div>
       </div>}
       {detailDeal && (
-        <div className="fixed inset-0 z-[60] overflow-auto bg-slate-950/45 px-[2vw] py-[4vh] backdrop-blur-sm">
-          <div className="mx-auto w-[min(1300px,96vw)] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:p-5">
+        <div className="fixed inset-0 z-[60] overflow-auto bg-slate-950/45 px-[2vw] py-[4vh]">
+          <div className="mx-auto w-[min(1300px,96vw)] rounded-xl border border-slate-200 bg-white p-4 shadow-2xl sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <h3 className="font-mono text-base font-bold text-slate-900">Buyback ID: {detailDeal.id}</h3>
+                <h3 className="tabular-nums text-base font-bold text-slate-900">Buyback ID: {detailDeal.id}</h3>
                 <StatusBadge status={detailDeal.status} />
               </div>
               <button className={iconBtnCls} onClick={() => setDetailDeal(null)}><IconX /></button>
@@ -1138,13 +1138,13 @@ export default function BuybackOperationsPage() {
             <div className="mt-3.5 flex gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1.5">
               <button
                 onClick={() => setDetailTab("documents")}
-                className={`flex-1 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${detailTab === "documents" ? "bg-white text-blue-600 shadow-sm" : "text-slate-500 hover:text-slate-900"}`}
+                className={`flex-1 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${detailTab === "documents" ? "bg-white text-blue-600 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
               >
                 Belgeler
               </button>
               <button
                 onClick={() => setDetailTab("qa")}
-                className={`flex-1 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${detailTab === "qa" ? "bg-white text-blue-600 shadow-sm" : "text-slate-500 hover:text-slate-900"}`}
+                className={`flex-1 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${detailTab === "qa" ? "bg-white text-blue-600 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
               >
                 Sorular ve Cevaplar
               </button>
@@ -1160,70 +1160,70 @@ export default function BuybackOperationsPage() {
                 ]}
               />
               <DetailCard
-                title="Musteri Bilgileri"
+                title="Müşteri Bilgileri"
                 lines={[
-                  `Musteri: ${detailData?.customer?.fullName ?? detailDeal.customer?.fullName ?? "-"}`,
+                  `Müşteri: ${detailData?.customer?.fullName ?? detailDeal.customer?.fullName ?? "-"}`,
                   `Telefon: ${detailData?.customer?.phone ?? "-"}`,
                   `TC: ${detailData?.customer?.nationalId ?? "-"}`,
                   `E-posta: ${detailData?.customer?.email ?? "-"}`,
                 ]}
               />
               <DetailCard
-                title="Islem Detayi"
+                title="İşlem Detayı"
                 lines={[
                   `Durum: ${statusLabel(detailDeal.status)}`,
                   `On Teklif: ${Number(detailDeal.offeredPrice).toLocaleString("tr-TR")} TL`,
                   `Final Teklif: ${(detailDeal.agreedPrice ?? detailDeal.offeredPrice).toLocaleString("tr-TR")} TL`,
-                  `Degerlendirme: ${detailDeal.evaluationNote ?? "-"}`,
+                  `Değerlendirme: ${detailDeal.evaluationNote ?? "-"}`,
                 ]}
               />
             </div>
-            {detailLoading && <div className="mt-3.5 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center text-sm text-slate-500">Detay yukleniyor...</div>}
+            {detailLoading && <div className="mt-3.5 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center text-sm text-slate-600">Detay yükleniyor...</div>}
             {detailTab === "documents" ? (
               <div className="mt-3.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
                 <h4 className="text-sm font-bold text-slate-900">PDFler</h4>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <button className={secondaryBtnCls} onClick={() => openDealPdf(detailDeal.id, 1)}>Sozlesme (P1)</button>
-                  <button className={secondaryBtnCls} onClick={() => openDealPdf(detailDeal.id, 2)}>Ozet (P2)</button>
-                  <button className={secondaryBtnCls} onClick={() => openDealPdf(detailDeal.id, 3)}>Alim Satim Belgesi (P3)</button>
+                  <button className={secondaryBtnCls} onClick={() => openDealPdf(detailDeal.id, 1)}>Sözleşme (P1)</button>
+                  <button className={secondaryBtnCls} onClick={() => openDealPdf(detailDeal.id, 2)}>Özet (P2)</button>
+                  <button className={secondaryBtnCls} onClick={() => openDealPdf(detailDeal.id, 3)}>Alım Satım Belgesi (P3)</button>
                 </div>
-                <h4 className="mt-4 text-sm font-bold text-slate-900">Gorseller</h4>
+                <h4 className="mt-4 text-sm font-bold text-slate-900">Görseller</h4>
                 <div className="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   {parseImageCards(detailData?.customer?.notes).length === 0 ? (
-                    <div className="col-span-full rounded-xl border border-dashed border-slate-300 bg-white px-6 py-8 text-center text-sm text-slate-500">Kayitli gorsel metadata bulunamadi.</div>
+                    <div className="col-span-full rounded-xl border border-dashed border-slate-300 bg-white px-6 py-8 text-center text-sm text-slate-600">Kayıtlı görsel metadata bulunamadı.</div>
                   ) : parseImageCards(detailData?.customer?.notes).map((img, idx) => (
                     <div key={`${img.slot}-${idx}`} className="rounded-xl border border-slate-200 bg-white p-3 text-center">
-                      <div className="mx-auto mb-2 grid h-11 w-11 place-items-center rounded-lg bg-slate-100 text-slate-400">
+                      <div className="mx-auto mb-2 grid h-11 w-11 place-items-center rounded-lg bg-slate-100 text-slate-500">
                         <IconImage />
                       </div>
                       <div className="text-sm font-semibold text-slate-900">{img.slot}</div>
-                      <div className="text-xs text-slate-500">{img.file}</div>
+                      <div className="text-xs text-slate-600">{img.file}</div>
                     </div>
                   ))}
                 </div>
               </div>
             ) : (
               <div className="mt-3.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                <h4 className="text-sm font-bold text-slate-900">Soru/Cevap Ozeti</h4>
-                <p className="mt-1.5 text-sm text-slate-600">{detailData?.device?.conditionNote || detailDeal.evaluationNote || "Bu kayit icin soru/cevap notu bulunmuyor."}</p>
+                <h4 className="text-sm font-bold text-slate-900">Soru/Cevap Özeti</h4>
+                <p className="mt-1.5 text-sm text-slate-600">{detailData?.device?.conditionNote || detailDeal.evaluationNote || "Bu kayıt için soru/cevap notu bulunmuyor."}</p>
               </div>
             )}
           </div>
         </div>
       )}
 
-      {buybackOpsEnabled && activePanel === "pricing" && <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <h3 className="text-base font-bold text-slate-900">3) Fiyat Motoru Kurallari</h3>
+      {buybackOpsEnabled && activePanel === "pricing" && <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <h3 className="text-base font-bold text-slate-900">3) Fiyat Motoru Kuralları</h3>
         {simulationBreakdown && (
           <div className="mt-3.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
             <h4 className="text-sm font-bold text-slate-900">Teklif Simulasyonu</h4>
-            <p className="mt-1.5 text-sm text-slate-600">Baz Fiyat: <span className="font-mono">{simulationBreakdown.basePrice.toLocaleString("tr-TR")} TL</span></p>
+            <p className="mt-1.5 text-sm text-slate-600">Baz Fiyat: <span className="tabular-nums">{simulationBreakdown.basePrice.toLocaleString("tr-TR")} TL</span></p>
             {simulationBreakdown.lines.map((line, idx) => (
               <p key={`${line.note}-${idx}`} className="mt-1 text-sm text-slate-600">
-                {line.note} <span className="font-mono">x{line.multiplier.toFixed(2)}</span>
+                {line.note} <span className="tabular-nums">x{line.multiplier.toFixed(2)}</span>
               </p>
             ))}
-            <p className="mt-2 text-sm font-bold text-slate-900">Toplam Teklif: <span className="font-mono">{simulationBreakdown.offeredPrice.toLocaleString("tr-TR")} TL</span></p>
+            <p className="mt-2 text-sm font-bold text-slate-900">Toplam Teklif: <span className="tabular-nums">{simulationBreakdown.offeredPrice.toLocaleString("tr-TR")} TL</span></p>
           </div>
         )}
 
@@ -1232,8 +1232,8 @@ export default function BuybackOperationsPage() {
           <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-4">
             <input className={inputCls} placeholder="Marka" value={ruleForm.brand} onChange={(e) => setRuleForm((p) => ({ ...p, brand: e.target.value }))} />
             <input className={inputCls} placeholder="Model Pattern (ops.)" value={ruleForm.modelPattern} onChange={(e) => setRuleForm((p) => ({ ...p, modelPattern: e.target.value }))} />
-            <input className={`${inputCls} font-mono`} type="number" placeholder="Base Price" value={ruleForm.basePrice} onChange={(e) => setRuleForm((p) => ({ ...p, basePrice: Number(e.target.value) }))} />
-            <button className={primaryBtnCls} disabled={creatingRule} onClick={() => void createRule()}>{creatingRule ? "Olusturuluyor..." : "Kural Ekle"}</button>
+            <input className={`${inputCls} tabular-nums`} type="number" placeholder="Base Price" value={ruleForm.basePrice} onChange={(e) => setRuleForm((p) => ({ ...p, basePrice: Number(e.target.value) }))} />
+            <button className={primaryBtnCls} disabled={creatingRule} onClick={() => void createRule()}>{creatingRule ? "Oluşturuluyor..." : "Kural Ekle"}</button>
           </div>
           <label className="mt-2.5 flex items-center gap-2 text-[13px] font-semibold text-slate-700">
             <input
@@ -1247,9 +1247,9 @@ export default function BuybackOperationsPage() {
 
         <div className="mt-3.5 overflow-hidden rounded-xl border border-slate-200">
           {loadingRules ? (
-            <div className="px-6 py-10 text-center text-sm text-slate-500">Kurallar yukleniyor...</div>
+            <div className="px-6 py-10 text-center text-sm text-slate-600">Kurallar yükleniyor...</div>
           ) : rules.length === 0 ? (
-            <div className="px-6 py-10 text-center text-sm text-slate-500">Henuz fiyat kurali yok.</div>
+            <div className="px-6 py-10 text-center text-sm text-slate-600">Henüz fiyat kuralı yok.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -1266,7 +1266,7 @@ export default function BuybackOperationsPage() {
                     <th className={thCls}>Ariza-</th>
                     <th className={thCls}>Aktif</th>
                     <th className={thCls}>Seri No</th>
-                    <th className={thCls}>Aksiyon</th>
+                    <th className={thCls}>İşlem</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1274,13 +1274,13 @@ export default function BuybackOperationsPage() {
                     <tr key={rule.id} className="transition-colors hover:bg-blue-50/30">
                       <td className={tdCls}><input className={inputCls} value={rule.brand} onChange={(e) => setRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, brand: e.target.value } : r)))} /></td>
                       <td className={tdCls}><input className={inputCls} value={rule.modelPattern ?? ""} onChange={(e) => setRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, modelPattern: e.target.value } : r)))} /></td>
-                      <td className={tdCls}><input className={`${inputCls} font-mono`} type="number" value={rule.basePrice} onChange={(e) => setRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, basePrice: Number(e.target.value) } : r)))} /></td>
-                      <td className={tdCls}><input className={`${inputCls} font-mono`} type="number" step="0.01" value={rule.excellentBonusPct} onChange={(e) => setRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, excellentBonusPct: Number(e.target.value) } : r)))} /></td>
-                      <td className={tdCls}><input className={`${inputCls} font-mono`} type="number" step="0.01" value={rule.goodBonusPct} onChange={(e) => setRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, goodBonusPct: Number(e.target.value) } : r)))} /></td>
-                      <td className={tdCls}><input className={`${inputCls} font-mono`} type="number" step="0.01" value={rule.badPenaltyPct} onChange={(e) => setRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, badPenaltyPct: Number(e.target.value) } : r)))} /></td>
-                      <td className={tdCls}><input className={`${inputCls} font-mono`} type="number" step="0.01" value={rule.batteryHighPct} onChange={(e) => setRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, batteryHighPct: Number(e.target.value) } : r)))} /></td>
-                      <td className={tdCls}><input className={`${inputCls} font-mono`} type="number" step="0.01" value={rule.batteryLowPenalty} onChange={(e) => setRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, batteryLowPenalty: Number(e.target.value) } : r)))} /></td>
-                      <td className={tdCls}><input className={`${inputCls} font-mono`} type="number" step="0.01" value={rule.brokenPenaltyPct} onChange={(e) => setRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, brokenPenaltyPct: Number(e.target.value) } : r)))} /></td>
+                      <td className={tdCls}><input className={`${inputCls} tabular-nums`} type="number" value={rule.basePrice} onChange={(e) => setRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, basePrice: Number(e.target.value) } : r)))} /></td>
+                      <td className={tdCls}><input className={`${inputCls} tabular-nums`} type="number" step="0.01" value={rule.excellentBonusPct} onChange={(e) => setRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, excellentBonusPct: Number(e.target.value) } : r)))} /></td>
+                      <td className={tdCls}><input className={`${inputCls} tabular-nums`} type="number" step="0.01" value={rule.goodBonusPct} onChange={(e) => setRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, goodBonusPct: Number(e.target.value) } : r)))} /></td>
+                      <td className={tdCls}><input className={`${inputCls} tabular-nums`} type="number" step="0.01" value={rule.badPenaltyPct} onChange={(e) => setRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, badPenaltyPct: Number(e.target.value) } : r)))} /></td>
+                      <td className={tdCls}><input className={`${inputCls} tabular-nums`} type="number" step="0.01" value={rule.batteryHighPct} onChange={(e) => setRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, batteryHighPct: Number(e.target.value) } : r)))} /></td>
+                      <td className={tdCls}><input className={`${inputCls} tabular-nums`} type="number" step="0.01" value={rule.batteryLowPenalty} onChange={(e) => setRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, batteryLowPenalty: Number(e.target.value) } : r)))} /></td>
+                      <td className={tdCls}><input className={`${inputCls} tabular-nums`} type="number" step="0.01" value={rule.brokenPenaltyPct} onChange={(e) => setRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, brokenPenaltyPct: Number(e.target.value) } : r)))} /></td>
                       <td className={tdCls}><input type="checkbox" checked={rule.isActive} onChange={(e) => setRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, isActive: e.target.checked } : r)))} /></td>
                       <td className={tdCls}><input type="checkbox" checked={rule.requiresSerialNumber} onChange={(e) => setRules((prev) => prev.map((r) => (r.id === rule.id ? { ...r, requiresSerialNumber: e.target.checked } : r)))} /></td>
                       <td className={tdCls}>
@@ -1298,17 +1298,17 @@ export default function BuybackOperationsPage() {
         </div>
       </div>}
 
-      {buybackOpsEnabled && activePanel === "ops" && <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      {buybackOpsEnabled && activePanel === "ops" && <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <h3 className="text-base font-bold text-slate-900">4) Bildirim ve ERP Import</h3>
         <div className="mt-3.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-          <h4 className="text-sm font-bold text-slate-900">Bildirim Kuyrugu</h4>
-          <button className={`${primaryBtnCls} mt-2.5`} onClick={() => void processNotificationQueue()}>Kuyrugu Isle</button>
+          <h4 className="text-sm font-bold text-slate-900">Bildirim Kuyruğu</h4>
+          <button className={`${primaryBtnCls} mt-2.5`} onClick={() => void processNotificationQueue()}>Kuyruğu İşle</button>
         </div>
 
         {erpSyncEnabled && <div className="mt-3.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
           <h4 className="text-sm font-bold text-slate-900">ERP Sync (JSON)</h4>
-          <textarea className={`${inputCls} mt-2.5 font-mono`} rows={8} value={erpJson} onChange={(e) => setErpJson(e.target.value)} />
-          <button className={`${primaryBtnCls} mt-2.5`} onClick={() => void runErpSync()}>ERP Sync Calistir</button>
+          <textarea className={`${inputCls} mt-2.5 tabular-nums`} rows={8} value={erpJson} onChange={(e) => setErpJson(e.target.value)} />
+          <button className={`${primaryBtnCls} mt-2.5`} onClick={() => void runErpSync()}>ERP Sync Çalıştır</button>
         </div>}
 
         {erpSyncEnabled && <div className="mt-3.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
@@ -1320,24 +1320,24 @@ export default function BuybackOperationsPage() {
               accept=".csv,text/csv"
               onChange={(e) => void handleCsvFileChange(e.target.files?.[0] ?? null)}
             />
-            {csvFileName ? <span className="text-[13px] text-slate-500">Yuklenen dosya: {csvFileName}</span> : null}
+            {csvFileName ? <span className="text-[13px] text-slate-600">Yüklenen dosya: {csvFileName}</span> : null}
           </div>
-          <textarea className={`${inputCls} font-mono`} rows={6} value={csvData} onChange={(e) => setCsvData(e.target.value)} />
-          <button className={`${primaryBtnCls} mt-2.5`} onClick={() => void runCsvImport()}>CSV Import Calistir</button>
+          <textarea className={`${inputCls} tabular-nums`} rows={6} value={csvData} onChange={(e) => setCsvData(e.target.value)} />
+          <button className={`${primaryBtnCls} mt-2.5`} onClick={() => void runCsvImport()}>CSV Import Çalıştır</button>
         </div>}
       </div>}
 
-      {buybackOpsEnabled && activePanel === "pdf" && <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <h3 className="text-base font-bold text-slate-900">5) PDF Ayarlari ve Fiyat Kural Gecmisi</h3>
+      {buybackOpsEnabled && activePanel === "pdf" && <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <h3 className="text-base font-bold text-slate-900">5) PDF Ayarları ve Fiyat Kural Geçmişi</h3>
         <div className="mt-3.5 mb-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-4">
           <input className={inputCls} placeholder="Template1 Bayi" value={pdfSettings.template1DealerName} onChange={(e) => setPdfSettings((p) => ({ ...p, template1DealerName: e.target.value }))} />
-          <input className={inputCls} placeholder="Template1 Is Ortagi" value={pdfSettings.template1PartnerName} onChange={(e) => setPdfSettings((p) => ({ ...p, template1PartnerName: e.target.value }))} />
+          <input className={inputCls} placeholder="Template1 İş Ortağı" value={pdfSettings.template1PartnerName} onChange={(e) => setPdfSettings((p) => ({ ...p, template1PartnerName: e.target.value }))} />
           <input className={inputCls} placeholder="Template2 Ticari Unvan" value={pdfSettings.template2CompanyTradeName} onChange={(e) => setPdfSettings((p) => ({ ...p, template2CompanyTradeName: e.target.value }))} />
           <input className={inputCls} placeholder="Template2 Vergi/VKN" value={pdfSettings.template2CompanyTaxInfo} onChange={(e) => setPdfSettings((p) => ({ ...p, template2CompanyTaxInfo: e.target.value }))} />
           <input className={inputCls} placeholder="Template2 Telefon" value={pdfSettings.template2CompanyPhone} onChange={(e) => setPdfSettings((p) => ({ ...p, template2CompanyPhone: e.target.value }))} />
           <input className={inputCls} placeholder="Template2 Malzeme Cinsi" value={pdfSettings.template2MaterialType} onChange={(e) => setPdfSettings((p) => ({ ...p, template2MaterialType: e.target.value }))} />
           <input className={inputCls} placeholder="Template2 Adres" value={pdfSettings.template2CompanyAddress} onChange={(e) => setPdfSettings((p) => ({ ...p, template2CompanyAddress: e.target.value }))} />
-          <button className={primaryBtnCls} onClick={() => void savePdfSettings()}>PDF Ayarlarini Kaydet</button>
+          <button className={primaryBtnCls} onClick={() => void savePdfSettings()}>PDF Ayarlarını Kaydet</button>
         </div>
         <div className="overflow-hidden rounded-xl border border-slate-200">
           <div className="overflow-x-auto">
@@ -1345,13 +1345,13 @@ export default function BuybackOperationsPage() {
               <thead className="bg-slate-50">
                 <tr>
                   <th className={thCls}>Tarih</th>
-                  <th className={thCls}>Islem</th>
+                  <th className={thCls}>İşlem</th>
                   <th className={thCls}>Detay</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {pricingLogs.length === 0 ? (
-                  <tr><td className={tdCls} colSpan={3}>Henuz fiyat kural gecmisi yok.</td></tr>
+                  <tr><td className={tdCls} colSpan={3}>Henüz fiyat kural geçmişi yok.</td></tr>
                 ) : pricingLogs.map((log) => (
                   <tr key={log.id} className="transition-colors hover:bg-blue-50/30">
                     <td className={tdCls}>{new Date(log.createdAt).toLocaleString("tr-TR")}</td>
@@ -1365,15 +1365,15 @@ export default function BuybackOperationsPage() {
         </div>
       </div>}
       {buybackOpsEnabled && activePanel === "opspro" && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900">Buyback Operasyon Pro</h3>
-              <p className="mt-1 text-[13px] text-slate-500">Gonderdigin referans ekranlara yakin yonetim gorunumu</p>
+              <p className="mt-1 text-[13px] text-slate-600">Gönderdiğin referans ekranlara yakin yönetim görünümü</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Link className={secondaryBtnCls} href="/buyback/backoffice">
-                Backoffice Ac <IconExternal />
+                Backoffice Aç <IconExternal />
               </Link>
               <button className={secondaryBtnCls} onClick={exportPoolCsv}><IconDownload /> Excele Aktar</button>
               <button className={primaryBtnCls} onClick={() => void refreshDeals()}><IconRefresh /> Yenile</button>
@@ -1382,23 +1382,23 @@ export default function BuybackOperationsPage() {
 
           <div className="mb-3.5 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatCard label="Toplam Buyback" value={deals.length} />
-            <StatCard label="Bekleyen Islem" value={deals.filter((d) => d.status === "DRAFT").length} />
+            <StatCard label="Bekleyen İşlem" value={deals.filter((d) => d.status === "DRAFT").length} />
             <StatCard label="Toplam Teklif (TL)" value={Math.round(deals.reduce((s, d) => s + Number(d.offeredPrice || 0), 0))} />
-            <StatCard label="Bugun Toplam Teklif (TL)" value={Math.round(deals.filter((d) => d.createdAt && new Date(d.createdAt).toDateString() === new Date().toDateString()).reduce((s, d) => s + Number(d.offeredPrice || 0), 0))} />
+            <StatCard label="Bugün Toplam Teklif (TL)" value={Math.round(deals.filter((d) => d.createdAt && new Date(d.createdAt).toDateString() === new Date().toDateString()).reduce((s, d) => s + Number(d.offeredPrice || 0), 0))} />
           </div>
 
           <div className="mb-3.5 rounded-xl border border-slate-200 bg-slate-50 p-3">
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
-              <input className={inputCls} placeholder="Genel arama: ID, musteri, cihaz, seri no..." value={poolSearch} onChange={(e) => setPoolSearch(e.target.value)} />
+              <input className={inputCls} placeholder="Genel arama: ID, müşteri, cihaz, seri no..." value={poolSearch} onChange={(e) => setPoolSearch(e.target.value)} />
               <select className={inputCls} value={poolStatus} onChange={(e) => setPoolStatus(e.target.value as "ALL" | BuybackDeal["status"])}>
-                <option value="ALL">Tum Durumlar</option>
+                <option value="ALL">Tüm Durumlar</option>
                 <option value="DRAFT">DRAFT</option>
                 <option value="APPROVED">APPROVED</option>
                 <option value="REJECTED">REJECTED</option>
                 <option value="COMPLETED">COMPLETED</option>
               </select>
               <button className={secondaryBtnCls} onClick={() => { setPoolSearch(""); setPoolStatus("ALL"); }}>Temizle</button>
-              <button className={primaryBtnCls} onClick={runBulkStatusUpdate}>Toplu Guncelle</button>
+              <button className={primaryBtnCls} onClick={runBulkStatusUpdate}>Toplu Güncelle</button>
             </div>
           </div>
 
@@ -1410,26 +1410,26 @@ export default function BuybackOperationsPage() {
                     <th className={thCls}>#</th>
                     <th className={thCls}>Buyback ID</th>
                     <th className={thCls}>Tarih</th>
-                    <th className={thCls}>Musteri</th>
+                    <th className={thCls}>Müşteri</th>
                     <th className={thCls}>Cihaz</th>
                     <th className={thCls}>Seri No</th>
                     <th className={thCls}>Durum</th>
                     <th className={thCls}>Teklif</th>
                     <th className={thCls}>PDF</th>
-                    <th className={thCls}>Islemler</th>
+                    <th className={thCls}>İşlemler</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredDeals.map((item, idx) => (
                     <tr key={item.id} className="transition-colors hover:bg-blue-50/30">
-                      <td className={`${tdCls} font-mono`}>{idx + 1}</td>
-                      <td className={`${tdCls} font-mono`}>{item.id.slice(-8)}</td>
+                      <td className={`${tdCls} tabular-nums`}>{idx + 1}</td>
+                      <td className={`${tdCls} tabular-nums`}>{item.id.slice(-8)}</td>
                       <td className={tdCls}>{item.createdAt ? new Date(item.createdAt).toLocaleDateString("tr-TR") : "-"}</td>
                       <td className={tdCls}>{item.customer?.fullName ?? "-"}</td>
                       <td className={tdCls}>{item.device ? `${item.device.brand} ${item.device.model}` : "-"}</td>
-                      <td className={`${tdCls} font-mono`}>{item.device?.imei ?? "-"}</td>
+                      <td className={`${tdCls} tabular-nums`}>{item.device?.imei ?? "-"}</td>
                       <td className={tdCls}><StatusBadge status={item.status} /></td>
-                      <td className={`${tdCls} font-mono font-bold text-slate-900`}>{Number(item.offeredPrice).toLocaleString("tr-TR")} TL</td>
+                      <td className={`${tdCls} tabular-nums font-bold text-slate-900`}>{Number(item.offeredPrice).toLocaleString("tr-TR")} TL</td>
                       <td className={tdCls}>
                         <div className="flex gap-1.5">
                           <button className={pdfBtnCls} onClick={() => openDealPdf(item.id, 1)}>P1</button>
@@ -1453,17 +1453,17 @@ export default function BuybackOperationsPage() {
 function StatCard({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
-      <p className="text-[13px] text-slate-500">{label}</p>
-      <p className="mt-1 font-mono text-2xl font-bold text-slate-900">{value.toLocaleString("tr-TR")}</p>
+      <p className="text-[13px] text-slate-600">{label}</p>
+      <p className="mt-1 tabular-nums text-2xl font-bold text-slate-900">{value.toLocaleString("tr-TR")}</p>
     </div>
   );
 }
 
 function statusLabel(status: BuybackDeal["status"]) {
   if (status === "DRAFT") return "Mutabakat Bekliyor";
-  if (status === "APPROVED") return "Onayli";
+  if (status === "APPROVED") return "Onaylı";
   if (status === "REJECTED") return "Reddedildi";
-  return "Tamamlandi";
+  return "Tamamlandı";
 }
 
 function StatusBadge({ status }: { status: BuybackDeal["status"] }) {
@@ -1508,7 +1508,7 @@ function StepOne({
 }) {
   return <div className="space-y-3">
     <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-      <p className="mb-2 text-[13px] text-slate-500">Cihaz Turu</p>
+      <p className="mb-2 text-[13px] text-slate-600">Cihaz Türü</p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {(["telefon", "macbook", "tablet", "watch"] as const).map((type) => {
           const active = selectedDeviceType === type;
@@ -1528,12 +1528,12 @@ function StepOne({
     </div>
     <Field label="Marka">
       <select className={inputCls} value={data.brand} onChange={(e) => setData((p) => ({ ...p, brand: e.target.value, model: "" }))}>
-        {brandOptions.length === 0 ? <option>Marka secin</option> : brandOptions.map((brand) => <option key={brand} value={brand}>{brand}</option>)}
+        {brandOptions.length === 0 ? <option>Marka seçin</option> : brandOptions.map((brand) => <option key={brand} value={brand}>{brand}</option>)}
       </select>
     </Field>
     <Field label="Model">
       <select className={inputCls} value={data.model} onChange={(e) => setData((p) => ({ ...p, model: e.target.value }))}>
-        <option value="">Model secin</option>
+        <option value="">Model seçin</option>
         {modelOptions.map((model) => <option key={model} value={model}>{model}</option>)}
       </select>
     </Field>
@@ -1542,7 +1542,7 @@ function StepOne({
 
 function StepTwo({ questions, answers, setAnswer }: { questions: CatalogQuestion[]; answers: Record<string, number>; setAnswer: (label: string, value: number) => void }) {
   if (questions.length === 0) {
-    return <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-500">Bu model icin soru kirilimi bulunamadi. Sonraki adimdan iletisime gecebilirsiniz.</div>;
+    return <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">Bu model için soru kırılımı bulunamadı. Sonraki adimdan iletisime geçebilirsiniz.</div>;
   }
   return <div className="space-y-3">
     {questions.map((q) => (
@@ -1557,11 +1557,11 @@ function StepTwo({ questions, answers, setAnswer }: { questions: CatalogQuestion
                 className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border p-2.5 transition-colors ${selected ? "border-blue-500 bg-blue-50" : "border-slate-200 bg-white hover:border-slate-300"}`}
               >
                 <span className="flex items-center gap-2">
-                  <span className="grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-600">{String.fromCharCode(65 + idx)}</span>
+                  <span className="grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-bold text-slate-600">{String.fromCharCode(65 + idx)}</span>
                   <span className="text-sm text-slate-700">{opt.text}</span>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="font-mono text-xs text-slate-500">{opt.value.toLocaleString("tr-TR")} TL</span>
+                  <span className="tabular-nums text-xs text-slate-600">{opt.value.toLocaleString("tr-TR")} TL</span>
                   <input type="radio" name={q.label} checked={selected} onChange={() => setAnswer(q.label, opt.value)} />
                 </span>
               </label>
@@ -1617,81 +1617,81 @@ function StepThree({
   const imeiRequired = data.requiresSerialNumber !== false;
   const requiredMissing = !contact.firstName.trim() || !contact.lastName.trim() || !data.phone.trim() || !contact.email.trim() || !data.nationalId.trim() || (imeiRequired && !data.imei.trim()) || !contact.consentChecked;
   const imageLabels: Array<{ key: ImageSlotKey; title: string }> = [
-    { key: "front", title: "On Goruntu" },
-    { key: "back", title: "Arka Goruntu" },
-    { key: "top", title: "Ust Kenar" },
+    { key: "front", title: "On Görüntü" },
+    { key: "back", title: "Arka Görüntü" },
+    { key: "top", title: "Üst Kenar" },
     { key: "bottom", title: "Alt Kenar" },
   ];
 
   return <div className="space-y-3.5">
-    <h4 className="text-sm font-bold text-slate-900">Iletisim ve Evrak Bilgileri</h4>
+    <h4 className="text-sm font-bold text-slate-900">İletişim ve Evrak Bilgileri</h4>
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <Field label="Ad *"><input className={inputCls} value={contact.firstName} onChange={(e) => { const v = e.target.value; setContact((p) => ({ ...p, firstName: v })); setData((p) => ({ ...p, fullName: `${v} ${contact.lastName}`.trim() })); }} /></Field>
       <Field label="Soyad *"><input className={inputCls} value={contact.lastName} onChange={(e) => { const v = e.target.value; setContact((p) => ({ ...p, lastName: v })); setData((p) => ({ ...p, fullName: `${contact.firstName} ${v}`.trim() })); }} /></Field>
       <Field label="Telefon *"><input className={inputCls} value={data.phone} onChange={(e) => setData((p) => ({ ...p, phone: e.target.value }))} /></Field>
       <Field label="E-posta *"><input className={inputCls} type="email" value={contact.email} onChange={(e) => setContact((p) => ({ ...p, email: e.target.value }))} /></Field>
-      <Field label="T.C. Kimlik No *"><input className={`${inputCls} font-mono`} value={data.nationalId} maxLength={11} onBlur={autoFillCustomer} onChange={(e) => setData((p) => ({ ...p, nationalId: e.target.value.replace(/\D/g, "") }))} /></Field>
-      <Field label={imeiRequired ? "IMEI *" : "IMEI (opsiyonel)"}><input className={`${inputCls} font-mono`} value={data.imei} onChange={(e) => setData((p) => ({ ...p, imei: e.target.value.replace(/\D/g, "") }))} /></Field>
-      <Field label="Sehir"><input className={inputCls} value={contact.city} onChange={(e) => setContact((p) => ({ ...p, city: e.target.value }))} /></Field>
-      <Field label="Ilce"><input className={inputCls} value={contact.district} onChange={(e) => setContact((p) => ({ ...p, district: e.target.value }))} /></Field>
-      <Field label="IBAN"><input className={`${inputCls} font-mono`} value={contact.iban} onChange={(e) => setContact((p) => ({ ...p, iban: e.target.value.toUpperCase() }))} /></Field>
+      <Field label="T.C. Kimlik No *"><input className={`${inputCls} tabular-nums`} value={data.nationalId} maxLength={11} onBlur={autoFillCustomer} onChange={(e) => setData((p) => ({ ...p, nationalId: e.target.value.replace(/\D/g, "") }))} /></Field>
+      <Field label={imeiRequired ? "IMEI *" : "IMEI (opsiyonel)"}><input className={`${inputCls} tabular-nums`} value={data.imei} onChange={(e) => setData((p) => ({ ...p, imei: e.target.value.replace(/\D/g, "") }))} /></Field>
+      <Field label="Şehir"><input className={inputCls} value={contact.city} onChange={(e) => setContact((p) => ({ ...p, city: e.target.value }))} /></Field>
+      <Field label="İlçe"><input className={inputCls} value={contact.district} onChange={(e) => setContact((p) => ({ ...p, district: e.target.value }))} /></Field>
+      <Field label="IBAN"><input className={`${inputCls} tabular-nums`} value={contact.iban} onChange={(e) => setContact((p) => ({ ...p, iban: e.target.value.toUpperCase() }))} /></Field>
       <Field label="IBAN Hesap Sahibi"><input className={inputCls} value={contact.ibanHolder} onChange={(e) => setContact((p) => ({ ...p, ibanHolder: e.target.value }))} /></Field>
     </div>
     <Field label="Adres"><textarea className={inputCls} rows={3} value={contact.address} onChange={(e) => setContact((p) => ({ ...p, address: e.target.value }))} /></Field>
-    {loadingCustomer && <p className="text-sm text-slate-500">Musteri kontrol ediliyor...</p>}
+    {loadingCustomer && <p className="text-sm text-slate-600">Müşteri kontrol ediliyor...</p>}
     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
       {imageLabels.map((slot) => (
         <div key={slot.key} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
           <p className="text-sm font-bold text-slate-900">{slot.title}</p>
-          <p className="mt-0.5 mb-2 text-xs text-slate-500">JPG/PNG - Maks 5 MB</p>
+          <p className="mt-0.5 mb-2 text-xs text-slate-600">JPG/PNG - Maks 5 MB</p>
           <input className={inputCls} type="file" accept="image/png,image/jpeg" onChange={(e) => setImageFiles((prev) => ({ ...prev, [slot.key]: e.target.files?.[0]?.name ?? "" }))} />
-          <p className="mt-1.5 truncate text-xs text-slate-500">{imageFiles[slot.key] || "Dosya secilmedi"}</p>
+          <p className="mt-1.5 truncate text-xs text-slate-600">{imageFiles[slot.key] || "Dosya seçilmedi"}</p>
         </div>
       ))}
     </div>
     <label className="flex items-center gap-2 text-[13px] text-slate-600">
       <input type="checkbox" checked={contact.consentChecked} onChange={(e) => setContact((p) => ({ ...p, consentChecked: e.target.checked }))} />
-      Onay kutularini okudum, teklifin gonderilmesini kabul ediyorum.
+      Onay kutularını okudum, teklifin gönderilmesini kabul ediyorum.
     </label>
     <div className="rounded-xl border border-slate-200 bg-white p-3.5">
       <label className="mb-2.5 flex items-center gap-2 text-[13px] font-semibold text-slate-700">
         <input type="checkbox" checked={tradeInEnabled} onChange={(e) => setTradeInEnabled(e.target.checked)} />
-        Takas islemi yap (eski cihaz kredi + yeni cihaz satis)
+        Takas işlemi yap (eski cihaz kredi + yeni cihaz satış)
       </label>
       {tradeInEnabled && (
         <div className="space-y-2.5">
-          <Field label="Yeni alinacak urun">
+          <Field label="Yeni alınacak ürün">
             <select className={inputCls} value={tradeInProductId} onChange={(e) => setTradeInProductId(e.target.value)}>
               {products.map((p) => (
                 <option key={p.id} value={p.id}>{p.name} - {p.salePrice.toLocaleString("tr-TR")} TL</option>
               ))}
             </select>
           </Field>
-          <Field label="Fark odeme tipi">
+          <Field label="Fark ödeme tipi">
             <select className={inputCls} value={tradeInPaymentMethod} onChange={(e) => setTradeInPaymentMethod(e.target.value as "CASH" | "CREDIT_CARD" | "ON_ACCOUNT")}>
               <option value="CASH">Nakit</option>
-              <option value="CREDIT_CARD">Kredi Karti</option>
+              <option value="CREDIT_CARD">Kredi Kartı</option>
               <option value="ON_ACCOUNT">Veresiye</option>
             </select>
           </Field>
           {tradeInQuote && (
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <p className="text-sm text-slate-600">Yeni Cihaz: <strong className="font-mono text-slate-900">{tradeInQuote.grossAmount.toLocaleString("tr-TR")} TL</strong></p>
-              <p className="mt-1 text-sm text-slate-600">Buyback Kredisi: <strong className="font-mono text-slate-900">{tradeInQuote.buybackCredit.toLocaleString("tr-TR")} TL</strong></p>
-              <p className="mt-1 text-sm font-bold text-slate-900">Odenecek Fark: <span className="font-mono">{tradeInQuote.differenceAmount.toLocaleString("tr-TR")} TL</span></p>
+              <p className="text-sm text-slate-600">Yeni Cihaz: <strong className="tabular-nums text-slate-900">{tradeInQuote.grossAmount.toLocaleString("tr-TR")} TL</strong></p>
+              <p className="mt-1 text-sm text-slate-600">Buyback Kredisi: <strong className="tabular-nums text-slate-900">{tradeInQuote.buybackCredit.toLocaleString("tr-TR")} TL</strong></p>
+              <p className="mt-1 text-sm font-bold text-slate-900">Ödenecek Fark: <span className="tabular-nums">{tradeInQuote.differenceAmount.toLocaleString("tr-TR")} TL</span></p>
             </div>
           )}
         </div>
       )}
     </div>
     <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-      <p className="text-[13px] text-slate-500">Tahmini Teklif</p>
-      <p className="mt-1 font-mono text-2xl font-bold text-slate-900">{offeredPrice.toLocaleString("tr-TR")} TL</p>
+      <p className="text-[13px] text-slate-600">Tahmini Teklif</p>
+      <p className="mt-1 tabular-nums text-2xl font-bold text-slate-900">{offeredPrice.toLocaleString("tr-TR")} TL</p>
     </div>
-    <button onClick={onSubmit} disabled={submitting || requiredMissing} className={`${primaryBtnCls} w-full py-3`}>{submitting ? "Kaydediliyor..." : "Teklifi Onayla ve Cihazi Stoga Ekle"}</button>
+    <button onClick={onSubmit} disabled={submitting || requiredMissing} className={`${primaryBtnCls} w-full py-3`}>{submitting ? "Kaydediliyor..." : "Teklifi Onayla ve Cihazı Stoğa Ekle"}</button>
   </div>;
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="grid gap-1.5"><span className="text-[13px] text-slate-500">{label}</span>{children}</label>;
+  return <label className="grid gap-1.5"><span className="text-[13px] text-slate-600">{label}</span>{children}</label>;
 }

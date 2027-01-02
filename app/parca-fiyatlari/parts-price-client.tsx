@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from "react";
 import { toast } from "sonner";
 
 interface PriceRecord {
+  category?: string;
   model: string;
   originalName: string;
   originalPrice: string;
@@ -39,8 +40,30 @@ interface GroupedModel {
   categories: GroupedCategory[];
 }
 
+
+const fullModel = (r: Pick<ManagedPartRecord, "brand" | "model">) =>
+  r.brand === "Android" || r.model.toUpperCase().includes(r.brand.toUpperCase()) ? r.model : `${r.brand} ${r.model}`;
+const modelKey = (model: string) => model.trim().toUpperCase().replace(/İ/g, "I");
+
+const BRAND_WORDS: Record<string, string> = { iphone: "iPhone", ipad: "iPad", macbook: "MacBook", id: "ID", trudep: "TrueDepth", lcd: "LCD", oled: "OLED", se: "SE", xr: "XR", xs: "XS", fe: "FE", usb: "USB" };
+
+/** Listedeki büyük harfli adları okunur yazar: "İPHONE 13 PRO" → "iPhone 13 Pro". */
+function readable(text: string) {
+  return text
+    .split(/\s+/)
+    .map((word) => {
+      if (word !== word.toLocaleUpperCase("tr-TR") && word !== word.toUpperCase()) return word;
+      const known = BRAND_WORDS[word.toLocaleLowerCase("tr-TR").replace(/ı/g, "i")];
+      if (known) return known;
+      if (/\d/.test(word) || word.length < 2) return word;
+      return word[0] + word.slice(1).toLocaleLowerCase("tr-TR");
+    })
+    .join(" ");
+}
+
 export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }) {
   const [searchTerm, setSearchTerm] = useState("");
+  const [shown, setShown] = useState(12);
   const [selectedTab, setSelectedTab] = useState<"Tümü" | "iPhone" | "Android" | "iPad" | "MacBook">("Tümü");
   const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({});
   const [customers, setCustomers] = useState<any[]>([]);
@@ -139,7 +162,7 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
           );
         }
       } catch {
-        toast.error("Parca fiyat kayitlari yuklenemedi.");
+        toast.error("Parça fiyat kayıtları yüklenemedi.");
       }
     }
     void loadManagedParts();
@@ -170,7 +193,7 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
 
   // Helper: group repair label from a row
   const getCategoryFromRow = (row: PriceRecord): string => {
-    const checkStr = `${row.originalName} ${row.equivalentName} ${row.revisionName}`.toUpperCase();
+    const checkStr = `${row.category ?? ""} ${row.originalName} ${row.equivalentName} ${row.revisionName}`.toLocaleUpperCase("tr-TR");
     if (checkStr.includes("BATARYA")) return "BATARYA DEĞİŞİMİ";
     if (checkStr.includes("EKRAN")) return "EKRAN DEĞİŞİMİ";
     if (checkStr.includes("FACE ID") || checkStr.includes("TRUDEP")) return "FACE ID TRUDEP DEĞİŞİMİ";
@@ -178,7 +201,7 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
     if (checkStr.includes("ARKA KAMERA") || checkStr.includes("ÖN KAMERA") || checkStr.includes("KAMERA")) return "ARKA KAMERA DEĞİŞİMİ";
     if (checkStr.includes("DİĞER")) return "DİĞER HASAR ONARIMLARI";
 
-    const first = [row.originalName, row.equivalentName, row.revisionName].find(Boolean) || "";
+    const first = [row.category, row.originalName, row.equivalentName, row.revisionName].find(Boolean) || "";
     if (first) {
       return first.replace(/ORJİNAL|MUADİL|REVİZE/gi, "").trim().toUpperCase();
     }
@@ -194,7 +217,8 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
 
   const effectiveData = useMemo<PriceRecord[]>(() => {
     const dynamicRows = managedParts.map((r) => ({
-      model: r.model.toUpperCase().includes(r.brand.toUpperCase()) ? r.model : `${r.brand} ${r.model}`,
+      model: fullModel(r),
+      category: r.category,
       originalName: r.type === "original" ? r.partName : "SUNULMUYOR",
       originalPrice: r.type === "original" ? r.price : "",
       equivalentName: r.type === "equivalent" ? r.partName : "SUNULMUYOR",
@@ -213,16 +237,13 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
       const rawModel = row.model.trim();
       if (!rawModel) return;
 
-      if (!modelMap[rawModel]) {
-        const { brand } = detectBrand(rawModel);
-        modelMap[rawModel] = {
-          model: rawModel,
-          brand,
-          categories: [],
-        };
+      // "İPHONE 13" ile "iPhone 13" aynı kartta toplansın.
+      const key = modelKey(rawModel);
+      if (!modelMap[key]) {
+        modelMap[key] = { model: rawModel, brand: detectBrand(rawModel).brand, categories: [] };
       }
 
-      const modelGroup = modelMap[rawModel];
+      const modelGroup = modelMap[key];
       const categoryName = getCategoryFromRow(row);
 
       const options: GroupedOption[] = [];
@@ -843,77 +864,65 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
   const brandBadgeClass = (brand: GroupedModel["brand"]) => {
     if (brand === "iPhone") return "bg-emerald-500";
     if (brand === "iPad") return "bg-blue-500";
-    if (brand === "MacBook") return "bg-indigo-500";
+    if (brand === "MacBook") return "bg-blue-500";
     return "bg-amber-500";
   };
 
   return (
-    <div className="max-w-[1280px] mx-auto p-4 sm:p-6">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="text-center mb-8">
-        <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 mb-1.5">
-          Cihaz Tamir Fiyatları
-        </h1>
-        <p className="text-sm text-slate-500 max-w-xl mx-auto">
-          Tüm cihaz modellerimiz için güncel tamir ve parça değişim fiyatlarımızı inceleyebilirsiniz.
-        </p>
+      <div className="page-head">
+        <div>
+          <h1>Parça Fiyatları</h1>
+          <p>Modellere göre tamir ve parça değişim fiyatları.</p>
+        </div>
       </div>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Model Sayısı</p>
-          <p className="mt-1 text-xl font-black text-slate-900 font-mono">{groupedModels.length}</p>
+            <dl className="panel grid grid-cols-3 gap-5 p-5">
+        <div className="figure small">
+          <dt>Model</dt>
+          <dd>{groupedModels.length}</dd>
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Onarım Grubu</p>
-          <p className="mt-1 text-xl font-black text-slate-900 font-mono">{totalCategoryCount}</p>
+        <div className="figure small">
+          <dt>Onarım türü</dt>
+          <dd>{totalCategoryCount}</dd>
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Parça/Fiyat Kalemi</p>
-          <p className="mt-1 text-xl font-black text-slate-900 font-mono">{totalOptionCount}</p>
+        <div className="figure small">
+          <dt>Fiyat kaydı</dt>
+          <dd>{totalOptionCount}</dd>
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Filtre Sonucu</p>
-          <p className="mt-1 text-xl font-black text-blue-600 font-mono">{filteredModels.length}</p>
-        </div>
-      </div>
+      </dl>
 
       {/* Manage parts panel */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 mb-6 space-y-4">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 mb-6 space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <h3 className="flex items-center gap-2 text-sm font-black text-slate-900">
-            <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${editingPartId ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-600"}`}>
-              {editingPartId ? <IconPencil className="w-3.5 h-3.5" /> : <IconPlus className="w-3.5 h-3.5" />}
-            </span>
-            {editingPartId ? "Parça Fiyat Kaydı Düzenle" : "Parça & Onarım Fiyat Yönetimi"}
-          </h3>
-          <span className="text-xs text-slate-500">Marka, model, arıza, parça tipi ve fiyat tanımlayın / güncelleyin.</span>
+          <h2 className="panel-title">{editingPartId ? "Fiyatı düzenle" : "Fiyat ekle"}</h2>
         </div>
         <div className="form-grid-4">
-          <select className="field" value={manageBrand} onChange={(e) => setManageBrand(e.target.value as ManagedPartRecord["brand"])}>
+          <label className="form-label">Marka<select className="field" value={manageBrand} onChange={(e) => setManageBrand(e.target.value as ManagedPartRecord["brand"])}>
             <option value="iPhone">iPhone</option>
             <option value="Android">Android</option>
             <option value="iPad">iPad</option>
             <option value="MacBook">MacBook</option>
-          </select>
-          <input className="field" placeholder="Model (örn: iPhone 13)" value={manageModel} onChange={(e) => setManageModel(e.target.value)} />
-          <input className="field" placeholder="Arıza Grubu (örn: EKRAN DEG.)" value={manageCategory} onChange={(e) => setManageCategory(e.target.value)} />
-          <select className="field" value={manageType} onChange={(e) => setManageType(e.target.value as ManagedPartRecord["type"])}>
+          </select></label>
+          <label className="form-label">Model<input className="field" placeholder="Örneğin iPhone 13" value={manageModel} onChange={(e) => setManageModel(e.target.value)} /></label>
+          <label className="form-label">Onarım türü<input className="field" placeholder="Örneğin Ekran değişimi" value={manageCategory} onChange={(e) => setManageCategory(e.target.value)} /></label>
+          <label className="form-label">Parça türü<select className="field" value={manageType} onChange={(e) => setManageType(e.target.value as ManagedPartRecord["type"])}>
             <option value="original">Orijinal</option>
             <option value="equivalent">Muadil</option>
             <option value="revision">Revize</option>
-          </select>
+          </select></label>
         </div>
         <div className="form-grid-4">
-          <input className="field" placeholder="Parça/İşlem Adı" value={managePartName} onChange={(e) => setManagePartName(e.target.value)} />
-          <input className="field" placeholder="Fiyat (örn: 3500)" value={managePrice} onChange={(e) => setManagePrice(e.target.value)} />
-          <div className="flex gap-2 sm:col-span-2">
+          <label className="form-label">Parça ya da işlem adı<input className="field" value={managePartName} onChange={(e) => setManagePartName(e.target.value)} /></label>
+          <label className="form-label">Fiyat (TL)<input className="field" placeholder="Örneğin 3500" value={managePrice} onChange={(e) => setManagePrice(e.target.value)} /></label>
+          <div className="flex items-end gap-2 sm:col-span-2">
             <button type="button" className="primary-btn flex-1" onClick={() => void addManagedPart()} disabled={manageSaving}>
-              {manageSaving ? "Kaydediliyor..." : editingPartId ? "Kaydı Güncelle" : "Kaydı Ekle"}
+              {manageSaving ? "Kaydediliyor..." : editingPartId ? "Güncelle" : "Ekle"}
             </button>
             {editingPartId && (
-              <button type="button" className="field w-24" onClick={resetManageForm}>
+              <button type="button" className="plain-btn" onClick={resetManageForm}>
                 Vazgeç
               </button>
             )}
@@ -921,7 +930,7 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
         </div>
         <div className="panel-scroll rounded-xl border border-slate-200" style={{ maxHeight: 220 }}>
           {managedParts.length === 0 ? (
-            <div className="empty-box">Henüz özel/düzenlenmiş parça fiyat kaydı yok.</div>
+            <div className="empty-box">Henüz kendi fiyatınızı eklemediniz.</div>
           ) : (
             <table className="data-table">
               <thead>
@@ -941,9 +950,9 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
                     <td><strong>{row.brand}</strong></td>
                     <td>{row.model}</td>
                     <td>{row.category}</td>
-                    <td>{row.type}</td>
+                    <td>{{ original: "Orijinal", equivalent: "Muadil", revision: "Revize" }[row.type]}</td>
                     <td>{row.partName}</td>
-                    <td><strong className="text-blue-700 font-mono">{Number(row.price).toLocaleString("tr-TR")} TL</strong></td>
+                    <td><strong className="text-blue-700 tabular-nums">{Number(row.price).toLocaleString("tr-TR")} TL</strong></td>
                     <td className="text-right">
                       <div className="inline-flex gap-1.5">
                         <button
@@ -970,99 +979,32 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
         </div>
       </div>
 
-      {/* Tabs and Search Panel */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 mb-6 space-y-4">
-        {/* Tab buttons */}
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {(["Tümü", "iPhone", "Android", "iPad", "MacBook"] as const).map((tab) => {
-            const active = selectedTab === tab;
-            return (
-              <button
-                key={tab}
-                onClick={() => setSelectedTab(tab)}
-                className={`px-5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ${
-                  active ? "bg-blue-600 text-white" : "border border-slate-200 text-slate-600 hover:border-blue-300 hover:text-blue-600"
-                }`}
-              >
-                {tab}
-              </button>
-            );
-          })}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="search-box">
+          <IconSearch className="h-4 w-4" />
+          <input className="field" aria-label="Model ya da onarım ara" placeholder="Model ya da onarım" value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setShown(12); }} />
         </div>
-
-        <div className="flex gap-2 flex-wrap">
-          <button
-            type="button"
-            className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:border-blue-300 hover:text-blue-600 transition"
-            onClick={() => {
-              setSelectedTab("Tümü");
-              setSearchTerm("");
-            }}
-          >
-            Filtreyi Sıfırla
-          </button>
-          <button
-            type="button"
-            className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:border-blue-300 hover:text-blue-600 transition"
-            onClick={() => setSearchTerm("ekran")}
-          >
-            Ekran İşleri
-          </button>
-          <button
-            type="button"
-            className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:border-blue-300 hover:text-blue-600 transition"
-            onClick={() => setSearchTerm("batarya")}
-          >
-            Batarya İşleri
-          </button>
-        </div>
-
-        {/* Search box */}
-        <div className="relative w-full">
-          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 flex items-center pointer-events-none">
-            <IconSearch className="w-[18px] h-[18px]" />
-          </span>
-          <input
-            type="text"
-            placeholder="Model ara..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm font-medium placeholder-slate-400 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition"
-          />
+        <div className="segments" role="group" aria-label="Marka">
+          {(["Tümü", "iPhone", "Android", "iPad", "MacBook"] as const).map((tab) => (
+            <button key={tab} type="button" aria-pressed={selectedTab === tab} onClick={() => { setSelectedTab(tab); setShown(12); }}>{tab}</button>
+          ))}
         </div>
       </div>
 
       {/* Pricing Grid */}
       {filteredModels.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-2xl text-center py-16 px-8">
-          <p className="text-base text-slate-500">Arama kriterlerinize uygun cihaz veya onarım bulunamadı.</p>
-        </div>
+        <div className="panel"><div className="empty-box">{groupedModels.length === 0 ? "Henüz fiyat yok. Yukarıdan ekleyin." : "Bu aramaya uyan model yok."}</div></div>
       ) : (
-        <div className="grid gap-6 grid-cols-[repeat(auto-fill,minmax(360px,1fr))]">
-          {filteredModels.map((modelGroup) => (
+        <div className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {filteredModels.slice(0, shown).map((modelGroup) => (
             <div
               key={modelGroup.model}
-              className="bg-white border border-slate-200 rounded-2xl flex flex-col overflow-hidden transition-all duration-200 hover:shadow-lg hover:shadow-slate-900/5 hover:border-blue-200"
+              className="panel overflow-hidden"
             >
-              {/* Card Header */}
-              <div className="flex items-center gap-3 p-5 border-b border-slate-100 bg-slate-50/70">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                  {getDeviceIcon(modelGroup.brand)}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h3 className="text-[1.05rem] font-black text-slate-900 truncate">
-                    {modelGroup.model.toUpperCase()}
-                  </h3>
-                  <span
-                    className={`inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide text-white ${brandBadgeClass(modelGroup.brand)}`}
-                  >
-                    {modelGroup.brand}
-                  </span>
-                </div>
-              </div>
+              <h2 className="panel-title px-4 pt-4">{readable(modelGroup.model)}</h2>
 
               {/* Accordion list of repairs */}
-              <div className="flex-1 divide-y divide-slate-100">
+              <div className="mt-2 divide-y divide-slate-100">
                 {modelGroup.categories.map((cat) => {
                   const isExpanded = expandedKeys[`${modelGroup.model}-${cat.category}`];
                   return (
@@ -1071,38 +1013,30 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
                       <button
                         type="button"
                         onClick={() => toggleAccordion(modelGroup.model, cat.category)}
-                        className="w-full flex items-center justify-between gap-2 px-5 py-3.5 text-left hover:bg-slate-50 transition-colors"
+                        aria-expanded={Boolean(isExpanded)}
+                        className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-medium text-slate-800 hover:bg-slate-50"
                       >
-                        <span className="flex items-center gap-2 text-[0.83rem] font-bold text-slate-800">
-                          <span className="text-slate-400 shrink-0">{getCategoryIcon(cat.category)}</span>
-                          {cat.category}
-                        </span>
-                        <IconChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
+                        {readable(cat.category)}
+                        <IconChevronDown className={`w-4 h-4 text-slate-500 shrink-0 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
                       </button>
 
                       {/* Accordion Content */}
                       {isExpanded && (
-                        <div className="px-5 pb-4 pt-1 bg-slate-50/70">
-                          <div className="flex flex-col gap-2">
+                        <div className="px-4 pb-3">
+                          <div className="grid gap-2">
                             {cat.options.map((opt, oIdx) => (
-                              <div
-                                key={oIdx}
-                                className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-[0.83rem]"
-                              >
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${opt.type === "equivalent" ? "bg-slate-400" : "bg-blue-500"}`} />
-                                  <span className="font-semibold text-slate-700 truncate">{opt.name}</span>
-                                </div>
+                              <div key={oIdx} className="flex items-center justify-between gap-3 text-sm">
+                                <span className="min-w-0 text-slate-700">{readable(opt.name)}</span>
                                 <div className="flex items-center gap-2 shrink-0">
-                                  <span className="font-black text-slate-900 font-mono text-[0.85rem]">
-                                    {opt.price.includes("TEKLİF") ? opt.price : `${opt.price} TL`}
+                                  <span className="whitespace-nowrap font-semibold tabular-nums text-slate-900">
+                                    {opt.price.includes("TEKLİF") ? "Teklif alın" : `${opt.price} TL`}
                                   </span>
                                   <button
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       const existing = managedParts.find(
-                                        (m) => m.model.toLowerCase() === modelGroup.model.toLowerCase() && m.category === cat.category && m.type === opt.type
+                                        (m) => modelKey(fullModel(m)) === modelKey(modelGroup.model) && m.partName.trim() === opt.name && getCategoryFromRow({ category: m.category, originalName: m.partName, equivalentName: "", revisionName: "" } as PriceRecord) === cat.category && m.type === opt.type
                                       );
                                       if (existing) {
                                         startEditPart(existing);
@@ -1117,10 +1051,9 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
                                         window.scrollTo({ top: 120, behavior: "smooth" });
                                       }
                                     }}
-                                    className="p-1.5 rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50 transition shrink-0"
-                                    title="Bu parçanın fiyatını düzenle"
+className="row-btn"
                                   >
-                                    <IconPencil className="w-3.5 h-3.5" />
+                                    Düzenle
                                   </button>
                                 </div>
                               </div>
@@ -1133,34 +1066,32 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
                 })}
               </div>
 
-              {/* Card Footer Button */}
-              <div className="p-4 border-t border-slate-100">
-                <button
-                  onClick={() => handleOpenModal(modelGroup)}
-                  className="w-full py-2.5 rounded-xl border border-blue-600 text-blue-600 text-[0.85rem] font-bold flex items-center justify-center gap-2 transition-all duration-200 hover:bg-blue-600 hover:text-white"
-                >
-                  <IconSend className="w-4 h-4" />
-                  Servis Talebi Oluştur
-                </button>
+              <div className="border-t border-slate-100 p-3">
+                <button type="button" onClick={() => handleOpenModal(modelGroup)} className="plain-btn w-full justify-center">Servis kaydı aç</button>
               </div>
             </div>
           ))}
         </div>
       )}
+      {filteredModels.length > shown && (
+        <div className="flex justify-center">
+          <button type="button" className="plain-btn" onClick={() => setShown((n) => n + 12)}>Daha fazla göster ({filteredModels.length - shown} model)</button>
+        </div>
+      )}
 
       {/* CREATE TECHNICAL SERVICE REQUEST MODAL */}
       {selectedModel && (
-        <div className="fixed inset-0 bg-slate-900/45 backdrop-blur-sm grid place-items-center z-[100] p-4">
-          <div className="w-full max-w-[640px] max-h-[90vh] flex flex-col overflow-hidden bg-white rounded-2xl border border-slate-200 shadow-xl">
+        <div className="fixed inset-0 bg-slate-900/45 grid place-items-center z-[100] p-4">
+          <div className="w-full max-w-[640px] max-h-[90vh] flex flex-col overflow-hidden bg-white rounded-xl border border-slate-200 shadow-xl">
             {/* Modal Header */}
             <div className="flex items-center justify-between gap-3 px-6 py-5 border-b border-slate-100 bg-slate-50/70">
               <div className="min-w-0">
-                <h3 className="text-lg font-black text-slate-900">Teknik Servis Talebi Oluştur</h3>
-                <p className="text-xs text-slate-500 mt-0.5 truncate">{selectedModel.model} için yeni iş emri kaydı.</p>
+                <h3 className="text-lg font-bold text-slate-900">Yeni servis kaydı</h3>
+                <p className="text-xs text-slate-600 mt-0.5 truncate">{readable(selectedModel.model)}</p>
               </div>
               <button
                 onClick={() => setSelectedModel(null)}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition shrink-0"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-600 transition shrink-0"
               >
                 <IconClose className="w-4 h-4" />
               </button>
@@ -1171,11 +1102,11 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
               <div className="p-6 flex flex-col gap-6">
                 {/* SECTION 1: CUSTOMER */}
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-blue-600 mb-3">1. Müşteri Bilgileri</h4>
+                  <h4 className="panel-title mb-3">Müşteri</h4>
 
                   <div className="flex flex-col gap-3">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-500 mb-1">Müşteri Seçimi</label>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Müşteri Seçimi</label>
                       <select
                         value={selectedCustomerId}
                         onChange={(e) => {
@@ -1194,7 +1125,7 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
                         }}
                         className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition"
                       >
-                        <option value="">-- Müşteri Seçin --</option>
+                        <option value="">Müşteri seçin</option>
                         {customers.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.fullName} ({c.phone})
@@ -1247,7 +1178,7 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
 
                 {/* SECTION 2: DEVICE */}
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-blue-600 mb-3">2. Cihaz Detayları</h4>
+                  <h4 className="panel-title mb-3">Cihaz</h4>
 
                   {/* Quick Device Selector */}
                   {selectedCustomerId && selectedCustomerId !== "new" && customerDevices.length > 0 && (
@@ -1275,7 +1206,7 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
                         }}
                         className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition"
                       >
-                        <option value="">-- Yeni Cihaz Tanımla (Boş Bırakın) --</option>
+                        <option value="">Yeni cihaz</option>
                         {customerDevices.map((d) => (
                           <option key={d.id} value={d.id}>
                             {d.brand} {d.model} ({d.storage || "Kapasite Yok"} - {d.color || "Renk Yok"} - {d.imei || "IMEI Yok"})
@@ -1288,7 +1219,7 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
                           return (
                             <div className="flex items-center gap-1.5 mt-1.5 text-xs font-semibold text-amber-700">
                               <IconWarning className="w-3.5 h-3.5 shrink-0" />
-                              Uyarı: Seçtiğiniz cihaz modeli ({selectedDev.brand} {selectedDev.model}) ile fiyatını incelediğiniz model ({selectedModel.model}) uyuşmuyor.
+                              Uyarı: Seçtiğiniz cihaz modeli ({selectedDev.brand} {selectedDev.model}) ile fiyatını incelediğiniz model ({readable(selectedModel.model)}) uyuşmuyor.
                             </div>
                           );
                         }
@@ -1299,21 +1230,21 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-500 mb-1">Cihaz Markası</label>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Cihaz Markası</label>
                       <input
                         type="text"
                         value={getSaveDetails(selectedModel).brand}
                         disabled
-                        className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-500 text-sm"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 text-sm"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-500 mb-1">Model</label>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Model</label>
                       <input
                         type="text"
-                        value={selectedModel.model}
+                        value={readable(selectedModel.model)}
                         disabled
-                        className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-500 text-sm"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 text-sm"
                       />
                     </div>
                     <div>
@@ -1348,7 +1279,7 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
                         value={newDevImei}
                         onChange={(e) => setNewDevImei(e.target.value)}
                         maxLength={15}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm font-mono outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm tabular-nums outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition"
                       />
                     </div>
                     <div>
@@ -1366,7 +1297,7 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
 
                 {/* SECTION 3: REPAIR SELECTION */}
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-blue-600 mb-3">3. Arıza & Fiyatlandırma</h4>
+                  <h4 className="panel-title mb-3">Onarım ve fiyat</h4>
 
                   <div className="flex flex-col gap-3">
                     <div className="grid gap-3 items-end" style={{ gridTemplateColumns: "1fr 1.2fr auto" }}>
@@ -1379,7 +1310,7 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
                         >
                           {selectedModel.categories.map((c) => (
                             <option key={c.category} value={c.category}>
-                              {c.category}
+                              {readable(c.category)}
                             </option>
                           ))}
                         </select>
@@ -1394,7 +1325,7 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
                         >
                           {selectedCategoryObj?.options.map((opt, idx) => (
                             <option key={idx} value={idx}>
-                              {opt.name} ({opt.price.includes("TEKLİF") ? opt.price : `${opt.price} TL`})
+                              {readable(opt.name)} ({opt.price.includes("TEKLİF") ? "Teklif alın" : `${opt.price} TL`})
                             </option>
                           ))}
                         </select>
@@ -1405,7 +1336,7 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
                         onClick={handleAddRepair}
                         className="h-9 px-5 rounded-lg border-none bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold flex items-center justify-center transition-colors"
                       >
-                        Listeye Ekle
+                        Ekle
                       </button>
                     </div>
 
@@ -1414,7 +1345,7 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
                       <div className="border border-slate-200 rounded-xl p-3 bg-slate-50">
                         <div className="flex items-center justify-between text-xs font-bold text-slate-900 mb-2.5">
                           <span>Seçilen Onarım Kalemleri ({selectedRepairsList.length})</span>
-                          <span className="text-blue-600 font-mono">
+                          <span className="text-blue-600 tabular-nums">
                             Toplam: {selectedRepairsList.reduce((sum, item) => sum + item.partCost + item.laborCost, 0)} TL
                           </span>
                         </div>
@@ -1425,12 +1356,12 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
                               className="flex items-center justify-between gap-2 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs"
                             >
                               <div className="flex-1 min-w-0">
-                                <span className="font-bold text-blue-600">{item.category}:</span>{" "}
+                                <span className="font-bold text-blue-600">{readable(item.category)}:</span>{" "}
                                 <span className="text-slate-800">{item.optionName}</span>
                               </div>
                               <div className="flex items-center gap-2 shrink-0">
-                                <span className="text-slate-500 font-semibold font-mono">
-                                  {item.partCost} TL (P) + {item.laborCost} TL (İ)
+                                <span className="text-slate-600 font-semibold tabular-nums">
+                                  {item.partCost.toLocaleString("tr-TR")} TL parça, {item.laborCost.toLocaleString("tr-TR")} TL işçilik
                                 </span>
                                 <button
                                   type="button"
@@ -1465,7 +1396,7 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
                           type="number"
                           value={partCost}
                           onChange={(e) => setPartCost(e.target.value)}
-                          className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm font-mono outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition"
+                          className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm tabular-nums outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition"
                         />
                       </div>
                       <div>
@@ -1474,12 +1405,12 @@ export function PartsPriceClient({ initialData }: { initialData: PriceRecord[] }
                           type="number"
                           value={laborCost}
                           onChange={(e) => setLaborCost(e.target.value)}
-                          className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm font-mono outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition"
+                          className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm tabular-nums outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition"
                         />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-blue-600 mb-1">Toplam Fiyat</label>
-                        <div className="w-full px-3 py-2 rounded-lg border border-blue-600 bg-blue-50 text-blue-600 font-black text-[0.95rem] font-mono text-center">
+                        <div className="w-full px-3 py-2 rounded-lg border border-blue-600 bg-blue-50 text-blue-600 font-bold text-[0.95rem] tabular-nums text-center">
                           {Number(partCost || 0) + Number(laborCost || 0)} TL
                         </div>
                       </div>

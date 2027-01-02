@@ -61,7 +61,7 @@ export default function PersonnelPage() {
   const [ledger, setLedger] = useState<any[]>([]);
   const [banks, setBanks] = useState<Array<{ id: string; name: string; balance: number | string }>>([]);
   const [isAccessAllowed, setIsAccessAllowed] = useState(true);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   // Active UI tab state — roster (anlık durum) vs Hakediş Raporu
   const [activeTab, setActiveTab] = useState<"roster" | "hakedis">("roster");
@@ -439,25 +439,18 @@ export default function PersonnelPage() {
       <section className="max-w-[1400px] mx-auto p-4 md:p-6 animate-fade-in">
         <div className="panel p-8 text-center space-y-2">
           <h2 className="text-lg font-bold text-slate-900">Erişim Yetkiniz Yok</h2>
-          <p className="text-sm text-slate-500">Personel Yönetimi bölümü için Yönetici veya Müdür yetkisi gereklidir.</p>
+          <p className="text-sm text-slate-600">Personel Yönetimi bölümü için Yönetici veya Müdür yetkisi gereklidir.</p>
         </div>
       </section>
     );
   }
 
   return (
-    <section className="max-w-[1400px] mx-auto p-4 md:p-6 space-y-6 animate-fade-in">
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-600 flex items-center justify-center shadow-sm">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-            </svg>
-          </div>
-          <div>
-            <h2 className="page-title !m-0">Personel Yönetimi</h2>
-            <p className="text-xs md:text-sm text-slate-500 font-medium">Personel kadrosu, anlık ciro durumu, avans ve ay sonu hakediş yönetimi</p>
-          </div>
+    <section className="space-y-5">
+      <div className="page-head">
+        <div>
+          <h1>Personel</h1>
+          <p>Çalışanlar, yetkileri, avansları ve hakedişleri.</p>
         </div>
       </div>
 
@@ -466,7 +459,7 @@ export default function PersonnelPage() {
         <button
           onClick={() => { setActiveTab("roster"); void loadTodayPerformance(); }}
           className={`flex items-center gap-2 py-3 px-4 text-sm font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
-            activeTab === "roster" ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-slate-800"
+            activeTab === "roster" ? "border-blue-600 text-blue-600" : "border-transparent text-slate-600 hover:text-slate-800"
           }`}
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -477,7 +470,7 @@ export default function PersonnelPage() {
         <button
           onClick={() => { setActiveTab("hakedis"); void loadStaffPerformance(performancePeriod); }}
           className={`flex items-center gap-2 py-3 px-4 text-sm font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
-            activeTab === "hakedis" ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-slate-800"
+            activeTab === "hakedis" ? "border-blue-600 text-blue-600" : "border-transparent text-slate-600 hover:text-slate-800"
           }`}
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -491,8 +484,7 @@ export default function PersonnelPage() {
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
             <div>
-              <h3 className="text-lg font-bold text-slate-900">Personel Kadrosu</h3>
-              <p className="text-xs sm:text-sm text-slate-500">Sistem yetkileri, bugünkü ciro ve personel cari hesap durumları — anlık</p>
+              <p className="text-sm text-slate-600">Yetkiler, bugünkü satış ve hesap bakiyesi.</p>
             </div>
             <button
               onClick={() => {
@@ -521,7 +513,7 @@ export default function PersonnelPage() {
 
           <div className="panel overflow-hidden">
             {users.length === 0 ? (
-              <div className="empty-box">Kayıtlı personel bulunmuyor.</div>
+              <div className="empty-box">{loading ? "Personel yükleniyor…" : "Henüz personel yok. Yeni Personel Ekle düğmesiyle ekleyin."}</div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="data-table">
@@ -557,12 +549,12 @@ export default function PersonnelPage() {
                         <tr key={u.id} className="hover:bg-slate-50/50">
                           <td>
                             <div className="flex items-center gap-3">
-                              <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-400 to-blue-500 text-white font-bold text-xs flex items-center justify-center shadow-sm shadow-blue-900/20 shrink-0 select-none">
+                              <div className="w-9 h-9 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shadow-sm shrink-0 select-none">
                                 {initials}
                               </div>
                               <div className="flex flex-col">
                                 <span className="font-bold text-slate-800">{u.fullName}</span>
-                                <span className="text-xs text-slate-400 font-medium">{u.email}</span>
+                                <span className="text-xs text-slate-500 font-medium">{u.email}</span>
                               </div>
                             </div>
                           </td>
@@ -580,17 +572,17 @@ export default function PersonnelPage() {
                                 {branch.name}
                               </span>
                             ) : (
-                              <em className="text-xs text-slate-400">Şube Atanmamış</em>
+                              <em className="text-xs text-slate-500">Şube Atanmamış</em>
                             )}
                           </td>
                           <td style={{ textAlign: "right" }}>
                             {(() => {
                               const today = todayPerformance.find((r) => r.userId === u.id);
-                              if (!today) return <span className="text-xs text-slate-400">-</span>;
+                              if (!today) return <span className="text-xs text-slate-500">-</span>;
                               return (
                                 <div className="flex flex-col items-end">
-                                  <span className="font-bold font-mono text-sm text-slate-700">{today.revenue.toLocaleString("tr-TR")} TL</span>
-                                  <span className="text-2xs text-slate-400"><span className="font-mono">{today.salesCount}</span> satış</span>
+                                  <span className="font-bold tabular-nums text-sm text-slate-700">{today.revenue.toLocaleString("tr-TR")} TL</span>
+                                  <span className="text-xs text-slate-500"><span className="tabular-nums">{today.salesCount}</span> satış</span>
                                 </div>
                               );
                             })()}
@@ -602,7 +594,7 @@ export default function PersonnelPage() {
                                 className="font-bold text-sm cursor-pointer hover:underline"
                                 title="Son hareketleri göster"
                               >
-                                <span className={`font-mono ${cari.balance > 0 ? "text-rose-500" : cari.balance < 0 ? "text-emerald-500" : "text-slate-400"}`}>
+                                <span className={`tabular-nums ${cari.balance > 0 ? "text-rose-500" : cari.balance < 0 ? "text-emerald-500" : "text-slate-500"}`}>
                                   {Number(cari.balance).toLocaleString("tr-TR", { minimumFractionDigits: 2 })} TL
                                 </span>
                               </button>
@@ -712,15 +704,15 @@ export default function PersonnelPage() {
           <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
             <div>
               <h3 className="text-lg font-bold text-slate-900">Personel Hakediş Raporu</h3>
-              <p className="text-xs sm:text-sm text-slate-500">Sabit maaş + kâr/ciro payına göre dönemsel hakediş ve personel cari hesabına işleme.</p>
+              <p className="text-xs sm:text-sm text-slate-600">Sabit maaş + kâr/ciro payına göre dönemsel hakediş ve personel cari hesabına işleme.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded-2xl border border-slate-200 bg-white p-1 text-xs font-bold shadow-sm">
+              <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 text-xs font-bold shadow-sm">
                 {(["day", "week", "month", "all"] as const).map((p) => (
                   <button
                     key={p}
                     onClick={() => { setPerformancePeriod(p); setShowCustomRangeForm(false); void loadStaffPerformance(p); }}
-                    className={`px-4 py-2 rounded-xl transition-all cursor-pointer ${!useCustomRange && performancePeriod === p ? "bg-blue-600 text-white shadow-sm shadow-blue-900/20" : "text-slate-600 hover:bg-slate-100"}`}
+                    className={`px-4 py-2 rounded-xl transition-all cursor-pointer ${!useCustomRange && performancePeriod === p ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"}`}
                   >
                     {p === "day" ? "Günlük" : p === "week" ? "Haftalık" : p === "month" ? "Aylık" : "Tümü"}
                   </button>
@@ -760,14 +752,14 @@ export default function PersonnelPage() {
           {showCustomRangeForm && (
             <form
               onSubmit={(e) => { e.preventDefault(); void loadStaffPerformanceCustomRange(customFrom, customTo); }}
-              className="flex flex-wrap items-end gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"
+              className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm"
             >
               <div className="flex flex-col gap-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Başlangıç</label>
+                <label className="text-xs font-bold text-slate-500">Başlangıç</label>
                 <input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} required className="field text-xs py-1.5 px-2" style={{ width: "9.5rem" }} />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bitiş</label>
+                <label className="text-xs font-bold text-slate-500">Bitiş</label>
                 <input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} className="field text-xs py-1.5 px-2" style={{ width: "9.5rem" }} />
               </div>
               <button type="submit" className="primary-btn text-xs py-1.5 px-4">Uygula</button>
@@ -776,14 +768,14 @@ export default function PersonnelPage() {
 
           <div className="panel overflow-hidden">
             {staffPerformanceLoading ? (
-              <div className="p-8 text-center text-slate-400 text-sm">Yükleniyor...</div>
+              <div className="p-8 text-center text-slate-500 text-sm">Yükleniyor...</div>
             ) : staffPerformance.length === 0 ? (
-              <div className="p-8 text-center text-slate-400 text-sm">Bu dönem için personel verisi bulunamadı.</div>
+              <div className="p-8 text-center text-slate-500 text-sm">Bu dönem için personel verisi bulunamadı.</div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase bg-slate-50">
+                    <tr className="border-b border-slate-200 text-xs font-semibold text-slate-600 bg-slate-50">
                       <th className="px-4 py-3">Personel</th>
                       <th className="px-4 py-3 text-right">Satış Adedi</th>
                       <th className="px-4 py-3 text-right">Ciro</th>
@@ -801,25 +793,25 @@ export default function PersonnelPage() {
                     {staffPerformance.map((row) => (
                       <tr key={row.userId} className="hover:bg-slate-50 transition-colors">
                         <td className="px-4 py-3 font-semibold text-slate-900">{row.fullName}</td>
-                        <td className="px-4 py-3 text-right font-mono text-slate-600">{row.salesCount}</td>
-                        <td className="px-4 py-3 text-right font-mono text-slate-700">{row.revenue.toLocaleString("tr-TR")} TL</td>
-                        <td className="px-4 py-3 text-right font-mono text-slate-500">{row.cost.toLocaleString("tr-TR")} TL</td>
-                        <td className={`px-4 py-3 text-right font-mono font-semibold ${row.profit >= 0 ? "text-emerald-600" : "text-rose-600"}`}>{row.profit.toLocaleString("tr-TR")} TL</td>
-                        <td className="px-4 py-3 text-xs text-slate-500">{COMMISSION_BASIS_LABELS[row.commissionBasis]}{row.commissionBasis !== "NONE" ? ` (%${row.commissionPct})` : ""}</td>
-                        <td className="px-4 py-3 text-right font-mono text-slate-700">{row.commissionAmount.toLocaleString("tr-TR")} TL</td>
-                        <td className="px-4 py-3 text-right font-mono text-slate-700">{row.baseSalary.toLocaleString("tr-TR")} TL</td>
+                        <td className="px-4 py-3 text-right tabular-nums text-slate-600">{row.salesCount}</td>
+                        <td className="px-4 py-3 text-right tabular-nums text-slate-700">{row.revenue.toLocaleString("tr-TR")} TL</td>
+                        <td className="px-4 py-3 text-right tabular-nums text-slate-600">{row.cost.toLocaleString("tr-TR")} TL</td>
+                        <td className={`px-4 py-3 text-right tabular-nums font-semibold ${row.profit >= 0 ? "text-emerald-600" : "text-rose-600"}`}>{row.profit.toLocaleString("tr-TR")} TL</td>
+                        <td className="px-4 py-3 text-xs text-slate-600">{COMMISSION_BASIS_LABELS[row.commissionBasis]}{row.commissionBasis !== "NONE" ? ` (%${row.commissionPct})` : ""}</td>
+                        <td className="px-4 py-3 text-right tabular-nums text-slate-700">{row.commissionAmount.toLocaleString("tr-TR")} TL</td>
+                        <td className="px-4 py-3 text-right tabular-nums text-slate-700">{row.baseSalary.toLocaleString("tr-TR")} TL</td>
                         <td
-                          className="px-4 py-3 text-right font-mono text-slate-700"
+                          className="px-4 py-3 text-right tabular-nums text-slate-700"
                           title={row.benefits.map((b) => `${b.label}: ${b.amount.toLocaleString("tr-TR")} TL`).join(", ") || undefined}
                         >
                           {row.benefitsAmount.toLocaleString("tr-TR")} TL
                         </td>
-                        <td className="px-4 py-3 text-right font-mono font-bold text-blue-700">{row.totalPayout.toLocaleString("tr-TR")} TL</td>
+                        <td className="px-4 py-3 text-right tabular-nums font-bold text-blue-700">{row.totalPayout.toLocaleString("tr-TR")} TL</td>
                         <td className="px-4 py-3 text-right">
                           {!useCustomRange && performancePeriod === "all" ? (
-                            <span className="text-[10px] text-slate-400">Dönem seçin</span>
+                            <span className="text-xs text-slate-500">Dönem seçin</span>
                           ) : row.alreadyPosted ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">
                               <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                               </svg>
@@ -851,18 +843,18 @@ export default function PersonnelPage() {
           which turns it into a containing block for `position: fixed`
           children and breaks their positioning otherwise). */}
       {showUserModal && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[150] flex items-center justify-center p-4">
-          <div className="w-full max-w-[680px] bg-white border border-slate-200 rounded-2xl shadow-2xl p-5 space-y-3 animate-scale-in">
+        <div className="fixed inset-0 bg-slate-950/60 z-[150] flex items-center justify-center p-4">
+          <div className="w-full max-w-[680px] bg-white border border-slate-200 rounded-xl shadow-2xl p-5 space-y-3 animate-scale-in">
             <div className="flex justify-between items-start">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">
                   {editingUser ? "Personeli Düzenle" : "Yeni Personel Ekle"}
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">Personel hesap bilgilerini ve yetkilerini belirleyin</p>
+                <p className="text-xs text-slate-500 mt-0.5">Personel hesap bilgilerini ve yetkilerini belirleyin</p>
               </div>
               <button
                 onClick={() => setShowUserModal(false)}
-                className="w-8 h-8 shrink-0 rounded-full border border-slate-200 flex items-center justify-center hover:bg-slate-50 text-slate-500 cursor-pointer transition-colors"
+                className="w-8 h-8 shrink-0 rounded-full border border-slate-200 flex items-center justify-center hover:bg-slate-50 text-slate-600 cursor-pointer transition-colors"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -873,7 +865,7 @@ export default function PersonnelPage() {
             <form onSubmit={handleAddOrEditUser} className="space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Ad Soyad *</label>
+                  <label className="text-xs font-bold text-slate-600 block">Ad Soyad *</label>
                   <input
                     type="text"
                     className="field"
@@ -885,7 +877,7 @@ export default function PersonnelPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">E-posta (Giriş Adı) *</label>
+                  <label className="text-xs font-bold text-slate-600 block">E-posta (Giriş Adı) *</label>
                   <input
                     type="email"
                     className="field"
@@ -900,7 +892,7 @@ export default function PersonnelPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
+                  <label className="text-xs font-bold text-slate-600 block">
                     {editingUser ? "Şifre (boş = değişmez)" : "Giriş Şifresi *"}
                   </label>
                   <input
@@ -915,7 +907,7 @@ export default function PersonnelPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Yetki Rolü</label>
+                  <label className="text-xs font-bold text-slate-600 block">Yetki Rolü</label>
                   <select
                     className="field font-medium cursor-pointer"
                     value={userRole}
@@ -932,7 +924,7 @@ export default function PersonnelPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Çalıştığı Şube</label>
+                <label className="text-xs font-bold text-slate-600 block">Çalıştığı Şube</label>
                 <select
                   className="field font-medium cursor-pointer"
                   value={userBranchId}
@@ -947,11 +939,11 @@ export default function PersonnelPage() {
                 </select>
               </div>
 
-              <div className="space-y-2 bg-slate-50 border border-slate-100 rounded-2xl p-3">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Maaş Tipi</label>
+              <div className="space-y-2 bg-slate-50 border border-slate-100 rounded-xl p-3">
+                <label className="text-xs font-bold text-slate-600 block">Maaş Tipi</label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="space-y-1">
-                    <label className="text-[10px] font-semibold text-slate-400 uppercase block">Sabit Maaş (TL)</label>
+                    <label className="text-xs font-semibold text-slate-500 block">Sabit Maaş (TL)</label>
                     <input
                       type="number"
                       min={0}
@@ -962,7 +954,7 @@ export default function PersonnelPage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[10px] font-semibold text-slate-400 uppercase block">Prim Bazı</label>
+                    <label className="text-xs font-semibold text-slate-500 block">Prim Bazı</label>
                     <select
                       className="field font-medium cursor-pointer"
                       value={userCommissionBasis}
@@ -974,7 +966,7 @@ export default function PersonnelPage() {
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[10px] font-semibold text-slate-400 uppercase block">Prim Oranı (%)</label>
+                    <label className="text-xs font-semibold text-slate-500 block">Prim Oranı (%)</label>
                     <input
                       type="number"
                       min={0}
@@ -989,9 +981,9 @@ export default function PersonnelPage() {
                 </div>
               </div>
 
-              <div className="space-y-2 bg-slate-50 border border-slate-100 rounded-2xl p-3">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">POS Veresiye Onay Limiti</label>
-                <p className="text-[11px] text-slate-400 -mt-1">Bu personelin tek işlemde onaysız yapabileceği maksimum veresiye tutarı. Boş = sınırsız (yalnızca müşteri kredi limiti geçerli olur).</p>
+              <div className="space-y-2 bg-slate-50 border border-slate-100 rounded-xl p-3">
+                <label className="text-xs font-bold text-slate-600 block">POS Veresiye Onay Limiti</label>
+                <p className="text-xs text-slate-500 -mt-1">Bu personelin tek işlemde onaysız yapabileceği maksimum veresiye tutarı. Boş = sınırsız (yalnızca müşteri kredi limiti geçerli olur).</p>
                 <input
                   type="number"
                   min={0}
@@ -1004,16 +996,16 @@ export default function PersonnelPage() {
                 />
               </div>
 
-              <div className="space-y-2 bg-slate-50 border border-slate-100 rounded-2xl p-3">
+              <div className="space-y-2 bg-slate-50 border border-slate-100 rounded-xl p-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Ek Haklar (Yol, Yemek vb.)</label>
+                  <label className="text-xs font-bold text-slate-600 block">Ek Haklar (Yol, Yemek vb.)</label>
                   <div className="flex items-center gap-1.5">
                     {QUICK_BENEFIT_PRESETS.map((preset) => (
                       <button
                         key={preset}
                         type="button"
                         onClick={() => setUserBenefits((prev) => [...prev, { label: preset, amount: "0" }])}
-                        className="px-2.5 py-1 text-[11px] font-bold bg-white border border-slate-200 rounded-lg hover:border-blue-400 hover:text-blue-600 transition-colors"
+                        className="px-2.5 py-1 text-xs font-bold bg-white border border-slate-200 rounded-lg hover:border-blue-400 hover:text-blue-600 transition-colors"
                       >
                         + {preset}
                       </button>
@@ -1021,7 +1013,7 @@ export default function PersonnelPage() {
                     <button
                       type="button"
                       onClick={() => setUserBenefits((prev) => [...prev, { label: "", amount: "0" }])}
-                      className="px-2.5 py-1 text-[11px] font-bold bg-white border border-slate-200 rounded-lg hover:border-blue-400 hover:text-blue-600 transition-colors"
+                      className="px-2.5 py-1 text-xs font-bold bg-white border border-slate-200 rounded-lg hover:border-blue-400 hover:text-blue-600 transition-colors"
                     >
                       + Diğer
                     </button>
@@ -1100,16 +1092,16 @@ export default function PersonnelPage() {
       )}
 
       {showAdvanceModal && advanceTargetUser && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[150] flex items-center justify-center p-4">
-          <div className="w-full max-w-[440px] bg-white rounded-2xl shadow-2xl p-6 space-y-4 animate-scale-in">
+        <div className="fixed inset-0 bg-slate-950/60 z-[150] flex items-center justify-center p-4">
+          <div className="w-full max-w-[440px] bg-white rounded-xl shadow-2xl p-6 space-y-4 animate-scale-in">
             <div className="flex justify-between items-start">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">Avans Ver</h3>
-                <p className="text-xs text-slate-400 mt-0.5">{advanceTargetUser.fullName} için personel carisine borç (avans) kaydı</p>
+                <p className="text-xs text-slate-500 mt-0.5">{advanceTargetUser.fullName} için personel carisine borç (avans) kaydı</p>
               </div>
               <button
                 onClick={() => setShowAdvanceModal(false)}
-                className="w-8 h-8 shrink-0 rounded-full border border-slate-200 flex items-center justify-center hover:bg-slate-50 text-slate-500 cursor-pointer transition-colors"
+                className="w-8 h-8 shrink-0 rounded-full border border-slate-200 flex items-center justify-center hover:bg-slate-50 text-slate-600 cursor-pointer transition-colors"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -1119,7 +1111,7 @@ export default function PersonnelPage() {
 
             <form onSubmit={handleGiveAdvance} className="space-y-3">
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Tutar (TL) *</label>
+                <label className="text-xs font-bold text-slate-600 block">Tutar (TL) *</label>
                 <input
                   type="number"
                   min={0}
@@ -1133,7 +1125,7 @@ export default function PersonnelPage() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Açıklama</label>
+                <label className="text-xs font-bold text-slate-600 block">Açıklama</label>
                 <input
                   type="text"
                   className="field"
@@ -1143,7 +1135,7 @@ export default function PersonnelPage() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Kasa/Banka (isteğe bağlı)</label>
+                <label className="text-xs font-bold text-slate-600 block">Kasa/Banka (isteğe bağlı)</label>
                 <select
                   className="field font-medium cursor-pointer"
                   value={advanceBankAccountId}
@@ -1186,16 +1178,16 @@ export default function PersonnelPage() {
                 .slice(0, 15)
             : [];
           return (
-            <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[150] flex items-center justify-center p-4">
-              <div className="w-full max-w-[480px] max-h-[calc(100vh-2rem)] overflow-y-auto bg-white rounded-2xl shadow-2xl p-6 space-y-4 animate-scale-in">
+            <div className="fixed inset-0 bg-slate-950/60 z-[150] flex items-center justify-center p-4">
+              <div className="w-full max-w-[480px] max-h-[calc(100vh-2rem)] overflow-y-auto bg-white rounded-xl shadow-2xl p-6 space-y-4 animate-scale-in">
                 <div className="flex justify-between items-start">
                   <div>
                     <h3 className="text-lg font-bold text-slate-900">Son Hareketler</h3>
-                    <p className="text-xs text-slate-400 mt-0.5">{historyUser.fullName} — avans ve hakediş cari kayıtları</p>
+                    <p className="text-xs text-slate-500 mt-0.5">{historyUser.fullName}, avans ve hak ediş kayıtları</p>
                   </div>
                   <button
                     onClick={() => setHistoryUser(null)}
-                    className="w-8 h-8 shrink-0 rounded-full border border-slate-200 flex items-center justify-center hover:bg-slate-50 text-slate-500 cursor-pointer transition-colors"
+                    className="w-8 h-8 shrink-0 rounded-full border border-slate-200 flex items-center justify-center hover:bg-slate-50 text-slate-600 cursor-pointer transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -1204,16 +1196,16 @@ export default function PersonnelPage() {
                 </div>
 
                 {entries.length === 0 ? (
-                  <p className="text-sm text-slate-400 py-4 text-center">Henüz cari hareketi yok.</p>
+                  <p className="text-sm text-slate-500 py-4 text-center">Henüz cari hareketi yok.</p>
                 ) : (
                   <div className="space-y-2">
                     {entries.map((entry) => (
                       <div key={entry.id} className="flex items-center justify-between bg-slate-50 border border-slate-100 rounded-xl px-3 py-2">
                         <div>
                           <p className="text-sm font-semibold text-slate-800">{entry.description || (entry.type === "CREDIT" ? "Hakediş" : "Borç")}</p>
-                          <p className="text-2xs text-slate-400">{new Date(entry.createdAt).toLocaleString("tr-TR")}</p>
+                          <p className="text-xs text-slate-500">{new Date(entry.createdAt).toLocaleString("tr-TR")}</p>
                         </div>
-                        <span className={`font-mono font-bold text-sm ${entry.type === "CREDIT" ? "text-emerald-600" : "text-rose-500"}`}>
+                        <span className={`tabular-nums font-bold text-sm ${entry.type === "CREDIT" ? "text-emerald-600" : "text-rose-500"}`}>
                           {entry.type === "CREDIT" ? "+" : "-"}{Number(entry.amount).toLocaleString("tr-TR", { minimumFractionDigits: 2 })} TL
                         </span>
                       </div>

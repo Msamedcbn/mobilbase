@@ -40,8 +40,8 @@ export default function PartsPricePage() {
     }));
 
   return (
-    <main className="main-content">
+    <section>
       <PartsPriceClient initialData={cleanData} />
-    </main>
+    </section>
   );
 }

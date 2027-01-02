@@ -4,12 +4,13 @@ import { getErrorCode, getErrorMessage, getErrorStatus } from "@/lib/errors";
 import { fail, ok } from "@/lib/api-response";
 import { isDbDisabledMode } from "@/lib/runtime-mode";
 import { readLocalStore } from "@/lib/local-store";
+import { transactionText } from "@/lib/shop-labels";
 
 export async function GET(req: Request, { params }: { params: { id: string } }) {
-  const auth = requireRole(["ADMIN", "CASHIER", "TECHNICIAN"]);
+  const auth = requireRole(["ADMIN", "CASHIER", "TECHNICIAN", "ACCOUNTANT"]);
   if (auth.error) return auth.error;
   const tenantId = auth.user?.tenantId ?? null;
-  if (!tenantId) return fail("Tenant baglami bulunamadi", "NOT_FOUND", 404);
+  if (!tenantId) return fail("Tenant bağlamı bulunamadı", "NOT_FOUND", 404);
 
   const bankId = params.id;
 
@@ -27,9 +28,9 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
             id: t.id,
             date: t.createdAt,
             type: t.type === "INCOME" ? "INCOME" : "OUTFLOW",
-            description: `${t.transactionNo} - POS Satışı ${customer ? `(${customer.fullName})` : ""}`,
+            description: `${transactionText(t)} ${customer ? `(${customer.fullName})` : ""}`,
             amount: Number(t.totalAmount),
-            source: "POS",
+            source: t.type === "EXPENSE" ? "EXPENSE" : "POS",
           };
         });
 
@@ -56,7 +57,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
             id: b.id,
             date: b.updatedAt || b.createdAt || new Date().toISOString(),
             type: "OUTFLOW",
-            description: `Geri Alım Ödemesi - ${device ? `${device.brand} ${device.model}` : "Cihaz"} ${customer ? `(${customer.fullName})` : ""}`,
+            description: `Cihaz alımı, ${device ? `${device.brand} ${device.model}` : "Cihaz"} ${customer ? `(${customer.fullName})` : ""}`,
             amount: Number(b.agreedPrice || b.offeredPrice),
             source: "BUYBACK",
           };
@@ -94,9 +95,9 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
       id: t.id,
       date: t.createdAt.toISOString(),
       type: t.type === "INCOME" ? "INCOME" : "OUTFLOW",
-      description: `${t.transactionNo} - POS Satışı ${t.customer ? `(${t.customer.fullName})` : ""}`,
+      description: `${transactionText(t)} ${t.customer ? `(${t.customer.fullName})` : ""}`,
       amount: Number(t.totalAmount),
-      source: "POS",
+      source: t.type === "EXPENSE" ? "EXPENSE" : "POS",
     }));
 
     const formattedEntries = entries.map((e) => ({
@@ -112,7 +113,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
       id: b.id,
       date: (b.updatedAt || b.createdAt).toISOString(),
       type: "OUTFLOW",
-      description: `Geri Alım Ödemesi - ${b.device ? `${b.device.brand} ${b.device.model}` : "Cihaz"} ${b.customer ? `(${b.customer.fullName})` : ""}`,
+      description: `Cihaz alımı, ${b.device ? `${b.device.brand} ${b.device.model}` : "Cihaz"} ${b.customer ? `(${b.customer.fullName})` : ""}`,
       amount: Number(b.agreedPrice || b.offeredPrice),
       source: "BUYBACK",
     }));

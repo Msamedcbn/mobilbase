@@ -12,12 +12,12 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   const auth = requireRole(["ADMIN", "MANAGER"]);
   if (auth.error) return auth.error;
   const tenantId = await getEffectiveTenantId(auth.user);
-  if (!tenantId) return fail("Tenant baglami bulunamadi", "NOT_FOUND", 404);
+  if (!tenantId) return fail("Tenant bağlamı bulunamadı", "NOT_FOUND", 404);
 
   try {
     const body = await req.json();
     const parsed = appUserUpdateSchema.safeParse(body);
-    if (!parsed.success) return fail("Kullanici guncelleme verisi gecersiz", "VALIDATION", 400);
+    if (!parsed.success) return fail("Kullanıcı güncelleme verisi geçersiz", "VALIDATION", 400);
 
     const targetBranchId = body.branchId !== undefined ? body.branchId : undefined;
 
@@ -43,14 +43,14 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 
       await writeLocalStore(store);
       const { passwordHash, ...safeUser } = u;
-      return ok(safeUser, 200, "Kullanici guncellendi");
+      return ok(safeUser, 200, "Kullanıcı güncellendi");
     }
 
     const scoped = await prisma.appUser.findFirst({
       where: { id: params.id, tenantId } as any,
       select: { id: true },
     });
-    if (!scoped) return fail("Kullanici bulunamadi", "NOT_FOUND", 404);
+    if (!scoped) return fail("Kullanıcı bulunamadı", "NOT_FOUND", 404);
 
     const updateData: Record<string, unknown> = {};
     if (parsed.data.fullName !== undefined) updateData.fullName = parsed.data.fullName;
@@ -102,7 +102,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       detail: `email:${user.email} role:${user.role} active:${user.isActive}`,
     });
 
-    return ok(user, 200, "Kullanici guncellendi");
+    return ok(user, 200, "Kullanıcı güncellendi");
   } catch (error) {
     return fail(getErrorMessage(error), getErrorCode(error), getErrorStatus(error));
   }
@@ -112,7 +112,7 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
   const auth = requireRole(["ADMIN", "MANAGER"]);
   if (auth.error) return auth.error;
   const tenantId = await getEffectiveTenantId(auth.user);
-  if (!tenantId) return fail("Tenant baglami bulunamadi", "NOT_FOUND", 404);
+  if (!tenantId) return fail("Tenant bağlamı bulunamadı", "NOT_FOUND", 404);
 
   try {
     if (isDbDisabledMode()) {
@@ -132,7 +132,7 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
       where: { id: params.id, tenantId } as any,
       select: { id: true },
     });
-    if (!scoped) return fail("Kullanici bulunamadi", "NOT_FOUND", 404);
+    if (!scoped) return fail("Kullanıcı bulunamadı", "NOT_FOUND", 404);
 
     const user = await prisma.appUser.delete({
       where: { id: params.id },

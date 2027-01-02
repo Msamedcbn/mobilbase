@@ -41,7 +41,7 @@ export async function POST(req: Request) {
   }
 
   if (!["original", "equivalent", "revision"].includes(partType)) {
-    return NextResponse.json({ error: "Geçersiz parca tipi." }, { status: 400 });
+    return NextResponse.json({ error: "Geçersiz parça tipi." }, { status: 400 });
   }
 
   if (isDbDisabledMode()) {

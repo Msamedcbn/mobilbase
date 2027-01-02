@@ -90,7 +90,7 @@ export function PwaRegister() {
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-black text-slate-900">VibeGSM&apos;i telefonunuza ekleyin</p>
-            <p className="mt-1 text-xs leading-5 text-slate-500">
+            <p className="mt-1 text-xs leading-5 text-slate-600">
               Bayi panelinize uygulama simgesinden tek dokunuşla ulaşın.
             </p>
           </div>
@@ -103,7 +103,7 @@ export function PwaRegister() {
         <div className="mt-3 flex gap-2">
           <button
             onClick={handleDismiss}
-            className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-500 hover:bg-slate-50 transition"
+            className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 transition"
           >
             Sonra
           </button>

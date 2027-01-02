@@ -50,7 +50,7 @@ export async function calculateOfferPriceDetailed(input: OfferInput, tenantId?: 
 
   if (input.screenCondition === "excellent") {
     price *= 1 + excellentBonus;
-    lines.push({ field: "screenCondition", multiplier: 1 + excellentBonus, note: "Ekran mukemmel bonusu" });
+    lines.push({ field: "screenCondition", multiplier: 1 + excellentBonus, note: "Ekran mükemmel bonusu" });
   }
   if (input.screenCondition === "good") {
     price *= 1 + goodBonus;
@@ -58,12 +58,12 @@ export async function calculateOfferPriceDetailed(input: OfferInput, tenantId?: 
   }
   if (input.screenCondition === "bad") {
     price *= 1 - badPenalty;
-    lines.push({ field: "screenCondition", multiplier: 1 - badPenalty, note: "Ekran hasar cezasi" });
+    lines.push({ field: "screenCondition", multiplier: 1 - badPenalty, note: "Ekran hasar cezası" });
   }
 
   if (input.bodyCondition === "excellent") {
     price *= 1 + excellentBonus;
-    lines.push({ field: "bodyCondition", multiplier: 1 + excellentBonus, note: "Kasa mukemmel bonusu" });
+    lines.push({ field: "bodyCondition", multiplier: 1 + excellentBonus, note: "Kasa mükemmel bonusu" });
   }
   if (input.bodyCondition === "good") {
     price *= 1 + goodBonus;
@@ -71,32 +71,32 @@ export async function calculateOfferPriceDetailed(input: OfferInput, tenantId?: 
   }
   if (input.bodyCondition === "bad") {
     price *= 1 - badPenalty;
-    lines.push({ field: "bodyCondition", multiplier: 1 - badPenalty, note: "Kasa hasar cezasi" });
+    lines.push({ field: "bodyCondition", multiplier: 1 - badPenalty, note: "Kasa hasar cezası" });
   }
 
   if (input.batteryHealth === "above90") {
     price *= 1 + batteryHigh;
-    lines.push({ field: "batteryHealth", multiplier: 1 + batteryHigh, note: "Pil sagligi yuksek bonusu" });
+    lines.push({ field: "batteryHealth", multiplier: 1 + batteryHigh, note: "Pil sağlığı yüksek bonusu" });
   }
   if (input.batteryHealth === "below80") {
     price *= 1 - batteryLowPenalty;
-    lines.push({ field: "batteryHealth", multiplier: 1 - batteryLowPenalty, note: "Pil sagligi dusuk cezasi" });
+    lines.push({ field: "batteryHealth", multiplier: 1 - batteryLowPenalty, note: "Pil sağlığı düşük cezası" });
   }
 
   if (input.hasBrokenComponent) {
     price *= 1 - brokenPenalty;
-    lines.push({ field: "hasBrokenComponent", multiplier: 1 - brokenPenalty, note: "Arizali parca cezasi" });
+    lines.push({ field: "hasBrokenComponent", multiplier: 1 - brokenPenalty, note: "Arızalı parça cezası" });
   }
 
   let offeredPrice = Math.round(price / 50) * 50;
 
   if (minPrice > 0 && offeredPrice < minPrice) {
     offeredPrice = minPrice;
-    lines.push({ field: "minPriceLimit", multiplier: 1, note: `Min fiyat limitine ulasildi (Min: ${minPrice} TL)` });
+    lines.push({ field: "minPriceLimit", multiplier: 1, note: `Min fiyat limitine ulaşıldı (Min: ${minPrice} TL)` });
   }
   if (maxPrice > 0 && offeredPrice > maxPrice) {
     offeredPrice = maxPrice;
-    lines.push({ field: "maxPriceLimit", multiplier: 1, note: `Max fiyat limitine ulasildi (Max: ${maxPrice} TL)` });
+    lines.push({ field: "maxPriceLimit", multiplier: 1, note: `Max fiyat limitine ulaşıldı (Max: ${maxPrice} TL)` });
   }
 
   return {

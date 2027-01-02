@@ -35,7 +35,7 @@ export async function GET(req: Request) {
       );
 
       if (!device && stockMatches.length === 0) {
-        return fail("Cihaz bulunamadi", "NOT_FOUND", 404);
+        return fail("Cihaz bulunamadı", "NOT_FOUND", 404);
       }
 
       const customer = device
@@ -49,9 +49,9 @@ export async function GET(req: Request) {
           id: `device-created-${device.id}`,
           type: "DEVICE_CREATED",
           date: (device as any).createdAt || new Date().toISOString(),
-          title: "Cihaz Kaydi Olusturuldu",
+          title: "Cihaz Kaydı Oluşturuldu",
           status: "OK",
-          detail: `${device.brand} ${device.model} cihazi sisteme kaydedildi.`,
+          detail: `${device.brand} ${device.model} cihazı sisteme kaydedildi.`,
           note: "-",
         });
 
@@ -62,7 +62,7 @@ export async function GET(req: Request) {
               id: r.id,
               type: "REPAIR",
               date: r.receivedAt,
-              title: "Tamir/Onarim Kaydi",
+              title: "Tamir/Onarım Kaydı",
               status: r.status,
               detail: r.issueDescription,
               note: r.diagnosisNote || "-",
@@ -82,9 +82,9 @@ export async function GET(req: Request) {
               id: b.id,
               type: "BUYBACK",
               date: b.createdAt || new Date().toISOString(),
-              title: "Ikinci El Alim Kaydi",
+              title: "İkinci El Alım Kaydı",
               status: b.status,
-              detail: `Teklif: ${Number(b.offeredPrice).toLocaleString("tr-TR")} TL / Anlasilan: ${Number(
+              detail: `Teklif: ${Number(b.offeredPrice).toLocaleString("tr-TR")} TL / Anlaşılan: ${Number(
                 b.agreedPrice ?? b.offeredPrice,
               ).toLocaleString("tr-TR")} TL`,
               note: b.evaluationNote || "-",
@@ -97,7 +97,7 @@ export async function GET(req: Request) {
           id: `stock-created-${s.id}`,
           type: "STOCK_PURCHASE",
           date: s.createdAt || new Date().toISOString(),
-          title: "Envantere Giris",
+          title: "Envantere Giriş",
           status: "IN_STOCK",
           detail: `${s.name} / SKU: ${s.sku} / Adet: ${s.quantity}`,
           note: s.purchaseDocNo ? `${s.purchaseDocType || "BELGE"} No: ${s.purchaseDocNo}` : "-",
@@ -112,7 +112,7 @@ export async function GET(req: Request) {
             id: l.id,
             type: l.action === "STOCK_DELETE" ? "STOCK_OUT" : "STOCK_LOG",
             date: l.createdAt,
-            title: l.action === "STOCK_DELETE" ? "Envanterden Cikis" : "Envanter Hareketi",
+            title: l.action === "STOCK_DELETE" ? "Envanterden Çıkış" : "Envanter Hareketi",
             status: l.action,
             detail: l.detail,
             note: "-",
@@ -177,7 +177,7 @@ export async function GET(req: Request) {
     });
 
     if (!device && stockMatches.length === 0) {
-      return fail("Cihaz bulunamadi", "NOT_FOUND", 404);
+      return fail("Cihaz bulunamadı", "NOT_FOUND", 404);
     }
 
     const history: Array<any> = [];
@@ -187,9 +187,9 @@ export async function GET(req: Request) {
         id: `device-created-${device.id}`,
         type: "DEVICE_CREATED",
         date: device.createdAt.toISOString(),
-        title: "Cihaz Kaydi Olusturuldu",
+        title: "Cihaz Kaydı Oluşturuldu",
         status: "OK",
-        detail: `${device.brand} ${device.model} cihazi sisteme kaydedildi.`,
+        detail: `${device.brand} ${device.model} cihazı sisteme kaydedildi.`,
         note: "-",
       });
 
@@ -198,7 +198,7 @@ export async function GET(req: Request) {
           id: r.id,
           type: "REPAIR",
           date: r.receivedAt.toISOString(),
-          title: "Tamir/Onarim Kaydi",
+          title: "Tamir/Onarım Kaydı",
           status: r.status,
           detail: r.issueDescription,
           note: r.diagnosisNote || "-",
@@ -216,9 +216,9 @@ export async function GET(req: Request) {
           id: b.id,
           type: "BUYBACK",
           date: b.createdAt.toISOString(),
-          title: "Ikinci El Alim Kaydi",
+          title: "İkinci El Alım Kaydı",
           status: b.status,
-          detail: `Teklif: ${Number(b.offeredPrice).toLocaleString("tr-TR")} TL / Anlasilan: ${Number(
+          detail: `Teklif: ${Number(b.offeredPrice).toLocaleString("tr-TR")} TL / Anlaşılan: ${Number(
             b.agreedPrice ?? b.offeredPrice,
           ).toLocaleString("tr-TR")} TL`,
           note: b.evaluationNote || "-",
@@ -231,7 +231,7 @@ export async function GET(req: Request) {
         id: `stock-created-${s.id}`,
         type: "STOCK_PURCHASE",
         date: s.createdAt.toISOString(),
-        title: "Envantere Giris",
+        title: "Envantere Giriş",
         status: "IN_STOCK",
         detail: `${s.name} / SKU: ${s.sku} / Adet: ${s.quantity}`,
         note: s.purchaseDocNo ? `${s.purchaseDocType || "BELGE"} No: ${s.purchaseDocNo}` : "-",

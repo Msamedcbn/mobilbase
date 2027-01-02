@@ -22,12 +22,12 @@ export async function GET() {
       const store = await readLocalStore();
       const tenant = store.customers.find((c) => c.id === user.tenantId);
       if (isTenantFrozenFromNotes(tenant?.notes)) {
-        return NextResponse.json({ error: "Tenant dondurulmustur." }, { status: 403 });
+        return NextResponse.json({ error: "Tenant dondurulmuştur." }, { status: 403 });
       }
     } else {
       const tenant = await prisma.customer.findUnique({ where: { id: user.tenantId }, select: { notes: true } });
       if (isTenantFrozenFromNotes(tenant?.notes)) {
-        return NextResponse.json({ error: "Tenant dondurulmustur." }, { status: 403 });
+        return NextResponse.json({ error: "Tenant dondurulmuştur." }, { status: 403 });
       }
     }
   }

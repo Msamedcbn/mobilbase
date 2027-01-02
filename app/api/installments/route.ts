@@ -1,3 +1,5 @@
+import { dueDateIso, installmentDueDates } from "@/lib/installment-dates";
+import { addMonths, todayIso } from "@/lib/studio-date";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { getErrorCode, getErrorMessage, getErrorStatus } from "@/lib/errors";
@@ -23,7 +25,7 @@ async function loadStore(tenantId: string | null): Promise<LocalStore> {
 }
 
 export async function GET() {
-  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER"]);
+  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER", "ACCOUNTANT"]);
   if (auth.error) return auth.error;
   const tenantId = auth.user.tenantId || null;
 
@@ -66,7 +68,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER"]);
+  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER", "ACCOUNTANT"]);
   if (auth.error) return auth.error;
   const tenantId = auth.user.tenantId || null;
 
@@ -136,17 +138,13 @@ export async function POST(req: Request) {
     const monthlyAmount = Math.round((totalAmount / countVal) * 100) / 100;
     let addedAmount = 0;
 
-    const baseDate = firstDueDate ? new Date(firstDueDate) : new Date();
-    if (!firstDueDate) {
-      baseDate.setMonth(baseDate.getMonth() + 1);
+    const first = firstDueDate ? String(firstDueDate).slice(0, 10) : addMonths(todayIso(), 1);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(first) || Number.isNaN(Date.parse(first))) {
+      return fail("İlk taksit tarihi geçersiz.", "VALIDATION", 400);
     }
+    const dueDates = installmentDueDates(first, countVal);
 
     for (let i = 1; i <= countVal; i++) {
-      const dueDate = new Date(baseDate);
-      if (i > 1) {
-        dueDate.setMonth(baseDate.getMonth() + (i - 1));
-      }
-
       let currentInstAmount = monthlyAmount;
       if (i === countVal) {
         currentInstAmount = Math.round((totalAmount - addedAmount) * 100) / 100;
@@ -157,7 +155,7 @@ export async function POST(req: Request) {
       installments.push({
         id: localId("inst"),
         installmentNo: i,
-        dueDate: dueDate.toISOString(),
+        dueDate: dueDateIso(dueDates[i - 1]),
         amount: currentInstAmount,
         status: "UNPAID" as const,
         paidAt: null,
@@ -246,7 +244,7 @@ export async function POST(req: Request) {
 }
 
 export async function PUT(req: Request) {
-  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER"]);
+  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER", "ACCOUNTANT"]);
   if (auth.error) return auth.error;
   const tenantId = auth.user.tenantId || null;
   if (!tenantId && !isDbDisabledMode()) return fail("Tenant bağlamı bulunamadı", "FORBIDDEN", 403);

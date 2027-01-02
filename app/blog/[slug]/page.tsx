@@ -131,7 +131,7 @@ export default function BlogPostPage({ params }: { params: { slug: string } }) {
           </span>
           <h3 className="mt-3 text-xl font-black md:text-3xl">Teknik Servisinizi ve Mağazanızı Tek Panelden Yönetmeye Başlayın</h3>
           <p className="mx-auto mt-2 max-w-xl text-sm text-slate-300 leading-relaxed">
-            Stok, IMEI takibi, 15 noktalı servis kabul formu, canli WhatsApp bildirimleri, 2. el buyback ve veresiyeleri tek sistemde birleştirin.
+            Stok, IMEI takibi, 15 noktalı servis kabul formu, canlı WhatsApp bildirimleri, 2. el buyback ve veresiyeleri tek sistemde birleştirin.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <WhatsAppButtons message={`Merhaba, "${post.title}" blog yazınızı okudum. VibeGSM hakkında bilgi almak istiyorum.`} />

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { roleLabel } from "@/components/shop/access";
+import { recordStatusLabel } from "@/lib/shop-labels";
 
 type Role = "PLATFORM_OWNER" | "ADMIN" | "MANAGER" | "CASHIER" | "TECHNICIAN" | "ACCOUNTANT";
 type ModuleKey = "intake" | "queue" | "list" | "detail" | "documents" | "qa" | "timeline" | "pricing" | "questionCatalog" | "tradein" | "pos" | "notification" | "erp" | "settings";
@@ -55,6 +57,8 @@ export default function BuybackBackofficePage() {
   const [branches, setBranches] = useState<BranchOption[]>([]);
   const [branchId, setBranchId] = useState("");
 
+  // Bölüm sunucuda kapalıysa form gösterilmez; yoksa müşteri ve cihaz kaydı açılıp alım yarıda kalırdı.
+  const [closed, setClosed] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [posQuery, setPosQuery] = useState("");
@@ -144,7 +148,8 @@ export default function BuybackBackofficePage() {
   const loadList = useCallback(async () => {
     const res = await fetch("/api/buybacks", { headers: { "x-branch-id": branchId } });
     const json = await res.json();
-    if (!res.ok) throw new Error(json.error ?? "Liste yuklenemedi");
+    if (res.status === 403 && String(json.error ?? "").includes("modülü pasif")) { setClosed(true); return; }
+    if (!res.ok) { toast.error(json.error ?? "Liste yüklenemedi"); return; }
     const list = (Array.isArray(json) ? json : []) as BuybackListItem[];
     setItems(list);
     if (!selectedId && list.length > 0) setSelectedId(list[0].id);
@@ -153,7 +158,7 @@ export default function BuybackBackofficePage() {
   const loadDetail = useCallback(async (id: string) => {
     const res = await fetch(`/api/buybacks/${id}`, { headers: { "x-branch-id": branchId } });
     const json = await res.json();
-    if (!res.ok) throw new Error(json.error ?? "Detay yuklenemedi");
+    if (!res.ok) throw new Error(json.error ?? "Detay yüklenemedi");
     setDetail(json as BuybackDetail);
   }, [branchId]);
 
@@ -216,20 +221,20 @@ export default function BuybackBackofficePage() {
   const identities = (detail?.documents ?? []).filter((d) => d.kind === "IDENTITY");
 
   async function runBulkStatus() {
-    if (selectedIds.length === 0) return toast.error("Secili kayit yok.");
+    if (selectedIds.length === 0) return toast.error("Seçili kayıt yok.");
     const res = await fetch("/api/buybacks/bulk-status", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ids: selectedIds, status: bulkStatus }),
     });
     const json = await res.json();
-    if (!res.ok) return toast.error(json.error ?? "Toplu guncelleme basarisiz");
-    toast.success("Toplu durum guncellendi");
+    if (!res.ok) return toast.error(json.error ?? "Toplu güncelleme başarısız");
+    toast.success("Toplu durum güncellendi");
     await loadList();
   }
 
   function exportBackofficeCsv() {
-    const rows = [["buybackId", "sube", "durum", "tarih", "musteri", "marka", "model", "seriNo", "teklif"], ...filtered.map((it) => [it.id, branches.find((b) => b.id === (it.branchId ?? branchId))?.name ?? "Atanmamis", statusLabel(it.status), it.createdAt ? new Date(it.createdAt).toLocaleDateString("tr-TR") : "-", it.customer?.fullName ?? "-", it.device?.brand ?? "-", it.device?.model ?? "-", it.device?.imei ?? "-", String(Number(it.agreedPrice ?? it.offeredPrice))])];
+    const rows = [["buybackId", "sube", "durum", "tarih", "musteri", "marka", "model", "seriNo", "teklif"], ...filtered.map((it) => [it.id, branches.find((b) => b.id === (it.branchId ?? branchId))?.name ?? "Atanmamış", statusLabel(it.status), it.createdAt ? new Date(it.createdAt).toLocaleDateString("tr-TR") : "-", it.customer?.fullName ?? "-", it.device?.brand ?? "-", it.device?.model ?? "-", it.device?.imei ?? "-", String(Number(it.agreedPrice ?? it.offeredPrice))])];
     const csv = rows.map((r) => r.map((v) => `"${String(v).replaceAll("\"", "\"\"")}"`).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -266,48 +271,48 @@ export default function BuybackBackofficePage() {
     try {
       const res = await fetch("/api/pos/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: cart.map((x) => ({ productId: x.productId, quantity: x.quantity, unitPrice: x.unitPrice, discountPct: 0 })), paymentMethod, customerId: posCustomerId, branchId, relatedBuybackId: detail?.id ?? undefined, tradeInRef: detail?.id ? `TRDIN-${detail.id.slice(-6)}` : undefined }) });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "POS checkout basarisiz");
+      if (!res.ok) throw new Error(json.error ?? "POS checkout başarısız");
       setLastPosTxn({ no: json.transactionNo, total: Number(json.totalAmount ?? 0) });
       setCart([]);
       setPosCustomerId("");
-      toast.success("POS satis tamamlandi");
+      toast.success("POS satış tamamlandı");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "POS checkout hatasi");
+      toast.error(e instanceof Error ? e.message : "POS checkout hatası");
     } finally {
       setPosLoading(false);
     }
   }
 
   async function runTradeInQuote() {
-    if (!detail) return toast.error("Once bir islem secin");
+    if (!detail) return toast.error("Önce bir işlem seçin");
     const product = products.find((p) => p.id === tradeinProductId);
-    if (!product) return toast.error("Urun secin");
+    if (!product) return toast.error("Ürün seçin");
     const res = await fetch("/api/trade-in/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productPrice: Number(product.salePrice), buybackOfferedPrice: Number(detail.offeredPrice) }) });
     const json = await res.json();
-    if (!res.ok) return toast.error(json.error ?? "Takas hesaplanamadi");
+    if (!res.ok) return toast.error(json.error ?? "Takas hesaplanamadı");
     setTradeinQuote(json);
   }
 
   async function runNotificationQueue() {
     const res = await fetch("/api/buyback/notifications/process", { method: "POST" });
     const json = await res.json();
-    if (!res.ok) return toast.error(json.error ?? "Bildirim kuyrugu islenemedi");
-    toast.success("Bildirim kuyrugu islendi");
+    if (!res.ok) return toast.error(json.error ?? "Bildirim kuyruğu işlenemedi");
+    toast.success("Bildirim kuyruğu işlendi");
   }
   async function runErpSync() {
     const res = await fetch("/api/buyback/erp-sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: erpJson });
     const json = await res.json();
-    if (!res.ok) return toast.error(json.error ?? "ERP sync basarisiz");
-    toast.success(`ERP sync tamamlandi (${json.imported ?? 0})`);
+    if (!res.ok) return toast.error(json.error ?? "ERP sync başarısız");
+    toast.success(`ERP sync tamamlandı (${json.imported ?? 0})`);
   }
   async function runCsvImport() {
     const res = await fetch("/api/buyback/import/pricing-csv", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ csv: csvData }) });
     const json = await res.json();
-    if (!res.ok) return toast.error(json.error ?? "CSV import basarisiz");
-    toast.success(`CSV import tamamlandi (${json.imported ?? 0})`);
+    if (!res.ok) return toast.error(json.error ?? "CSV import başarısız");
+    toast.success(`CSV import tamamlandı (${json.imported ?? 0})`);
   }
   async function calculateIntakeOffer() {
-    if (!intake.brand || !intake.model) return toast.error("Marka ve model secin.");
+    if (!intake.brand || !intake.model) return toast.error("Marka ve model seçin.");
     const res = await fetch("/api/buyback/offer-calc", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -321,9 +326,9 @@ export default function BuybackBackofficePage() {
       }),
     });
     const json = await res.json();
-    if (!res.ok) return toast.error(json.error ?? "Teklif hesaplanamadi");
+    if (!res.ok) return toast.error(json.error ?? "Teklif hesaplanamadı");
     setIntake((prev) => ({ ...prev, offeredPrice: String(json.offeredPrice ?? 0) }));
-    toast.success("Tahmini teklif hesaplandi");
+    toast.success("Tahmini teklif hesaplandı");
   }
   async function createBuybackFromIntake() {
     if (!intake.fullName || !intake.phone || !intake.model || !intake.brand) {
@@ -428,13 +433,13 @@ export default function BuybackBackofficePage() {
     }
   }
   function runQaScore() {
-    if (qaDraft.length === 0) return toast.error("Soru kaydi yok");
+    if (qaDraft.length === 0) return toast.error("Soru kaydı yok");
     const positive = qaDraft.filter((x) => /evet|normal|iyi|calisiyor/i.test(`${x.musteriYaniti} ${x.vendorDegerlendirmesi}`)).length;
     const score = Math.round((positive / qaDraft.length) * 100);
     toast.success(`Kalite puani: ${score}`);
   }
   function saveQaDraft() {
-    toast.success("Soru-cevap kaydi local olarak kaydedildi");
+    toast.success("Soru-cevap kaydı local olarak kaydedildi");
   }
   function pickQueueItem(id: string) {
     setSelectedId(id);
@@ -444,67 +449,87 @@ export default function BuybackBackofficePage() {
     setActiveModule("detail");
   }
 
-  if (!enabled) return <section className="panel" style={{ padding: "1rem" }}><h2>Backoffice Kapali</h2><p>BUYBACK_BACKOFFICE_ENABLED kapali.</p></section>;
-  if (loading) return <section className="panel" style={{ padding: "1rem" }}>Yukleniyor...</section>;
-  if (!me) return <section className="panel" style={{ padding: "1rem" }}>Oturum gerekli.</section>;
-  if (adminOnly && me.role !== "ADMIN" && me.role !== "PLATFORM_OWNER" && me.role !== "MANAGER") return <section className="panel" style={{ padding: "1rem" }}>Bu alan pilotta sadece ADMIN rolune acik.</section>;
+  const message = !enabled || closed
+    ? "Cihaz alımı hesabınızda henüz açılmadı. Açtırmak için menüdeki Destek bölümünden yazın."
+    : loading
+      ? "Yükleniyor…"
+      : !me
+        ? "Oturumunuz kapanmış. Yeniden giriş yapın."
+        : adminOnly && !["ADMIN", "MANAGER", "PLATFORM_OWNER"].includes(me.role)
+          ? "Cihaz alımını yalnız yönetici ve müdür kullanabilir."
+          : "";
+  if (message) {
+    return (
+      <section>
+        <div className="page-head"><h1>Cihaz Alımı</h1></div>
+        <div className="panel"><div className="empty-box" aria-live="polite">{message}</div></div>
+      </section>
+    );
+  }
 
   return (
-    <section style={{ display: "grid", gap: 12 }}>
-      <div className="panel" style={{ padding: "0.9rem", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-        <div><h2 style={{ margin: 0 }}>Buyback Operasyon</h2><p style={{ margin: "4px 0 0", color: "#64748b" }}>Kuyruk oncelikli cok katmanli backoffice</p></div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button className="primary-btn" style={{ width: 150 }} onClick={() => setActiveModule("intake")}>Yeni Islem Baslat</button>
-          <select className="field" value={branchId} onChange={(e) => setBranchId(e.target.value)} style={{ width: 180 }}>{branches.length === 0 ? <option value="">Sube yok</option> : branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
-          <button className="field" style={{ width: 110 }} onClick={() => void loadList()}>Yenile</button>
-          <button className="field" style={{ width: 130 }} onClick={exportBackofficeCsv}>Excel&apos;e Aktar</button>
+    <section className="space-y-4">
+      <div className="page-head">
+        <div>
+          <h1>Cihaz Alımı</h1>
+          <p>Müşterilerden alınan cihazlar, teklifler ve belgeleri.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select className="field !w-auto" aria-label="Şube" value={branchId} onChange={(e) => setBranchId(e.target.value)}>{branches.length === 0 ? <option value="">Şube yok</option> : branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
+          <button className="plain-btn" onClick={exportBackofficeCsv}>Excel&apos;e aktar</button>
+          <button className="plain-btn" onClick={() => void loadList()}>Yenile</button>
         </div>
       </div>
-      <div className="panel" style={{ padding: "0.6rem", display: "flex", gap: 8 }}>
+      <div className="segments" role="group" aria-label="Görünüm">
         <button
-          className={activeView === "intakeApp" ? "primary-btn" : "field"}
-          style={{ width: 180 }}
+          aria-pressed={activeView === "intakeApp"}
           onClick={() => {
             setActiveView("intakeApp");
             setActiveModule("intake");
           }}
         >
-          Buyback Alim Alani
+          Yeni alım
         </button>
         <button
-          className={activeView === "opsApp" ? "primary-btn" : "field"}
-          style={{ width: 220 }}
+          aria-pressed={activeView === "opsApp"}
           onClick={() => {
             setActiveView("opsApp");
             setActiveModule("queue");
           }}
         >
-          Gelen Verileri Yonet
+          Gelen cihazlar
         </button>
       </div>
 
-      <div className="stats-grid" style={{ gridTemplateColumns: "repeat(4,minmax(0,1fr))" }}>
-        <StatCard label="Toplam Buyback" value={filtered.length} />
-        <StatCard label="Bekleyen Islem" value={queueItems.length} accent="#f59e0b" />
-        <StatCard label="Toplam Teklif" valueText={`${Math.round(totalOffer).toLocaleString("tr-TR")} TL`} accent="#16a34a" />
-        <StatCard label="Rol" valueText={me.role} />
-        <StatCard label="Bugun Islem" value={todayBuybacks} />
-        <StatCard label="Ortalama Teklif" valueText={`${avgOffer.toLocaleString("tr-TR")} TL`} />
-        <StatCard label="Pinli Sube" valueText={branches.find((x) => x.id === branchId)?.name ?? "-"} />
-      </div>
+      <dl className="panel grid grid-cols-2 gap-5 p-5 lg:grid-cols-5">
+        {[
+          ["Toplam alım", filtered.length],
+          ["Onay bekleyen", queueItems.length],
+          ["Bugün", todayBuybacks],
+          ["Verilen teklifler", `${Math.round(totalOffer).toLocaleString("tr-TR")} TL`],
+          ["Ortalama teklif", `${avgOffer.toLocaleString("tr-TR")} TL`],
+        ].map(([label, value]) => (
+          <div key={label} className="figure small"><dt>{label}</dt><dd>{value}</dd></div>
+        ))}
+      </dl>
 
-      <div style={{ display: "grid", gap: 12, gridTemplateColumns: "250px 1fr" }}>
-        <aside className="panel" style={{ padding: "0.8rem", alignSelf: "start" }}>
-          <p style={{ margin: "0 0 8px", fontSize: 12, color: "#64748b" }}>MODULLER</p>
-          {(activeView === "intakeApp"
-            ? (["intake"] as ModuleKey[])
-            : (["queue", "list", "detail", "documents", "qa", "timeline", "pricing", "questionCatalog", "tradein", "pos", "notification", "erp", "settings"] as ModuleKey[])
-          ).map((m) => (
-            <button key={m} className="field" style={{ marginBottom: 8, background: activeModule === m ? "#e6fffb" : "#fff" }} onClick={() => setActiveModule(m)}>{moduleLabel(m)}</button>
-          ))}
-        </aside>
+      <div className={activeView === "opsApp" ? "grid items-start gap-4 lg:grid-cols-[200px_1fr]" : ""}>
+        {activeView === "opsApp" && (
+          <nav className="panel flex gap-1 overflow-x-auto p-2 lg:grid" aria-label="Cihaz alımı bölümleri">
+            {(["queue", "list", "detail", "documents", "qa", "timeline", "pricing", "questionCatalog", "tradein", "pos", "notification", "erp", "settings"] as ModuleKey[]).map((m) => (
+              <button
+                key={m}
+                aria-current={activeModule === m ? "page" : undefined}
+                className={`whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium ${activeModule === m ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"}`}
+                onClick={() => setActiveModule(m)}
+              >
+                {moduleLabel(m)}
+              </button>
+            ))}
+          </nav>
+        )}
 
-        <div style={{ display: "grid", gap: 10 }}>
+        <div className="grid min-w-0 gap-3">
           {activeModule === "intake" && (
             <div className="panel" style={{ padding: "1.5rem", display: "grid", gap: 20 }}>
               <div style={{ borderBottom: "1px solid #e2e8f0", paddingBottom: "0.75rem" }}>
@@ -512,7 +537,7 @@ export default function BuybackBackofficePage() {
                 <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 13 }}>Müşteriden cihaz satın alırken kullanılacak pratik alım formu</p>
               </div>
 
-              <div style={{ display: "grid", gap: 20, gridTemplateColumns: "1fr 1fr" }}>
+              <div style={{ display: "grid", gap: 20, gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,280px),1fr))" }}>
                 {/* Sol Kolon: Müşteri Bilgileri */}
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                   <h4 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: "#334155", borderBottom: "1px dashed #e2e8f0", paddingBottom: 6 }}>Müşteri Bilgileri</h4>
@@ -605,33 +630,29 @@ export default function BuybackBackofficePage() {
           )}
           {(activeModule === "queue" || activeModule === "list") && (
             <div className="panel" style={{ padding: "0.7rem" }}>
-              <div style={{ marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>Yeni buyback alimi icin sol menuden <strong>Islem Alimi</strong> modulu kullanilir.</p>
-                <button className="field" style={{ width: 150 }} onClick={() => setActiveModule("intake")}>Islem Alimina Git</button>
-              </div>
               <div className="form-grid-4">
-                <input className="field" placeholder="Buyback ID, musteri, seri no..." value={search} onChange={(e) => setSearch(e.target.value)} />
-                <select className="field" value={status} onChange={(e) => setStatus(e.target.value as "ALL" | BuybackListItem["status"])}><option value="ALL">Tum Durumlar</option><option value="DRAFT">Mutabakat Bekliyor</option><option value="APPROVED">Onayli</option><option value="REJECTED">Reddedildi</option><option value="COMPLETED">Tamamlandi</option></select>
-                <input className="field" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
-                <input className="field" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+                <input className="field" placeholder="Kayıt no, müşteri ya da seri no" aria-label="Ara" value={search} onChange={(e) => setSearch(e.target.value)} />
+                <select className="field" value={status} onChange={(e) => setStatus(e.target.value as "ALL" | BuybackListItem["status"])}><option value="ALL">Tüm Durumlar</option><option value="DRAFT">Onay bekliyor</option><option value="APPROVED">Onaylı</option><option value="REJECTED">Reddedildi</option><option value="COMPLETED">Tamamlandı</option></select>
+                <input className="field" type="date" aria-label="Başlangıç tarihi" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+                <input className="field" type="date" aria-label="Bitiş tarihi" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8, gap: 8, flexWrap: "wrap" }}>
-                <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}><input type="checkbox" checked={onlyActionPending} onChange={(e) => setOnlyActionPending(e.target.checked)} />Sadece action pending</label>
-                <button className="field" style={{ width: 130 }} onClick={() => { setSearch(""); setStatus("ALL"); setDateFrom(""); setDateTo(""); setOnlyActionPending(false); }}>Filtre Temizle</button>
+                <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}><input type="checkbox" checked={onlyActionPending} onChange={(e) => setOnlyActionPending(e.target.checked)} />Yalnız işlem bekleyenler</label>
+                <button className="plain-btn" onClick={() => { setSearch(""); setStatus("ALL"); setDateFrom(""); setDateTo(""); setOnlyActionPending(false); }}>Temizle</button>
               </div>
             </div>
           )}
 
           {activeModule === "queue" && (
-            <div style={{ display: "grid", gap: 10, gridTemplateColumns: "1.1fr 1.9fr" }}>
+            <div className="grid items-start gap-3 xl:grid-cols-[1.1fr_1.9fr]">
               <div className="panel panel-scroll" style={{ maxHeight: 650 }}>
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th>Buyback ID</th>
-                      <th>Yas</th>
+                      <th>Kayıt</th>
+                      <th>Bekleme</th>
                       <th>Durum</th>
-                      <th>Musteri</th>
+                      <th>Müşteri</th>
                       <th>Teklif</th>
                       <th></th>
                     </tr>
@@ -640,19 +661,17 @@ export default function BuybackBackofficePage() {
                     {queueItems.map((it) => (
                       <tr
                         key={it.id}
-                        style={selectedId === it.id ? { background: "#eefbf8" } : undefined}
+                        style={selectedId === it.id ? { background: "#eff6ff" } : undefined}
                       >
                         <td>#{it.id.slice(-7)}</td>
-                        <td>{ageHours(it.createdAt)}s</td>
+                        <td>{ageHours(it.createdAt)} saat</td>
                         <td><StatusBadge status={it.status} /></td>
                         <td>{it.customer?.fullName ?? "-"}</td>
                         <td style={{ fontWeight: 700, color: "#15803d" }}>
                           {Number(it.agreedPrice ?? it.offeredPrice).toLocaleString("tr-TR")} TL
                         </td>
                         <td>
-                          <button className="field" style={{ width: 100 }} onClick={() => pickQueueItem(it.id)}>
-                            Workspace
-                          </button>
+                          <button className="plain-btn" onClick={() => pickQueueItem(it.id)}>Aç</button>
                         </td>
                       </tr>
                     ))}
@@ -665,38 +684,38 @@ export default function BuybackBackofficePage() {
                   <>
                     <div className="panel" style={{ padding: "0.75rem", background: "#f8fafc" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                        <strong>Canli Islem Workspace</strong>
+                        <strong>Seçili alım</strong>
                         <div style={{ display: "flex", gap: 8 }}>
-                          <button className="field" style={{ width: 110 }} onClick={() => setActiveModule("documents")}>Belgeler</button>
-                          <button className="field" style={{ width: 90 }} onClick={() => setActiveModule("qa")}>Soru-Cevap</button>
-                          <button className="primary-btn" style={{ width: 105 }} onClick={() => setActiveModule("detail")}>Tam Detay</button>
+                          <button className="plain-btn" onClick={() => setActiveModule("documents")}>Belgeler</button>
+                          <button className="plain-btn" onClick={() => setActiveModule("qa")}>Soru-Cevap</button>
+                          <button className="primary-btn" onClick={() => setActiveModule("detail")}>Ayrıntı</button>
                         </div>
                       </div>
-                      <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(3,minmax(0,1fr))" }}>
+                      <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,180px),1fr))" }}>
                         <InfoCard title="Cihaz" lines={[`Marka: ${detail.device?.brand ?? "-"}`, `Model: ${detail.device?.model ?? "-"}`, `Seri: ${detail.device?.imei ?? "-"}`]} />
-                        <InfoCard title="Musteri" lines={[`Ad Soyad: ${detail.customer?.fullName ?? "-"}`, `Telefon: ${detail.customer?.phone ?? "-"}`, `TC: ${detail.customer?.nationalId ?? "-"}`]} />
-                        <InfoCard title="Teklif/Ops" lines={[`Durum: ${statusLabel(detail.status)}`, `On Teklif: ${Number(detail.offeredPrice).toLocaleString("tr-TR")} TL`, `Final: ${Number(detail.agreedPrice ?? detail.offeredPrice).toLocaleString("tr-TR")} TL`]} />
+                        <InfoCard title="Müşteri" lines={[`Ad Soyad: ${detail.customer?.fullName ?? "-"}`, `Telefon: ${detail.customer?.phone ?? "-"}`, `TC: ${detail.customer?.nationalId ?? "-"}`]} />
+                        <InfoCard title="Teklif" lines={[`Durum: ${statusLabel(detail.status)}`, `İlk teklif: ${Number(detail.offeredPrice).toLocaleString("tr-TR")} TL`, `Anlaşılan: ${Number(detail.agreedPrice ?? detail.offeredPrice).toLocaleString("tr-TR")} TL`]} />
                       </div>
                     </div>
 
-                    <div style={{ display: "grid", gap: 10, gridTemplateColumns: "1.2fr 1fr" }}>
+                    <div className="grid gap-3 md:grid-cols-2">
                       <div className="panel" style={{ padding: "0.7rem" }}>
-                        <p style={{ margin: "0 0 6px", fontWeight: 700 }}>Belge Ozeti</p>
-                        <div style={{ display: "grid", gap: 6, gridTemplateColumns: "repeat(3,minmax(0,1fr))" }}>
-                          <InfoCard title="Gorsel" lines={[`${images.length} adet`]} />
+                        <p style={{ margin: "0 0 6px", fontWeight: 700 }}>Belge Özeti</p>
+                        <div style={{ display: "grid", gap: 6, gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,180px),1fr))" }}>
+                          <InfoCard title="Görsel" lines={[`${images.length} adet`]} />
                           <InfoCard title="PDF" lines={[`${pdfs.length} adet`]} />
                           <InfoCard title="Kimlik" lines={[`${identities.length} adet`]} />
                         </div>
                       </div>
                       <div className="panel" style={{ padding: "0.7rem" }}>
-                        <p style={{ margin: "0 0 6px", fontWeight: 700 }}>Timeline Ozeti</p>
+                        <p style={{ margin: "0 0 6px", fontWeight: 700 }}>Son hareketler</p>
                         {(detail.timeline ?? []).length === 0 ? (
-                          <p style={{ margin: 0, color: "#64748b" }}>Timeline kaydi bulunamadi.</p>
+                          <p style={{ margin: 0, color: "#64748b" }}>Hareket kaydı yok.</p>
                         ) : (
                           <div style={{ display: "grid", gap: 6 }}>
                             {(detail.timeline ?? []).slice(0, 3).map((t, i) => (
                               <div key={`${t.eventType}-${i}`} style={{ fontSize: 13 }}>
-                                <strong>{t.eventType}</strong> - {new Date(t.at).toLocaleString("tr-TR")}
+                                <strong>{eventLabel(t.eventType)}</strong>, {new Date(t.at).toLocaleString("tr-TR")}
                               </div>
                             ))}
                           </div>
@@ -705,7 +724,7 @@ export default function BuybackBackofficePage() {
                     </div>
                   </>
                 ) : (
-                  <div className="empty-box">Soldan bir kayit secin, canli 3 kolon islem paneli burada acilsin.</div>
+                  <div className="empty-box">Ayrıntısını görmek için listeden bir kayıt açın.</div>
                 )}
               </div>
             </div>
@@ -713,24 +732,24 @@ export default function BuybackBackofficePage() {
 
           {activeModule === "list" && (
             <>
-              <div className="panel" style={{ padding: "0.7rem", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><select className="field" style={{ width: 180 }} value={bulkStatus} onChange={(e) => setBulkStatus(e.target.value as BuybackListItem["status"])}><option value="DRAFT">DRAFT</option><option value="APPROVED">APPROVED</option><option value="REJECTED">REJECTED</option><option value="COMPLETED">COMPLETED</option></select><button className="primary-btn" onClick={() => void runBulkStatus()}>Toplu Durum Guncelle</button></div>
-              <div className="panel panel-scroll"><table className="data-table"><thead><tr><th><input type="checkbox" checked={selectedIds.length > 0 && selectedIds.length === filtered.length} onChange={(e) => setSelectedIds(e.target.checked ? filtered.map((x) => x.id) : [])} /></th><th>Buyback ID</th><th>Sube</th><th>Durum</th><th>Tarih</th><th>Musteri</th><th>Cihaz</th><th>Model</th><th>Seri No</th><th>Teklif</th><th></th></tr></thead><tbody>{filtered.map((it) => <tr key={it.id}><td><input type="checkbox" checked={selectedIds.includes(it.id)} onChange={(e) => setSelectedIds((p) => e.target.checked ? [...p, it.id] : p.filter((id) => id !== it.id))} /></td><td>#{it.id.slice(-7)}</td><td>{branches.find((b) => b.id === (it.branchId ?? branchId))?.name ?? "Atanmamis"}</td><td><StatusBadge status={it.status} /></td><td>{it.createdAt ? new Date(it.createdAt).toLocaleDateString("tr-TR") : "-"}</td><td>{it.customer?.fullName ?? "-"}</td><td>{it.device?.brand ?? "-"}</td><td>{it.device?.model ?? "-"}</td><td>{it.device?.imei ?? "-"}</td><td style={{ fontWeight: 700, color: "#15803d" }}>{Number(it.agreedPrice ?? it.offeredPrice).toLocaleString("tr-TR")} TL</td><td><button className="field" style={{ width: 80 }} onClick={() => goDetail(it.id)}>Detay</button></td></tr>)}</tbody></table></div>
+              <div className="panel" style={{ padding: "0.7rem", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><select className="field" style={{ width: 180 }} value={bulkStatus} onChange={(e) => setBulkStatus(e.target.value as BuybackListItem["status"])}><option value="DRAFT">Onay bekliyor</option><option value="APPROVED">Onaylandı</option><option value="REJECTED">Reddedildi</option><option value="COMPLETED">Tamamlandı</option></select><button className="primary-btn" onClick={() => void runBulkStatus()}>Seçilenlerin durumunu değiştir</button></div>
+              <div className="panel panel-scroll"><table className="data-table"><thead><tr><th><input type="checkbox" checked={selectedIds.length > 0 && selectedIds.length === filtered.length} onChange={(e) => setSelectedIds(e.target.checked ? filtered.map((x) => x.id) : [])} /></th><th>Kayıt</th><th>Şube</th><th>Durum</th><th>Tarih</th><th>Müşteri</th><th>Cihaz</th><th>Model</th><th>Seri No</th><th>Teklif</th><th></th></tr></thead><tbody>{filtered.map((it) => <tr key={it.id}><td><input type="checkbox" checked={selectedIds.includes(it.id)} onChange={(e) => setSelectedIds((p) => e.target.checked ? [...p, it.id] : p.filter((id) => id !== it.id))} /></td><td>#{it.id.slice(-7)}</td><td>{branches.find((b) => b.id === (it.branchId ?? branchId))?.name ?? "Atanmamış"}</td><td><StatusBadge status={it.status} /></td><td>{it.createdAt ? new Date(it.createdAt).toLocaleDateString("tr-TR") : "-"}</td><td>{it.customer?.fullName ?? "-"}</td><td>{it.device?.brand ?? "-"}</td><td>{it.device?.model ?? "-"}</td><td>{it.device?.imei ?? "-"}</td><td style={{ fontWeight: 700, color: "#15803d" }}>{Number(it.agreedPrice ?? it.offeredPrice).toLocaleString("tr-TR")} TL</td><td><button className="plain-btn" onClick={() => goDetail(it.id)}>Detay</button></td></tr>)}</tbody></table></div>
             </>
           )}
 
-          {activeModule === "detail" && (detail ? <DetailPanel detail={detail} /> : <div className="empty-box">Once bir islem secin.</div>)}
-          {activeModule === "documents" && (detail ? <div style={{ display: "grid", gap: 10 }}><DocumentSection title={`Gorseller (${images.length})`} items={images} /><DocumentSection title={`PDFler (${pdfs.length})`} items={pdfs} /><DocumentSection title={`Kimlik (${identities.length})`} items={identities} /></div> : <div className="empty-box">Belgeler icin once kayit secin.</div>)}
-          {activeModule === "qa" && (detail ? <div className="panel" style={{ padding: "0.8rem" }}><table className="data-table"><thead><tr><th>Soru</th><th>Musteri Yaniti</th><th>Vendor Degerlendirmesi</th></tr></thead><tbody>{qaDraft.length === 0 ? <tr><td colSpan={3}>Soru kaydi yok.</td></tr> : qaDraft.map((q, i) => <tr key={`${q.soru}-${i}`}><td>{q.soru}</td><td><input className="field" value={q.musteriYaniti ?? ""} onChange={(e) => setQaDraft((p) => p.map((x, idx) => idx === i ? { ...x, musteriYaniti: e.target.value } : x))} /></td><td><input className="field" value={q.vendorDegerlendirmesi ?? ""} onChange={(e) => setQaDraft((p) => p.map((x, idx) => idx === i ? { ...x, vendorDegerlendirmesi: e.target.value } : x))} /></td></tr>)}</tbody></table><div style={{ marginTop: 10, display: "flex", gap: 8, justifyContent: "flex-end" }}><button className="field" style={{ width: 100 }} onClick={saveQaDraft}>Kaydet</button><button className="primary-btn" style={{ width: 100 }} onClick={runQaScore}>Hesapla</button></div></div> : <div className="empty-box">Soru-cevap icin once kayit secin.</div>)}
-          {activeModule === "timeline" && (detail ? <div style={{ display: "grid", gap: 8 }}>{(detail.timeline ?? []).length === 0 ? <div className="empty-box">Timeline kaydi bulunamadi.</div> : (detail.timeline ?? []).map((t, i) => <div key={`${t.eventType}-${i}`} className="panel" style={{ padding: "0.65rem", display: "flex", justifyContent: "space-between", gap: 10 }}><div><strong>{t.eventType}</strong> <span style={{ color: "#64748b" }}>({t.actor})</span></div><div>{new Date(t.at).toLocaleString("tr-TR")} {t.status ? `- ${t.status}` : ""}</div></div>)}</div> : <div className="empty-box">Timeline icin once kayit secin.</div>)}
-          {activeModule === "pricing" && <div className="panel panel-scroll"><table className="data-table"><thead><tr><th>Marka</th><th>Model</th><th>Base</th><th>Excellent</th><th>Good</th><th>Bad</th><th>Aktif</th></tr></thead><tbody>{pricingRules.length === 0 ? <tr><td colSpan={7}>Kural bulunamadi.</td></tr> : pricingRules.map((r) => <tr key={r.id}><td>{r.brand}</td><td>{r.modelPattern ?? "*"}</td><td>{r.basePrice}</td><td>{r.excellentBonusPct}</td><td>{r.goodBonusPct}</td><td>{r.badPenaltyPct}</td><td>{r.isActive ? "Evet" : "Hayir"}</td></tr>)}</tbody></table></div>}
+          {activeModule === "detail" && (detail ? <DetailPanel detail={detail} /> : <div className="empty-box">Önce bir işlem seçin.</div>)}
+          {activeModule === "documents" && (detail ? <div style={{ display: "grid", gap: 10 }}><DocumentSection title={`Görseller (${images.length})`} items={images} /><DocumentSection title={`PDFler (${pdfs.length})`} items={pdfs} /><DocumentSection title={`Kimlik (${identities.length})`} items={identities} /></div> : <div className="empty-box">Belgeler için önce kayıt seçin.</div>)}
+          {activeModule === "qa" && (detail ? <div className="panel" style={{ padding: "0.8rem" }}><table className="data-table"><thead><tr><th>Soru</th><th>Müşteri yanıtı</th><th>Mağaza değerlendirmesi</th></tr></thead><tbody>{qaDraft.length === 0 ? <tr><td colSpan={3}>Soru kaydı yok.</td></tr> : qaDraft.map((q, i) => <tr key={`${q.soru}-${i}`}><td>{q.soru}</td><td><input className="field" value={q.musteriYaniti ?? ""} onChange={(e) => setQaDraft((p) => p.map((x, idx) => idx === i ? { ...x, musteriYaniti: e.target.value } : x))} /></td><td><input className="field" value={q.vendorDegerlendirmesi ?? ""} onChange={(e) => setQaDraft((p) => p.map((x, idx) => idx === i ? { ...x, vendorDegerlendirmesi: e.target.value } : x))} /></td></tr>)}</tbody></table><div style={{ marginTop: 10, display: "flex", gap: 8, justifyContent: "flex-end" }}><button className="plain-btn" onClick={saveQaDraft}>Kaydet</button><button className="primary-btn" onClick={runQaScore}>Hesapla</button></div></div> : <div className="empty-box">Soru-cevap için önce kayıt seçin.</div>)}
+          {activeModule === "timeline" && (detail ? <div style={{ display: "grid", gap: 8 }}>{(detail.timeline ?? []).length === 0 ? <div className="empty-box">Hareket kaydı yok.</div> : (detail.timeline ?? []).map((t, i) => <div key={`${t.eventType}-${i}`} className="panel" style={{ padding: "0.65rem", display: "flex", justifyContent: "space-between", gap: 10 }}><div><strong>{eventLabel(t.eventType)}</strong></div><div>{new Date(t.at).toLocaleString("tr-TR")} {t.status ? recordStatusLabel(t.status) : ""}</div></div>)}</div> : <div className="empty-box">Hareketleri görmek için listeden bir kayıt seçin.</div>)}
+          {activeModule === "pricing" && <div className="panel panel-scroll"><table className="data-table"><thead><tr><th>Marka</th><th>Model</th><th>Taban fiyat (TL)</th><th>Mükemmel (+%)</th><th>İyi (+%)</th><th>Kötü (-%)</th><th>Aktif</th></tr></thead><tbody>{pricingRules.length === 0 ? <tr><td colSpan={7}>Kural bulunamadı.</td></tr> : pricingRules.map((r) => <tr key={r.id}><td>{r.brand}</td><td>{r.modelPattern ?? "*"}</td><td>{r.basePrice}</td><td>{r.excellentBonusPct}</td><td>{r.goodBonusPct}</td><td>{r.badPenaltyPct}</td><td>{r.isActive ? "Evet" : "Hayır"}</td></tr>)}</tbody></table></div>}
           {activeModule === "questionCatalog" && (
             <div className="panel" style={{ padding: "0.85rem", display: "grid", gap: 10 }}>
-              <h3 style={{ margin: 0 }}>CSV Soru Kirilimlari (Tum Telefon Modelleri)</h3>
-              <p style={{ margin: 0, color: "#64748b" }}>Yukledigin CSV icindeki `soru_seti` alanlari model bazinda burada tam listelenir.</p>
+              <h3 style={{ margin: 0 }}>Modellere göre sorular</h3>
+              <p style={{ margin: 0, color: "#64748b" }}>Alım sırasında müşteriye sorulan sorular ve fiyata etkisi.</p>
               {catalogLoading ? (
-                <div className="empty-box">Yukleniyor...</div>
+                <div className="empty-box">Yükleniyor...</div>
               ) : catalogItems.length === 0 ? (
-                <div className="empty-box">Katalog kaydi bulunamadi. Once CSV import calistir.</div>
+                <div className="empty-box">Henüz soru eklenmedi.</div>
               ) : (
                 <div style={{ display: "grid", gap: 10 }}>
                   {catalogItems.map((item) => {
@@ -739,14 +758,14 @@ export default function BuybackBackofficePage() {
                       <div key={item.id} className="panel" style={{ padding: "0.7rem" }}>
                         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
                           <strong>{item.brand} {item.model}</strong>
-                          <span style={{ color: "#334155" }}>Base: {Number(item.basePrice).toLocaleString("tr-TR")} TL / Min: {Number(item.minPrice).toLocaleString("tr-TR")} TL</span>
+                          <span style={{ color: "#334155" }}>Taban: {Number(item.basePrice).toLocaleString("tr-TR")} TL / en az: {Number(item.minPrice).toLocaleString("tr-TR")} TL</span>
                         </div>
                         {parsed.length === 0 ? (
-                          <p style={{ margin: "8px 0 0", color: "#64748b" }}>Bu modelde soru_seti bos.</p>
+                          <p style={{ margin: "8px 0 0", color: "#64748b" }}>Bu model için soru yok.</p>
                         ) : (
                           <div className="panel panel-scroll" style={{ marginTop: 8, maxHeight: 300 }}>
                             <table className="data-table">
-                              <thead><tr><th>Soru</th><th>Secenek</th><th>Etki</th></tr></thead>
+                              <thead><tr><th>Soru</th><th>Seçenek</th><th>Etki</th></tr></thead>
                               <tbody>
                                 {parsed.map((row, i) => (
                                   <tr key={`${item.id}-${i}`}>
@@ -766,29 +785,36 @@ export default function BuybackBackofficePage() {
               )}
             </div>
           )}
-          {activeModule === "tradein" && <div className="panel" style={{ padding: "0.8rem" }}><div className="form-grid-3"><select className="field" value={tradeinProductId} onChange={(e) => setTradeinProductId(e.target.value)}>{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select><button className="field" onClick={() => void runTradeInQuote()}>Fark Hesapla</button><div className="panel" style={{ padding: "0.6rem" }}>{tradeinQuote ? `Fark: ${Number(tradeinQuote.differenceAmount ?? 0).toLocaleString("tr-TR")} TL` : "Takas teklifi hesaplanmadi."}</div></div></div>}
-          {activeModule === "pos" && <div className="panel" style={{ padding: "0.9rem" }}><h3 style={{ marginTop: 0 }}>POS Satis Modulu</h3><div className="form-grid-4" style={{ marginBottom: 10 }}><input className="field" placeholder="Urun ara / barkod..." value={posQuery} onChange={(e) => setPosQuery(e.target.value)} /><select className="field" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as "CASH" | "CREDIT_CARD" | "ON_ACCOUNT")}><option value="CASH">Nakit</option><option value="CREDIT_CARD">Kredi Karti</option><option value="ON_ACCOUNT">Veresiye</option></select><select className="field" value={posCustomerId} onChange={(e) => setPosCustomerId(e.target.value)}><option value="">Musteri sec</option>{customers.map((c) => <option key={c.id} value={c.id}>{c.fullName}</option>)}</select><button className="primary-btn" onClick={() => void runPosCheckout()} disabled={posLoading || cart.length === 0}>{posLoading ? "Isleniyor..." : "Satisi Tamamla"}</button></div><div style={{ display: "grid", gap: 10, gridTemplateColumns: "1.2fr 1fr" }}><div className="panel panel-scroll"><table className="data-table"><thead><tr><th>Urun</th><th>Stok</th><th>Fiyat</th><th></th></tr></thead><tbody>{filteredProducts.map((p) => <tr key={p.id}><td>{p.name}</td><td>{stockForBranch(p)}</td><td>{Number(p.salePrice).toLocaleString("tr-TR")} TL</td><td><button className="field" style={{ width: 70 }} onClick={() => addToCart(p)}>Ekle</button></td></tr>)}</tbody></table></div><div className="panel" style={{ padding: "0.8rem" }}><h4 style={{ marginTop: 0 }}>Sepet</h4><div style={{ display: "grid", gap: 8 }}>{cart.length === 0 ? <div className="empty-box">Sepet bos.</div> : cart.map((c) => <div key={c.productId} className="panel" style={{ padding: "0.6rem", display: "flex", justifyContent: "space-between", gap: 8 }}><span>{c.name} x{c.quantity}</span><strong>{(c.unitPrice * c.quantity).toLocaleString("tr-TR")} TL</strong></div>)}</div><p style={{ margin: "10px 0 0", fontSize: 20, fontWeight: 800 }}>Toplam: {posTotal.toLocaleString("tr-TR")} TL</p>{lastPosTxn && <p style={{ margin: "6px 0 0", color: "#1d4ed8", fontWeight: 700 }}>Son Islem: {lastPosTxn.no} / {lastPosTxn.total.toLocaleString("tr-TR")} TL</p>}</div></div></div>}
-          {activeModule === "notification" && <div className="panel" style={{ padding: "0.85rem" }}><h3 style={{ marginTop: 0 }}>Bildirim Kuyrugu</h3><button className="primary-btn" onClick={() => void runNotificationQueue()}>Kuyrugu Isle</button></div>}
-          {activeModule === "erp" && <div style={{ display: "grid", gap: 10 }}><div className="panel" style={{ padding: "0.8rem" }}><h3 style={{ marginTop: 0 }}>ERP Sync (JSON)</h3><textarea className="field" rows={6} value={erpJson} onChange={(e) => setErpJson(e.target.value)} /><div style={{ marginTop: 8 }}><button className="primary-btn" onClick={() => void runErpSync()}>ERP Sync Calistir</button></div></div><div className="panel" style={{ padding: "0.8rem" }}><h3 style={{ marginTop: 0 }}>CSV Import (Pricing Rules)</h3><textarea className="field" rows={6} value={csvData} onChange={(e) => setCsvData(e.target.value)} /><div style={{ marginTop: 8 }}><button className="primary-btn" onClick={() => void runCsvImport()}>CSV Import Calistir</button></div></div></div>}
-          {activeModule === "settings" && <div className="panel" style={{ padding: "0.85rem" }}><h3 style={{ marginTop: 0 }}>Backoffice Ayarlari</h3><div className="form-grid-3"><div className="panel" style={{ padding: "0.6rem" }}><strong>Rol:</strong> {me.role}</div><div className="panel" style={{ padding: "0.6rem" }}><strong>Pinli Sube:</strong> {branches.find((x) => x.id === branchId)?.name ?? "-"}</div></div></div>}
+          {activeModule === "tradein" && <div className="panel" style={{ padding: "0.8rem" }}><div className="form-grid-3"><select className="field" value={tradeinProductId} onChange={(e) => setTradeinProductId(e.target.value)}>{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select><button className="plain-btn" onClick={() => void runTradeInQuote()}>Fark Hesapla</button><div className="panel" style={{ padding: "0.6rem" }}>{tradeinQuote ? `Fark: ${Number(tradeinQuote.differenceAmount ?? 0).toLocaleString("tr-TR")} TL` : "Takas teklifi hesaplanmadı."}</div></div></div>}
+          {activeModule === "pos" && <div className="panel" style={{ padding: "0.9rem" }}><h3 style={{ marginTop: 0 }}>POS Satış Modülü</h3><div className="form-grid-4" style={{ marginBottom: 10 }}><input className="field" placeholder="Ürün ara / barkod..." value={posQuery} onChange={(e) => setPosQuery(e.target.value)} /><select className="field" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as "CASH" | "CREDIT_CARD" | "ON_ACCOUNT")}><option value="CASH">Nakit</option><option value="CREDIT_CARD">Kredi Kartı</option><option value="ON_ACCOUNT">Veresiye</option></select><select className="field" value={posCustomerId} onChange={(e) => setPosCustomerId(e.target.value)}><option value="">Müşteri seç</option>{customers.map((c) => <option key={c.id} value={c.id}>{c.fullName}</option>)}</select><button className="primary-btn" onClick={() => void runPosCheckout()} disabled={posLoading || cart.length === 0}>{posLoading ? "İşleniyor..." : "Satışı Tamamla"}</button></div><div className="grid gap-3 md:grid-cols-2"><div className="panel panel-scroll"><table className="data-table"><thead><tr><th>Ürün</th><th>Stok</th><th>Fiyat</th><th></th></tr></thead><tbody>{filteredProducts.map((p) => <tr key={p.id}><td>{p.name}</td><td>{stockForBranch(p)}</td><td>{Number(p.salePrice).toLocaleString("tr-TR")} TL</td><td><button className="plain-btn" onClick={() => addToCart(p)}>Ekle</button></td></tr>)}</tbody></table></div><div className="panel" style={{ padding: "0.8rem" }}><h4 style={{ marginTop: 0 }}>Sepet</h4><div style={{ display: "grid", gap: 8 }}>{cart.length === 0 ? <div className="empty-box">Sepet boş.</div> : cart.map((c) => <div key={c.productId} className="panel" style={{ padding: "0.6rem", display: "flex", justifyContent: "space-between", gap: 8 }}><span>{c.name} x{c.quantity}</span><strong>{(c.unitPrice * c.quantity).toLocaleString("tr-TR")} TL</strong></div>)}</div><p style={{ margin: "10px 0 0", fontSize: 20, fontWeight: 800 }}>Toplam: {posTotal.toLocaleString("tr-TR")} TL</p>{lastPosTxn && <p style={{ margin: "6px 0 0", color: "rgb(var(--blue-700))", fontWeight: 700 }}>Son Islem: {lastPosTxn.no} / {lastPosTxn.total.toLocaleString("tr-TR")} TL</p>}</div></div></div>}
+          {activeModule === "notification" && <div className="panel" style={{ padding: "0.85rem" }}><h3 style={{ marginTop: 0 }}>Bildirim Kuyruğu</h3><button className="primary-btn" onClick={() => void runNotificationQueue()}>Kuyruğu İşle</button></div>}
+          {activeModule === "erp" && <div style={{ display: "grid", gap: 10 }}><div className="panel" style={{ padding: "0.8rem" }}><h3 style={{ marginTop: 0 }}>Muhasebe programına aktarım (JSON)</h3><textarea className="field" rows={6} value={erpJson} onChange={(e) => setErpJson(e.target.value)} /><div style={{ marginTop: 8 }}><button className="primary-btn" onClick={() => void runErpSync()}>Aktar</button></div></div><div className="panel" style={{ padding: "0.8rem" }}><h3 style={{ marginTop: 0 }}>Fiyat kuralları (CSV)</h3><textarea className="field" rows={6} value={csvData} onChange={(e) => setCsvData(e.target.value)} /><div style={{ marginTop: 8 }}><button className="primary-btn" onClick={() => void runCsvImport()}>İçe aktar</button></div></div></div>}
+          {activeModule === "settings" && <div className="panel" style={{ padding: "0.85rem" }}><h3 style={{ marginTop: 0 }}>Ayarlar</h3><div className="form-grid-3"><div className="panel" style={{ padding: "0.6rem" }}><strong>Yetkiniz:</strong> {roleLabel(me?.role ?? "")}</div><div className="panel" style={{ padding: "0.6rem" }}><strong>Seçili şube:</strong> {branches.find((x) => x.id === branchId)?.name ?? "-"}</div></div></div>}
         </div>
       </div>
     </section>
   );
 }
 
+const EVENT_LABELS: Record<string, string> = {
+  BUYBACK_CREATED: "Alım kaydı açıldı",
+  RECONCILIATION_SENT: "Onay bağlantısı gönderildi",
+  STATUS_UPDATED: "Durum değişti",
+};
+const eventLabel = (code: string) => EVENT_LABELS[code] ?? code;
+
 function moduleLabel(key: ModuleKey) {
-  const map: Record<ModuleKey, string> = { intake: "Islem Alimi", queue: "Kuyruk", list: "Islem Listesi", detail: "Islem Detayi", documents: "Belgeler/PDF", qa: "Soru-Cevap", timeline: "Timeline", pricing: "Fiyat Motoru", questionCatalog: "Soru Kirilimlari", tradein: "Takas", pos: "POS Satis", notification: "Bildirim", erp: "ERP/Import", settings: "Ayarlar" };
+  const map: Record<ModuleKey, string> = { intake: "Yeni alım", queue: "Onay bekleyenler", list: "Tüm alımlar", detail: "Ayrıntı", documents: "Belgeler", qa: "Sorular ve yanıtlar", timeline: "Hareketler", pricing: "Fiyat kuralları", questionCatalog: "Soru listesi", tradein: "Takas", pos: "Hızlı satış", notification: "Bildirimler", erp: "Veri aktarımı", settings: "Ayarlar" };
   return map[key] ?? key;
 }
 function statusLabel(status: BuybackListItem["status"]) {
-  if (status === "DRAFT") return "Mutabakat Bekliyor";
-  if (status === "APPROVED") return "Onayli";
+  if (status === "DRAFT") return "Onay bekliyor";
+  if (status === "APPROVED") return "Onaylı";
   if (status === "REJECTED") return "Reddedildi";
-  return "Tamamlandi";
+  return "Tamamlandı";
 }
 function StatusBadge({ status }: { status: BuybackListItem["status"] }) {
-  const map: Record<BuybackListItem["status"], { bg: string; color: string; label: string }> = { DRAFT: { bg: "#fef3c7", color: "#92400e", label: "100 - Mutabakat Bekliyor" }, APPROVED: { bg: "#dcfce7", color: "#166534", label: "Onayli" }, REJECTED: { bg: "#fee2e2", color: "#991b1b", label: "Reddedildi" }, COMPLETED: { bg: "#dbeafe", color: "#1d4ed8", label: "Tamamlandi" } };
+  const map: Record<BuybackListItem["status"], { bg: string; color: string; label: string }> = { DRAFT: { bg: "#fef3c7", color: "#92400e", label: "Onay bekliyor" }, APPROVED: { bg: "#dcfce7", color: "#166534", label: "Onaylı" }, REJECTED: { bg: "#fee2e2", color: "#991b1b", label: "Reddedildi" }, COMPLETED: { bg: "rgb(var(--blue-100))", color: "rgb(var(--blue-700))", label: "Tamamlandı" } };
   const s = map[status];
   return <span style={{ background: s.bg, color: s.color, padding: "4px 8px", borderRadius: 999, fontSize: 12, fontWeight: 700 }}>{s.label}</span>;
 }
@@ -824,9 +850,6 @@ function parseQuestionSet(raw: string) {
     return [];
   }
 }
-function StatCard({ label, value, valueText, accent }: { label: string; value?: number; valueText?: string; accent?: string }) {
-  return <div className="panel" style={{ padding: "0.75rem 0.9rem" }}><p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>{label}</p><p style={{ margin: "4px 0 0", fontSize: 28, fontWeight: 800, color: accent ?? "#0f172a" }}>{valueText ?? value?.toLocaleString("tr-TR") ?? "-"}</p></div>;
-}
 function QuestionBlock({ title, options, selected, onPick }: { title: string; options: string[]; selected: string; onPick: (value: string) => void }) {
   return (
     <div className="panel" style={{ padding: "0.75rem" }}>
@@ -837,8 +860,8 @@ function QuestionBlock({ title, options, selected, onPick }: { title: string; op
             key={option}
             className="field"
             style={{
-              background: selected === option ? "#e6fff4" : "#fff",
-              borderColor: selected === option ? "#20a56f" : "#d7e0ea",
+              background: selected === option ? "#eff6ff" : "#fff",
+              borderColor: selected === option ? "rgb(var(--blue-600))" : "#d7e0ea",
             }}
             onClick={() => onPick(option)}
           >
@@ -853,8 +876,8 @@ function InfoCard({ title, lines }: { title: string; lines: string[] }) {
   return <div className="panel" style={{ padding: "0.75rem" }}><p style={{ margin: "0 0 8px", fontWeight: 700 }}>{title}</p><div style={{ display: "grid", gap: 5 }}>{lines.map((line, i) => <p key={`${title}-${i}`} style={{ margin: 0, color: "#334155", fontSize: 13 }}>{line}</p>)}</div></div>;
 }
 function DetailPanel({ detail }: { detail: BuybackDetail }) {
-  return <div className="panel" style={{ padding: "0.8rem" }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, flexWrap: "wrap", gap: 8 }}><div style={{ display: "flex", alignItems: "center", gap: 10 }}><h3 style={{ margin: 0 }}>Buyback ID: {detail.id.slice(-8)}</h3><StatusBadge status={detail.status} /></div><div style={{ display: "flex", gap: 8 }}><button className="field" disabled={detail.status === "COMPLETED"} style={{ width: 110 }}>Kargo Durumu</button><button className="field" style={{ width: 90 }}>Yazdir</button><button className="primary-btn" disabled={detail.status === "REJECTED"} style={{ width: 130 }}>Barkod Yazdir</button></div></div><div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(3,minmax(0,1fr))" }}><InfoCard title="Cihaz Bilgileri" lines={["Kategori: Cep Telefonu", `Marka: ${detail.device?.brand ?? "-"}`, `Model: ${detail.device?.model ?? "-"}`, `Seri No: ${detail.device?.imei ?? "-"}`, `Durum: ${detail.status}`]} /><InfoCard title="Musteri Bilgileri" lines={[`Ad Soyad: ${detail.customer?.fullName ?? "-"}`, `Telefon: ${detail.customer?.phone ?? "-"}`, `TC: ${detail.customer?.nationalId ?? "-"}`, `Eposta: ${detail.customer?.email ?? "-"}`, `Adres/Not: ${detail.customer?.notes ?? "-"}`]} /><InfoCard title="Islem Detayi" lines={[`On Teklif: ${Number(detail.offeredPrice).toLocaleString("tr-TR")} TL`, `Final Teklif: ${Number(detail.agreedPrice ?? detail.offeredPrice).toLocaleString("tr-TR")} TL`, "Takas Ozeti: Aktif"]} /></div></div>;
+  return <div className="panel" style={{ padding: "0.8rem" }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, flexWrap: "wrap", gap: 8 }}><div style={{ display: "flex", alignItems: "center", gap: 10 }}><h3 style={{ margin: 0 }}>Kayıt {detail.id.slice(-8)}</h3><StatusBadge status={detail.status} /></div><div style={{ display: "flex", gap: 8 }}><button className="plain-btn" onClick={() => window.print()}>Yazdır</button></div></div><div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,180px),1fr))" }}><InfoCard title="Cihaz Bilgileri" lines={["Kategori: Cep Telefonu", `Marka: ${detail.device?.brand ?? "-"}`, `Model: ${detail.device?.model ?? "-"}`, `Seri No: ${detail.device?.imei ?? "-"}`, `Durum: ${detail.status}`]} /><InfoCard title="Müşteri Bilgileri" lines={[`Ad Soyad: ${detail.customer?.fullName ?? "-"}`, `Telefon: ${detail.customer?.phone ?? "-"}`, `TC: ${detail.customer?.nationalId ?? "-"}`, `Eposta: ${detail.customer?.email ?? "-"}`, `Adres/Not: ${detail.customer?.notes ?? "-"}`]} /><InfoCard title="İşlem Detayı" lines={[`İlk teklif: ${Number(detail.offeredPrice).toLocaleString("tr-TR")} TL`, `Final Teklif: ${Number(detail.agreedPrice ?? detail.offeredPrice).toLocaleString("tr-TR")} TL`, "Takas Ozeti: Aktif"]} /></div></div>;
 }
 function DocumentSection({ title, items }: { title: string; items: Array<{ name: string; fileType: string; url: string | null }> }) {
-  return <div className="panel" style={{ padding: "0.75rem" }}><p style={{ margin: "0 0 8px", fontWeight: 700 }}>{title}</p>{items.length === 0 ? <div className="empty-box">Kayit yok.</div> : <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(5,minmax(0,1fr))" }}>{items.map((doc, i) => <a key={`${doc.name}-${i}`} className="panel" style={{ padding: "0.7rem", textAlign: "center" }} href={doc.url ?? "#"} target="_blank" rel="noreferrer"><div style={{ fontWeight: 700 }}>{doc.name}</div><div style={{ color: "#64748b", fontSize: 12 }}>{doc.fileType}</div></a>)}</div>}</div>;
+  return <div className="panel" style={{ padding: "0.75rem" }}><p style={{ margin: "0 0 8px", fontWeight: 700 }}>{title}</p>{items.length === 0 ? <div className="empty-box">Kayıt yok.</div> : <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fill,minmax(140px,1fr))" }}>{items.map((doc, i) => <a key={`${doc.name}-${i}`} className="panel" style={{ padding: "0.7rem", textAlign: "center" }} href={doc.url ?? "#"} target="_blank" rel="noreferrer"><div style={{ fontWeight: 700 }}>{doc.name}</div><div style={{ color: "#64748b", fontSize: 12 }}>{doc.fileType}</div></a>)}</div>}</div>;
 }

@@ -37,7 +37,7 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
   if (isDbDisabledMode()) {
     const store = await readLocalStore();
     const item = (store.stockItems || []).find((s) => s.id === params.id && s.tenantId === tenantId);
-    if (!item) return fail("Urun bulunamadi", "NOT_FOUND", 404);
+    if (!item) return fail("Ürün bulunamadı", "NOT_FOUND", 404);
     const variants = (store.productVariants || []).filter((v) => v.productId === params.id);
     return ok(stockItemToProduct(item, variants));
   }
@@ -46,7 +46,7 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
     where: { id: params.id, tenantId },
     include: { variants: true },
   });
-  if (!product) return fail("Urun bulunamadi", "NOT_FOUND", 404);
+  if (!product) return fail("Ürün bulunamadı", "NOT_FOUND", 404);
   return ok(product);
 }
 
@@ -55,7 +55,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
   if (auth.error) return auth.error;
   const tenantId = auth.user.tenantId;
   if (auth.user?.role === "CASHIER") {
-    return fail("Fiyat/stok degisikligi icin admin yetkisi gerekir", "FORBIDDEN", 403);
+    return fail("Fiyat/stok değişikliği için admin yetkisi gerekir", "FORBIDDEN", 403);
   }
 
   let data: ReturnType<typeof productUpdateSchema.parse>;
@@ -68,7 +68,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
   if (isDbDisabledMode()) {
     const store = await readLocalStore();
     const item = (store.stockItems || []).find((s) => s.id === params.id && s.tenantId === tenantId);
-    if (!item) return fail("Urun bulunamadi", "NOT_FOUND", 404);
+    if (!item) return fail("Ürün bulunamadı", "NOT_FOUND", 404);
     if (data.name !== undefined) item.name = data.name;
     if (data.category !== undefined) item.category = data.category ?? item.category;
     if (data.brand !== undefined) item.brand = data.brand;
@@ -84,14 +84,14 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
     item.updatedAt = new Date().toISOString();
     await writeLocalStore(store);
     const variants = (store.productVariants || []).filter((v) => v.productId === params.id);
-    return ok(stockItemToProduct(item, variants), 200, "Urun guncellendi");
+    return ok(stockItemToProduct(item, variants), 200, "Ürün güncellendi");
   }
 
   try {
     const existing = await prisma.product.findFirst({
       where: { id: params.id, tenantId },
     });
-    if (!existing) return fail("Urun bulunamadi", "NOT_FOUND", 404);
+    if (!existing) return fail("Ürün bulunamadı", "NOT_FOUND", 404);
 
     const { images, ...rest } = data;
     const product = await prisma.product.update({
@@ -101,7 +101,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
         ...(images !== undefined ? { images: images === null ? Prisma.JsonNull : images } : {}),
       },
     });
-    return ok(product, 200, "Urun guncellendi");
+    return ok(product, 200, "Ürün güncellendi");
   } catch (error) {
     return fail(getErrorMessage(error), getErrorCode(error), 400);
   }
@@ -115,21 +115,21 @@ export async function DELETE(_: Request, { params }: { params: { id: string } })
   if (isDbDisabledMode()) {
     const store = await readLocalStore();
     const exists = (store.stockItems || []).some((s) => s.id === params.id && s.tenantId === tenantId);
-    if (!exists) return fail("Urun bulunamadi", "NOT_FOUND", 404);
+    if (!exists) return fail("Ürün bulunamadı", "NOT_FOUND", 404);
     store.stockItems = (store.stockItems || []).filter((s) => s.id !== params.id);
     store.productVariants = (store.productVariants || []).filter((v) => v.productId !== params.id);
     await writeLocalStore(store);
-    return ok({ ok: true }, 200, "Urun silindi");
+    return ok({ ok: true }, 200, "Ürün silindi");
   }
 
   const existing = await prisma.product.findFirst({
     where: { id: params.id, tenantId },
   });
-  if (!existing) return fail("Urun bulunamadi", "NOT_FOUND", 404);
+  if (!existing) return fail("Ürün bulunamadı", "NOT_FOUND", 404);
 
   try {
     await prisma.product.delete({ where: { id: params.id } });
-    return ok({ ok: true }, 200, "Urun silindi");
+    return ok({ ok: true }, 200, "Ürün silindi");
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
       await prisma.$transaction([
@@ -139,7 +139,7 @@ export async function DELETE(_: Request, { params }: { params: { id: string } })
           data: { isActive: false },
         }),
       ]);
-      return ok({ ok: true, archived: true }, 200, "Bu urun satis gecmisinde kullanildigi icin tamamen silinemedi; envanterden kaldirildi (arsivlendi).");
+      return ok({ ok: true, archived: true }, 200, "Bu ürün satış geçmişinde kullanıldığı için tamamen silinemedi; envanterden kaldırıldı (arşivlendi).");
     }
     return fail(getErrorMessage(error), getErrorCode(error), getErrorStatus(error));
   }

@@ -43,12 +43,12 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   if (isDbDisabledMode()) {
     const store = await readLocalStore();
     const product = (store.stockItems || []).find((s) => s.id === params.id && s.tenantId === tenantId);
-    if (!product) return fail("Urun bulunamadi", "NOT_FOUND", 404);
+    if (!product) return fail("Ürün bulunamadı", "NOT_FOUND", 404);
 
     const barcode = data.barcode?.trim() || `${product.sku}-${cleanBarcodePart(data.size || "")}-${cleanBarcodePart(data.color || "")}`.replace(/-+/g, "-").replace(/-+$/, "");
     if (!store.productVariants) store.productVariants = [];
     if (store.productVariants.some((v) => v.barcode === barcode && v.tenantId === tenantId)) {
-      return fail("Bu barkod zaten kayitli.", "VALIDATION", 400);
+      return fail("Bu barkod zaten kayıtlı.", "VALIDATION", 400);
     }
 
     const variant = {
@@ -70,7 +70,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   }
 
   const product = await prisma.product.findFirst({ where: { id: params.id, tenantId } });
-  if (!product) return fail("Urun bulunamadi", "NOT_FOUND", 404);
+  if (!product) return fail("Ürün bulunamadı", "NOT_FOUND", 404);
 
   const barcode = data.barcode?.trim() || `${product.barcode}-${cleanBarcodePart(data.size || "")}-${cleanBarcodePart(data.color || "")}`.replace(/-+/g, "-").replace(/-+$/, "");
 

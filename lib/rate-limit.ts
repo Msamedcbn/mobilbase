@@ -96,7 +96,7 @@ export async function checkRateLimit(req: Request, options: RateLimitOptions): P
 
 export function rateLimitResponse(result: RateLimitResult) {
   return NextResponse.json(
-    { error: "Cok fazla istek gonderildi. Lutfen biraz bekleyip tekrar deneyin." },
+    { error: "Çok fazla istek gönderildi. Lütfen biraz bekleyip tekrar deneyin." },
     {
       status: 429,
       headers: { "retry-after": String(result.retryAfterSeconds) },

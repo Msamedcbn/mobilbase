@@ -21,7 +21,7 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
 
     const customer = store.customers.find((c) => c.id === entry.customerId);
     if (!customer || customer.tenantId !== tenantId) {
-      return NextResponse.json({ error: "Yetkisiz erisim" }, { status: 403 });
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
     }
     return NextResponse.json({ ...entry, customer });
   }
@@ -34,7 +34,7 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
 }
 
 export async function PUT(req: Request, { params }: { params: { id: string } }) {
-  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER"]);
+  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER", "ACCOUNTANT"]);
   if (auth.error) return auth.error;
   const tenantId = auth.user.tenantId;
 
@@ -48,7 +48,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
     const entry = store.accountEntries![idx];
     const customer = store.customers.find((c) => c.id === entry.customerId);
     if (!customer || customer.tenantId !== tenantId) {
-      return NextResponse.json({ error: "Yetkisiz erisim" }, { status: 403 });
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
     }
 
     const updated = {
@@ -75,7 +75,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
 }
 
 export async function DELETE(_: Request, { params }: { params: { id: string } }) {
-  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER"]);
+  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER", "ACCOUNTANT"]);
   if (auth.error) return auth.error;
   const tenantId = auth.user.tenantId;
 
@@ -86,7 +86,7 @@ export async function DELETE(_: Request, { params }: { params: { id: string } })
 
     const customer = store.customers.find((c) => c.id === entry.customerId);
     if (!customer || customer.tenantId !== tenantId) {
-      return NextResponse.json({ error: "Yetkisiz erisim" }, { status: 403 });
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
     }
 
     if (store.accountEntries) {

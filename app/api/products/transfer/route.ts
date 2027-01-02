@@ -62,7 +62,7 @@ export async function POST(req: Request) {
       }
 
       // LOG STOCK TRANSFER
-      const productName = productId === "demo-prod-1" ? "Type-C Hizli Sarj Adaptoru" : productId === "demo-prod-2" ? "Temperli Cam" : "Bilinmeyen Ürün";
+      const productName = productId === "demo-prod-1" ? "Type-C Hızlı Şarj Adaptörü" : productId === "demo-prod-2" ? "Temperli Cam" : "Bilinmeyen Ürün";
       const sourceBranchName = store.branches?.find(b => b.id === sourceBranchId)?.name || "Bilinmeyen Şube";
       const targetBranchName = store.branches?.find(b => b.id === targetBranchId)?.name || "Bilinmeyen Şube";
 

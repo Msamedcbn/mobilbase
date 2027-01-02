@@ -35,15 +35,15 @@ export async function POST(req: Request) {
   const formData = await req.formData().catch(() => null);
   const file = formData?.get("file");
   if (!file || !(file instanceof File)) {
-    return fail("Dosya bulunamadi", "VALIDATION", 400);
+    return fail("Dosya bulunamadı", "VALIDATION", 400);
   }
 
   const ext = ALLOWED_TYPES[file.type];
   if (!ext) {
-    return fail("Sadece PNG, JPEG veya WEBP resim yuklenebilir.", "VALIDATION", 400);
+    return fail("Sadece PNG, JPEG veya WEBP resim yüklenebilir.", "VALIDATION", 400);
   }
   if (file.size > MAX_SIZE_BYTES) {
-    return fail("Dosya boyutu 5MB'i gecemez.", "VALIDATION", 400);
+    return fail("Dosya boyutu 5MB'i geçemez.", "VALIDATION", 400);
   }
 
   const fileName = `${randomUUID()}.${ext}`;
@@ -53,13 +53,13 @@ export async function POST(req: Request) {
     const dir = path.join(process.cwd(), "public", "uploads", tenantId);
     await mkdir(dir, { recursive: true });
     await writeFile(path.join(dir, fileName), buffer);
-    return ok({ url: `/uploads/${tenantId}/${fileName}` }, 201, "Resim yuklendi");
+    return ok({ url: `/uploads/${tenantId}/${fileName}` }, 201, "Resim yüklendi");
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!supabaseUrl || !serviceRoleKey) {
-    return fail("Depolama servisi yapilandirilmamis.", "INTERNAL", 500);
+    return fail("Depolama servisi yapılandırılmamış.", "INTERNAL", 500);
   }
 
   await ensureBucket(supabaseUrl, serviceRoleKey);
@@ -75,8 +75,8 @@ export async function POST(req: Request) {
   });
 
   if (!uploadRes.ok) {
-    return fail("Resim yuklenemedi", "INTERNAL", 502);
+    return fail("Resim yüklenemedi", "INTERNAL", 502);
   }
 
-  return ok({ url: `${supabaseUrl}/storage/v1/object/public/${BUCKET}/${objectPath}` }, 201, "Resim yuklendi");
+  return ok({ url: `${supabaseUrl}/storage/v1/object/public/${BUCKET}/${objectPath}` }, 201, "Resim yüklendi");
 }

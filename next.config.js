@@ -1,7 +1,13 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  experimental: {
+    // pdfkit yazi tipi dosyalarini kendi klasorunden okur. Paketlenince o klasor
+    // kayboluyor ve PDF uretimi ENOENT ile dusuyordu.
+    serverComponentsExternalPackages: ["pdfkit"],
+  },
   async redirects() {
     return [
+      { source: "/buyback", destination: "/buyback/backoffice", permanent: false },
       {
         // Vercel'in verdigi production alias'i gercek domaine tasi. Ayni icerik
         // iki adreste yayinlaninca analytics bolunuyor ve arama motoru gereksiz

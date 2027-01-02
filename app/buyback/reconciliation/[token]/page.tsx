@@ -94,7 +94,7 @@ export default function ReconciliationTokenPage({ params }: { params: { token: s
           else if (val === "between80_90") batteryHealth = "%80-%90 (Normal)";
           else if (val === "below80") batteryHealth = "%80 Altı (Servis Önerilir)";
           else batteryHealth = val;
-        } else if (key.toLowerCase().includes("ariza") || key.toLowerCase().includes("arıza")) {
+        } else if (/ar[iı]za/.test(key.toLowerCase())) {
           brokenComponents = val;
         }
       }
@@ -104,11 +104,10 @@ export default function ReconciliationTokenPage({ params }: { params: { token: s
   if (error) {
     return (
       <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white border border-slate-200 rounded-3xl p-8 shadow-sm text-center">
-          <div className="h-14 w-14 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center mx-auto mb-4 text-2xl">⚠️</div>
+        <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-8 shadow-sm text-center">
           <h2 className="text-xl font-bold text-slate-800">Erişim Hatası</h2>
-          <p className="text-sm text-slate-500 mt-2">{error}</p>
-          <button onClick={() => window.location.reload()} className="mt-6 w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-2xl text-sm transition-all">
+          <p className="text-sm text-slate-600 mt-2">{error}</p>
+          <button onClick={() => window.location.reload()} className="mt-6 w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-sm transition-all">
             Tekrar Dene
           </button>
         </div>
@@ -121,7 +120,7 @@ export default function ReconciliationTokenPage({ params }: { params: { token: s
       <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="text-center space-y-4">
           <div className="h-12 w-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p className="text-sm text-slate-500 font-medium">Mutabakat detayları yükleniyor...</p>
+          <p className="text-sm text-slate-600 font-medium">Mutabakat detayları yükleniyor...</p>
         </div>
       </main>
     );
@@ -143,21 +142,20 @@ export default function ReconciliationTokenPage({ params }: { params: { token: s
             <span className="h-7 w-7 rounded-lg bg-blue-700 flex items-center justify-center text-white text-sm font-bold">P</span>
             <span className="text-lg font-bold tracking-tight text-slate-800">VibeGSM Partner</span>
           </div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 mt-1">Cihaz Mutabakat Onayı</h1>
-          <p className="text-sm text-slate-500 max-w-sm">
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900 mt-1">Cihaz Mutabakat Onayı</h1>
+          <p className="text-sm text-slate-600 max-w-sm">
             Lütfen teklif değerlendirmesini ve kondisyon durumunu inceleyip onayınızı iletin.
           </p>
         </div>
 
         {/* Status Indicator */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">İşlem Durumu</span>
+              <span className="text-xs font-semibold text-slate-500 ">İşlem Durumu</span>
               <div className="mt-1 flex items-center gap-2">
                 {data.status === "SENT" && (
                   <>
-                    <span className="h-2.5 w-2.5 rounded-full bg-blue-500 animate-pulse"></span>
                     <span className="font-bold text-blue-700">Değerlendirme Aşamasında</span>
                   </>
                 )}
@@ -185,49 +183,49 @@ export default function ReconciliationTokenPage({ params }: { params: { token: s
             {/* Steps Timeline for Customer */}
             <div className="flex items-center gap-3">
               <div className="flex items-center">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 text-[11px] font-bold text-blue-700 border border-blue-200">1</span>
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-700 border border-blue-200">1</span>
                 <span className="w-6 h-0.5 bg-blue-200"></span>
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 text-[11px] font-bold text-blue-700 border border-blue-200">2</span>
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-700 border border-blue-200">2</span>
                 <span className="w-6 h-0.5 bg-blue-200"></span>
-                <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold border ${isCompleted ? "bg-blue-50 text-blue-700 border-blue-200" : "bg-blue-600 text-white border-blue-600"}`}>3</span>
+                <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold border ${isCompleted ? "bg-blue-50 text-blue-700 border-blue-200" : "bg-blue-600 text-white border-blue-600"}`}>3</span>
               </div>
-              <span className="text-xs font-semibold text-slate-500">Onay Adımı</span>
+              <span className="text-xs font-semibold text-slate-600">Onay Adımı</span>
             </div>
           </div>
         </div>
 
         {/* Device Info & Condition Card */}
-        <div className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+        <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
           <div className="border-b border-slate-100 bg-slate-50/50 p-6">
             <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-              <span>📱</span> Cihaz ve Puanlama Bilgileri
+              Cihaz ve Puanlama Bilgileri
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">Teslim alınan cihazın fiziksel ekspertiz özeti</p>
+            <p className="text-xs text-slate-500 mt-0.5">Teslim alınan cihazın fiziksel ekspertiz özeti</p>
           </div>
           
           <div className="p-6 space-y-6">
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
-                <span className="text-slate-400 text-xs font-medium">Marka / Model</span>
+                <span className="text-slate-500 text-xs font-medium">Marka / Model</span>
                 <p className="font-bold text-slate-800 mt-0.5">{data.buybackDeal?.device?.brand} {data.buybackDeal?.device?.model}</p>
               </div>
               <div>
-                <span className="text-slate-400 text-xs font-medium">Kapasite / Hafıza</span>
+                <span className="text-slate-500 text-xs font-medium">Kapasite / Hafıza</span>
                 <p className="font-bold text-slate-800 mt-0.5">{data.buybackDeal?.device?.storage ?? "Belirtilmemiş"}</p>
               </div>
               <div>
-                <span className="text-slate-400 text-xs font-medium">IMEI Numarası</span>
+                <span className="text-slate-500 text-xs font-medium">IMEI Numarası</span>
                 <p className="font-mono font-bold text-slate-800 mt-0.5">{maskedImei}</p>
               </div>
               <div>
-                <span className="text-slate-400 text-xs font-medium">Teklif Referans No</span>
-                <p className="font-mono text-slate-500 mt-0.5 text-xs">#{data.buybackDeal?.id ?? "-"}</p>
+                <span className="text-slate-500 text-xs font-medium">Teklif Referans No</span>
+                <p className="font-mono text-slate-600 mt-0.5 text-xs">#{data.buybackDeal?.id ?? "-"}</p>
               </div>
             </div>
 
             {/* Condition scores detail */}
             <div className="border-t border-slate-100 pt-5">
-              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Ekspertiz Raporu</h3>
+              <h3 className="text-xs font-bold text-slate-500 mb-3">Ekspertiz Raporu</h3>
               <div className="grid gap-3 sm:grid-cols-2 text-sm">
                 <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50/75 border border-slate-100">
                   <span className="text-slate-600 font-medium">Ekran Durumu</span>
@@ -251,32 +249,32 @@ export default function ReconciliationTokenPage({ params }: { params: { token: s
         </div>
 
         {/* Pricing Comparison Card */}
-        <div className="rounded-3xl border border-blue-100 bg-gradient-to-br from-blue-50/40 to-emerald-50/20 p-6 shadow-sm border-2">
+        <div className="rounded-xl border border-blue-100 bg-white p-6 shadow-sm border-2">
           <h2 className="text-lg font-bold text-blue-900 mb-1 flex items-center gap-2">
-            <span>💰</span> Fiyat ve Değerleme Özeti
+            Fiyat ve Değerleme Özeti
           </h2>
           <p className="text-xs text-blue-700/80 mb-6">Müşteri beyanı ile uzman incelemesi fark analizi</p>
 
           <div className="grid gap-4 sm:grid-cols-3">
             {/* Customer expected price */}
-            <div className="bg-white rounded-2xl p-4 border border-blue-100/50 shadow-xs">
-              <span className="text-xs text-slate-400 font-medium block">Müşteri Beyan Fiyatı</span>
+            <div className="bg-white rounded-xl p-4 border border-blue-100/50 shadow-xs">
+              <span className="text-xs text-slate-500 font-medium block">Müşteri Beyan Fiyatı</span>
               <span className="text-xl font-bold text-slate-700 block mt-1">
                 {data.customerPrice.toLocaleString("tr-TR")} TL
               </span>
             </div>
 
             {/* Expert company evaluation price */}
-            <div className="bg-white rounded-2xl p-4 border border-blue-100/50 shadow-xs ring-2 ring-blue-600 ring-offset-2">
+            <div className="bg-white rounded-xl p-4 border border-blue-100/50 shadow-xs ring-2 ring-blue-600 ring-offset-2">
               <span className="text-xs text-blue-600 font-semibold block">Nihai Fiyat Teklifi</span>
-              <span className="text-2xl font-extrabold text-blue-800 block mt-1">
+              <span className="text-2xl font-bold text-blue-800 block mt-1">
                 {data.companyPrice.toLocaleString("tr-TR")} TL
               </span>
             </div>
 
             {/* Price difference */}
-            <div className="bg-white rounded-2xl p-4 border border-blue-100/50 shadow-xs">
-              <span className="text-xs text-slate-400 font-medium block">Revizyon Farkı</span>
+            <div className="bg-white rounded-xl p-4 border border-blue-100/50 shadow-xs">
+              <span className="text-xs text-slate-500 font-medium block">Revizyon Farkı</span>
               <span className={`text-xl font-bold block mt-1 ${data.differenceAmount > 0 ? "text-amber-600" : "text-slate-700"}`}>
                 {data.differenceAmount > 0 ? `-${data.differenceAmount.toLocaleString("tr-TR")} TL` : "0 TL"}
               </span>
@@ -290,28 +288,28 @@ export default function ReconciliationTokenPage({ params }: { params: { token: s
 
         {/* Action Panel for customer choice */}
         {!isCompleted ? (
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
+          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
             <div>
               <h2 className="text-lg font-bold text-slate-800">Kararınız</h2>
-              <p className="text-xs text-slate-400 mt-0.5">Lütfen işlemi onaylayın veya reddedin.</p>
+              <p className="text-xs text-slate-500 mt-0.5">Lütfen işlemi onaylayın veya reddedin.</p>
             </div>
 
             {/* Terms and Conditions Acceptance */}
-            <label className="flex items-start gap-3 p-4 rounded-2xl border border-slate-100 bg-slate-50/50 cursor-pointer select-none">
+            <label className="flex items-start gap-3 p-4 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={termsAccepted}
                 onChange={(e) => setTermsAccepted(e.target.checked)}
                 className="mt-1 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
               />
-              <span className="text-xs text-slate-500 leading-relaxed">
+              <span className="text-xs text-slate-600 leading-relaxed">
                 Cihazın beyan ettiğim seri numarası/IMEI ile eşleştiğini doğrular; satışı onaylamam halinde dükkan tarafından hazırlanan <strong>İkinci El Cihaz Devir Sözleşmesi</strong> şartlarını ve cihaz mülkiyetinin yasal olarak dükkana devredilmesini kabul ederim.
               </span>
             </label>
 
             {/* Note Area */}
             <div className="space-y-1.5">
-              <label htmlFor="customer-note" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Notunuz (İsteğe Bağlı)</label>
+              <label htmlFor="customer-note" className="text-xs font-bold text-slate-500 block">Notunuz (İsteğe Bağlı)</label>
               <textarea
                 id="customer-note"
                 className="field text-sm"
@@ -342,27 +340,24 @@ export default function ReconciliationTokenPage({ params }: { params: { token: s
           </div>
         ) : (
           /* Thank You / Confirmed screen state */
-          <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm text-center space-y-4">
-            <div className={`h-16 w-16 rounded-full flex items-center justify-center mx-auto text-3xl ${isApproved ? "bg-emerald-50 text-emerald-500" : "bg-rose-50 text-rose-500"}`}>
-              {isApproved ? "✓" : "✗"}
-            </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-sm text-center space-y-4">
             <div>
               <h2 className="text-xl font-bold text-slate-800">
                 {isApproved ? "Mutabakat Onaylandı" : "Mutabakat Reddedildi"}
               </h2>
-              <p className="text-sm text-slate-500 mt-2 max-w-sm mx-auto">
+              <p className="text-sm text-slate-600 mt-2 max-w-sm mx-auto">
                 {isApproved
                   ? "Cihaz geri alım mutabakatını onayladınız. Sistem otomatik olarak ikinci el alış sözleşmesini oluşturmuş ve dükkana aktarmıştır. Ödeme işleminiz dükkan yetkilisi tarafından tamamlanacaktır."
                   : "Cihaz geri alım revize teklifini reddettiniz. İşlem sonlandırılmış olup dükkan yetkilisine bilgilendirme geçilmiştir. İlginiz için teşekkür ederiz."}
               </p>
             </div>
             {data.customerNote && (
-              <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100 max-w-md mx-auto text-left text-xs">
-                <strong className="text-slate-400 block uppercase mb-1">Bıraktığınız Not:</strong>
+              <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 max-w-md mx-auto text-left text-xs">
+                <strong className="text-slate-500 block mb-1">Bıraktığınız Not:</strong>
                 <span className="text-slate-600">{data.customerNote}</span>
               </div>
             )}
-            <div className="text-xs text-slate-400 pt-4 border-t border-slate-100">
+            <div className="text-xs text-slate-500 pt-4 border-t border-slate-100">
               VibeGSM Mutabakat Altyapısı Güvencesiyle
             </div>
           </div>

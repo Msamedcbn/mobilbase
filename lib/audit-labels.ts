@@ -1,0 +1,51 @@
+/** Denetim kayıtlarındaki işlem kodlarının mağazaya görünen adları. */
+export const AUDIT_ACTIONS: Record<string, string> = {
+  POS_CHECKOUT: "Satış yapıldı",
+  ORDER_PAID: "Ödeme alındı",
+  STOCK_ADD: "Stok eklendi",
+  STOCK_UPDATE: "Stok güncellendi",
+  STOCK_DELETE: "Stok silindi",
+  STOCK_ARCHIVE: "Stok arşivlendi",
+  STOCK_TRANSFER: "Şubeler arası transfer",
+  STOCK_COST_EVENT: "Stok maliyeti değişti",
+  STOCK_BULK_PRICE_UPDATE: "Toplu fiyat güncellendi",
+  DEVICE_CREATE: "Cihaz kaydedildi",
+  CUSTOMER_UPSERT: "Müşteri kaydedildi",
+  INVOICE_EMAILED: "Fatura e-postayla gönderildi",
+  BUYBACK_CREATE: "Cihaz alım teklifi açıldı",
+  BUYBACK_UPDATE: "Cihaz alımı güncellendi",
+  BUYBACK_APPROVE: "Cihaz alımı onaylandı",
+  BUYBACK_DELETE: "Cihaz alımı silindi",
+  BUYBACK_BULK_STATUS_UPDATE: "Cihaz alımlarının durumu değişti",
+  BUYBACK_RECONCILIATION_CREATE: "Mutabakat gönderildi",
+  PRICING_RULE_CREATE: "Alım fiyat kuralı eklendi",
+  PRICING_RULE_UPDATE: "Alım fiyat kuralı güncellendi",
+  PRICING_RULE_DELETE: "Alım fiyat kuralı silindi",
+  STAFF_PAYOUT_POSTED: "Personel ödemesi işlendi",
+  APPUSER_CREATE: "Kullanıcı eklendi",
+  APPUSER_UPDATE: "Kullanıcı güncellendi",
+  APPUSER_DELETE: "Kullanıcı silindi",
+  PASSWORD_RESET: "Şifre sıfırlandı",
+  ROLE_PERMISSIONS_UPDATE: "Rol yetkileri değişti",
+  SETTINGS_UPDATE: "Ayarlar güncellendi",
+  PDF_SETTINGS_UPDATE: "PDF ayarları güncellendi",
+};
+
+const AUDIT_ENTITIES: Record<string, string> = {
+  AppUser: "Kullanıcı",
+  BuybackDeal: "Cihaz alımı",
+  BuybackReconciliation: "Mutabakat",
+  BuybackWizardData: "Alım sihirbazı",
+  Customer: "Müşteri",
+  Device: "Cihaz",
+  OfferPricingRule: "Alım fiyat kuralı",
+  Product: "Ürün",
+  StaffPayoutRecord: "Personel ödemesi",
+  StockItem: "Stok",
+  SystemConfig: "Ayarlar",
+  SystemSettings: "Ayarlar",
+  Transaction: "Satış ve kasa",
+};
+
+export const auditActionLabel = (code: string) => AUDIT_ACTIONS[code] ?? code;
+export const auditEntityLabel = (code: string) => AUDIT_ENTITIES[code] ?? code;

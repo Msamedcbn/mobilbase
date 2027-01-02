@@ -9,7 +9,7 @@ import { isDbDisabledMode } from "@/lib/runtime-mode";
 import { localId, readLocalStore, writeLocalStore } from "@/lib/local-store";
 
 export async function GET(req: Request) {
-  const disabled = requireFeature(isBuybackOpsEnabled(), "Buyback operasyon modulu pasif");
+  const disabled = requireFeature(isBuybackOpsEnabled(), "Buyback operasyon modülü pasif");
   if (disabled) return disabled;
 
   const auth = requireRole(["ADMIN", "CASHIER", "TECHNICIAN"]);
@@ -61,7 +61,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const disabled = requireFeature(isBuybackOpsEnabled(), "Buyback operasyon modulu pasif");
+  const disabled = requireFeature(isBuybackOpsEnabled(), "Buyback operasyon modülü pasif");
   if (disabled) return disabled;
 
   const auth = requireRole(["ADMIN", "CASHIER"]);
@@ -94,7 +94,7 @@ export async function POST(req: Request) {
       };
       store.buybacks.unshift(item);
       await writeLocalStore(store);
-      return ok(item, 201, "Buyback kaydi olusturuldu");
+      return ok(item, 201, "Buyback kaydı oluşturuldu");
     }
 
     const customer = await prisma.customer.findFirst({
@@ -122,7 +122,7 @@ export async function POST(req: Request) {
       detail: `Status:${item.status}`,
     });
 
-    return ok(item, 201, "Buyback kaydi olusturuldu");
+    return ok(item, 201, "Buyback kaydı oluşturuldu");
   } catch (error) {
     return fail(getErrorMessage(error), getErrorCode(error), getErrorStatus(error));
   }

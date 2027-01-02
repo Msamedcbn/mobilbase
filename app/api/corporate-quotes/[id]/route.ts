@@ -5,7 +5,7 @@ import { readLocalStore, writeLocalStore } from "@/lib/local-store";
 import { requireRole } from "@/lib/auth";
 
 export async function PUT(req: Request, { params }: { params: { id: string } }) {
-  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER"]);
+  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER", "ACCOUNTANT"]);
   if (auth.error) return auth.error;
   const tenantId = auth.user.tenantId;
 
@@ -16,14 +16,14 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
 
     const allowed = ["DRAFT", "SENT", "APPROVED", "REJECTED", "CANCELED"];
     if (status && !allowed.includes(status)) {
-      return NextResponse.json({ error: "Gecersiz durum." }, { status: 400 });
+      return NextResponse.json({ error: "Geçersiz durum." }, { status: 400 });
     }
 
     if (isDbDisabledMode()) {
       const store = await readLocalStore();
       if (!store.corporateQuotes) store.corporateQuotes = [];
       const idx = store.corporateQuotes.findIndex((q) => q.id === params.id && q.tenantId === tenantId);
-      if (idx === -1) return NextResponse.json({ error: "Teklif bulunamadi." }, { status: 404 });
+      if (idx === -1) return NextResponse.json({ error: "Teklif bulunamadı." }, { status: 404 });
       const row = store.corporateQuotes[idx];
       if (status) row.status = status as any;
       if (note !== undefined) row.note = note;
@@ -34,7 +34,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
     }
 
     const existing = await prisma.corporateQuote.findFirst({ where: { id: params.id, tenantId } });
-    if (!existing) return NextResponse.json({ error: "Teklif bulunamadi." }, { status: 404 });
+    if (!existing) return NextResponse.json({ error: "Teklif bulunamadı." }, { status: 404 });
 
     const updated = await prisma.corporateQuote.update({
       where: { id: params.id },
@@ -46,6 +46,6 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
 
     return NextResponse.json(updated);
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Teklif guncellenemedi." }, { status: 500 });
+    return NextResponse.json({ error: error.message || "Teklif güncellenemedi." }, { status: 500 });
   }
 }

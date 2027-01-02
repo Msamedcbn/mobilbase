@@ -11,7 +11,7 @@ export async function PUT(req: Request, { params }: { params: { id: string; vari
   if (auth.error) return auth.error;
   const tenantId = auth.user.tenantId;
   if (auth.user?.role === "CASHIER") {
-    return fail("Fiyat/stok degisikligi icin admin yetkisi gerekir", "FORBIDDEN", 403);
+    return fail("Fiyat/stok değişikliği için admin yetkisi gerekir", "FORBIDDEN", 403);
   }
 
   let data: ReturnType<typeof productVariantUpdateSchema.parse>;
@@ -24,7 +24,7 @@ export async function PUT(req: Request, { params }: { params: { id: string; vari
   if (isDbDisabledMode()) {
     const store = await readLocalStore();
     const variant = (store.productVariants || []).find((v) => v.id === params.variantId && v.productId === params.id && v.tenantId === tenantId);
-    if (!variant) return fail("Varyant bulunamadi", "NOT_FOUND", 404);
+    if (!variant) return fail("Varyant bulunamadı", "NOT_FOUND", 404);
     if (data.size !== undefined) variant.size = data.size;
     if (data.color !== undefined) variant.color = data.color;
     if (data.stock !== undefined) variant.stock = data.stock;
@@ -32,17 +32,17 @@ export async function PUT(req: Request, { params }: { params: { id: string; vari
     if (data.salePrice !== undefined) variant.salePrice = data.salePrice;
     variant.updatedAt = new Date().toISOString();
     await writeLocalStore(store);
-    return ok(variant, 200, "Varyant guncellendi");
+    return ok(variant, 200, "Varyant güncellendi");
   }
 
   const existing = await prisma.productVariant.findFirst({ where: { id: params.variantId, productId: params.id, tenantId } });
-  if (!existing) return fail("Varyant bulunamadi", "NOT_FOUND", 404);
+  if (!existing) return fail("Varyant bulunamadı", "NOT_FOUND", 404);
 
   const variant = await prisma.productVariant.update({
     where: { id: params.variantId },
     data,
   });
-  return ok(variant, 200, "Varyant guncellendi");
+  return ok(variant, 200, "Varyant güncellendi");
 }
 
 export async function DELETE(_: Request, { params }: { params: { id: string; variantId: string } }) {
@@ -53,14 +53,14 @@ export async function DELETE(_: Request, { params }: { params: { id: string; var
   if (isDbDisabledMode()) {
     const store = await readLocalStore();
     const exists = (store.productVariants || []).some((v) => v.id === params.variantId && v.productId === params.id && v.tenantId === tenantId);
-    if (!exists) return fail("Varyant bulunamadi", "NOT_FOUND", 404);
+    if (!exists) return fail("Varyant bulunamadı", "NOT_FOUND", 404);
     store.productVariants = (store.productVariants || []).filter((v) => v.id !== params.variantId);
     await writeLocalStore(store);
     return ok({ ok: true }, 200, "Varyant silindi");
   }
 
   const existing = await prisma.productVariant.findFirst({ where: { id: params.variantId, productId: params.id, tenantId } });
-  if (!existing) return fail("Varyant bulunamadi", "NOT_FOUND", 404);
+  if (!existing) return fail("Varyant bulunamadı", "NOT_FOUND", 404);
 
   await prisma.productVariant.delete({ where: { id: params.variantId } });
   return ok({ ok: true }, 200, "Varyant silindi");

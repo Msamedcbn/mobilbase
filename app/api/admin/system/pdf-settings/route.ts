@@ -29,6 +29,6 @@ export async function POST(req: Request) {
     detail: `template1DealerName:${parsed.data.template1DealerName}`,
   });
 
-  return ok(parsed.data, 200, "PDF ayarlari kaydedildi");
+  return ok(parsed.data, 200, "PDF ayarları kaydedildi");
 }
 

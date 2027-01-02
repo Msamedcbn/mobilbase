@@ -68,20 +68,20 @@ export default function CustomerQuickAddModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-      <div className="w-full max-w-lg bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+      <div className="w-full max-w-lg bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-6">
         <div>
           <h3 className="text-xl font-bold text-slate-900">Yeni Müşteri Ekle</h3>
-          <p className="text-sm text-slate-500 mt-1">Sisteme yeni bir müşteri kaydı oluşturun.</p>
+          <p className="text-sm text-slate-600 mt-1">Sisteme yeni bir müşteri kaydı oluşturun.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-500 uppercase mb-2">Ad Soyad *</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-2">Ad Soyad *</label>
               <input
                 type="text"
-                className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="örn. Ahmet Yılmaz"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
@@ -91,10 +91,10 @@ export default function CustomerQuickAddModal({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-500 uppercase mb-2">Telefon *</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-2">Telefon *</label>
               <input
                 type="tel"
-                className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="örn. 05551234567"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -105,10 +105,10 @@ export default function CustomerQuickAddModal({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-500 uppercase mb-2">E-posta</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-2">E-posta</label>
               <input
                 type="email"
-                className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="örn. ahmet@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -116,11 +116,11 @@ export default function CustomerQuickAddModal({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-500 uppercase mb-2">T.C. Kimlik No</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-2">T.C. Kimlik No</label>
               <input
                 type="text"
                 maxLength={11}
-                className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-mono"
+                className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent tabular-nums"
                 placeholder="11 haneli T.C. No"
                 value={nationalId}
                 onChange={(e) => setNationalId(e.target.value)}
@@ -129,10 +129,10 @@ export default function CustomerQuickAddModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-500 uppercase mb-2">Başlangıç Veresiye Limiti (TL)</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-2">Başlangıç Veresiye Limiti (TL)</label>
             <input
               type="number"
-              className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-mono"
+              className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent tabular-nums"
               placeholder="örn. 5000"
               value={creditLimit}
               onChange={(e) => setCreditLimit(e.target.value)}
@@ -142,9 +142,9 @@ export default function CustomerQuickAddModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-500 uppercase mb-2">Özel Notlar</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-2">Özel Notlar</label>
             <textarea
-              className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent h-20 resize-none"
+              className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent h-20 resize-none"
               placeholder="Müşteri hakkında notlar girin..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
@@ -155,14 +155,14 @@ export default function CustomerQuickAddModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm text-slate-500 hover:text-slate-900 transition-colors"
+              className="px-4 py-2 text-sm text-slate-600 hover:text-slate-900 transition-colors"
             >
               Vazgeç
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-sm font-bold rounded-xl transition-all"
+              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white text-sm font-bold rounded-xl transition-all"
             >
               {saving ? "Kaydediliyor..." : "Kaydet"}
             </button>

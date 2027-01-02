@@ -5,7 +5,7 @@ import { localId, readLocalStore, writeLocalStore } from "@/lib/local-store";
 import { requireRole } from "@/lib/auth";
 
 export async function GET() {
-  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER"]);
+  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER", "ACCOUNTANT"]);
   if (auth.error) return auth.error;
   const tenantId = auth.user.tenantId;
 
@@ -25,7 +25,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER"]);
+  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER", "ACCOUNTANT"]);
   if (auth.error) return auth.error;
   const tenantId = auth.user.tenantId;
 
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
     const taxRate = Number(body.taxRate || 0);
     const note = body.note ? String(body.note) : null;
 
-    if (!companyName) return NextResponse.json({ error: "Firma adi zorunludur." }, { status: 400 });
+    if (!companyName) return NextResponse.json({ error: "Firma adı zorunludur." }, { status: 400 });
     if (items.length === 0) return NextResponse.json({ error: "En az 1 kalem girilmelidir." }, { status: 400 });
 
     const subtotal = items.reduce((sum: number, it: any) => sum + Number(it.quantity || 0) * Number(it.unitPrice || 0), 0);

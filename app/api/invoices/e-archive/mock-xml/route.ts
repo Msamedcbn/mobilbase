@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
   <cbc:UUID>${uuid}</cbc:UUID>
   <cbc:IssueDate>${new Date().toISOString().slice(0, 10)}</cbc:IssueDate>
   <cbc:IssueTime>${new Date().toTimeString().slice(0, 8)}</cbc:IssueTime>
-  <cbc:InvoiceTypeCode>SATIS</cbc:InvoiceTypeCode>
+  <cbc:InvoiceTypeCode>SATIŞ</cbc:InvoiceTypeCode>
   <cbc:DocumentCurrencyCode>TRY</cbc:DocumentCurrencyCode>
   <cac:Signature>
     <cbc:ID SchemeID="VKN">8760054321</cbc:ID>
@@ -57,19 +57,19 @@ export async function GET(req: NextRequest) {
   <cac:AccountingSupplierParty>
     <cac:Party>
       <cac:PartyName>
-        <cbc:Name>VibeGSM Iletisim Ltd. Sti.</cbc:Name>
+        <cbc:Name>VibeGSM İletişim Ltd. Sti.</cbc:Name>
       </cac:PartyName>
       <cac:PostalAddress>
         <cbc:StreetName>Cafaraga Mah. Muvakkithane Cad. No:12/A</cbc:StreetName>
-        <cbc:CitySubdivisionName>Kadikoy</cbc:CitySubdivisionName>
+        <cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>
         <cbc:CityName>Istanbul</cbc:CityName>
         <cbc:Country>
-          <cbc:Name>Turkiye</cbc:Name>
+          <cbc:Name>Türkiye</cbc:Name>
         </cbc:Country>
       </cac:PostalAddress>
       <cac:PartyTaxScheme>
         <cac:TaxScheme>
-          <cbc:Name>Kadikoy V.D.</cbc:Name>
+          <cbc:Name>Kadıköy V.D.</cbc:Name>
         </cac:TaxScheme>
       </cac:PartyTaxScheme>
     </cac:Party>
@@ -82,7 +82,7 @@ export async function GET(req: NextRequest) {
       <cac:PostalAddress>
         <cbc:CityName>Istanbul</cbc:CityName>
         <cbc:Country>
-          <cbc:Name>Turkiye</cbc:Name>
+          <cbc:Name>Türkiye</cbc:Name>
         </cbc:Country>
       </cac:PostalAddress>
     </cac:Party>

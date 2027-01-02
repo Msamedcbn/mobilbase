@@ -39,7 +39,7 @@ export type LocalStore = {
   buybackCatalog?: Array<{ id: string; category: string; brand: string; model: string; basePrice: number; minPrice: number; questionSetJson: string; requiresSerialNumber?: boolean }>;
   reconciliations: Array<{ id: string; token: string; buybackDealId: string; customerPrice: number; companyPrice: number; differenceAmount: number; status: "SENT" | "VIEWED" | "APPROVED" | "REJECTED" | "EXPIRED"; tokenExpiresAt: string; customerNote: string | null }>;
   notifications?: Array<{ id: string; buybackDealId: string; eventType: string; recipient: string; subject: string; bodyHtml: string; status: "QUEUED" | "SENT" | "FAILED"; errorMessage: string | null; contextJson: string | null; createdAt: string; sentAt: string | null }>;
-  accountEntries?: Array<{ id: string; customerId: string; type: "DEBIT" | "CREDIT"; amount: number; description: string | null; createdAt: string; bankAccountId?: string | null }>;
+  accountEntries?: Array<{ id: string; customerId: string; type: "DEBIT" | "CREDIT"; amount: number; description: string | null; createdAt: string; dueDate?: string | null; bankAccountId?: string | null }>;
   branches: Array<{ id: string; tenantId?: string | null; name: string; address: string | null; phone: string | null }>;
   productBranchStocks?: Array<{ id: string; productId: string; branchId: string; stock: number; price?: number | null }>;
   transactions: Array<{ id: string; tenantId?: string | null; transactionNo: string; type: "INCOME" | "EXPENSE"; paymentMethod: "CASH" | "CREDIT_CARD" | "ON_ACCOUNT" | "INSTALLMENT"; customerId: string | null; totalAmount: number; note: string | null; createdAt: string; branchId?: string | null; bankAccountId?: string | null; groupNo?: string | null; soldByUserId?: string | null }>;
@@ -286,7 +286,7 @@ const seedStore: LocalStore = {
   users: [
     {
       id: "demo-user-admin",
-      fullName: "Sistem Yoneticisi",
+      fullName: "Sistem Yöneticisi",
       email: "admin@vibegsm.local",
       role: "ADMIN",
       passwordHash: "$2a$10$XUa5B09N/qf9pE4a1hGZxe/zUu9r.b91YyP9fL6gU8Z4R8yTz6H0G",
@@ -296,7 +296,7 @@ const seedStore: LocalStore = {
       updatedAt: new Date().toISOString(),
     }
   ],
-  customers: [{ id: "demo-cust-1", nationalId: "11111111111", fullName: "Demo Musteri", phone: "5550000000", email: null, notes: null, creditLimit: 5000 }],
+  customers: [{ id: "demo-cust-1", nationalId: "11111111111", fullName: "Demo Müşteri", phone: "5550000000", email: null, notes: null, creditLimit: 5000 }],
   devices: [{ id: "demo-dev-1", customerId: "demo-cust-1", brand: "Apple", model: "iPhone 13", storage: "128GB", imei: "355555555555555", serialNumber: "C39XYZ123ABC", color: null, conditionNote: null, isSecondHandStock: true }],
   buybacks: [{
     id: "demo-buy-1",
@@ -306,7 +306,7 @@ const seedStore: LocalStore = {
     agreedPrice: null,
     status: "DRAFT",
     reconciliationStatus: "NONE",
-    evaluationNote: "DB disabled demo kaydi",
+    evaluationNote: "DB disabled demo kaydı",
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   }],
@@ -466,7 +466,7 @@ const seedStore: LocalStore = {
     repairTemplate: null,
     veresiyeTemplate: null,
     installmentTemplate: null,
-    expenseTypes: ["Kira", "Fatura", "Maas", "Mal Alimi", "Diger"],
+    expenseTypes: ["Kira", "Fatura", "Maaş", "Mal Alımı", "Diğer"],
   },
   stockItems: [
     { id: "stock-item-1", sku: "SKU-IP11-SCR", name: "iPhone 11 Uyumlu A+ Ekran Modülü", category: "Yedek Parça", quantity: 12, purchasePrice: 450, salePrice: 1200, minThreshold: 5, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },

@@ -133,7 +133,7 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
   if (isDbDisabledMode()) {
     const store = await readLocalStore();
     const item = (store.stockItems || []).find((x) => x.id === params.id && x.tenantId === tenantId);
-    if (!item) return NextResponse.json({ error: "Urun bulunamadi." }, { status: 404 });
+    if (!item) return NextResponse.json({ error: "Ürün bulunamadı." }, { status: 404 });
 
     const events = (store.stockCostEvents || [])
       .filter((e) => e.stockItemId === params.id)
@@ -143,10 +143,10 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
   }
 
   const resolvedId = await resolveStockItemId(params.id, tenantId);
-  if (!resolvedId) return NextResponse.json({ error: "Urun bulunamadi." }, { status: 404 });
+  if (!resolvedId) return NextResponse.json({ error: "Ürün bulunamadı." }, { status: 404 });
 
   const item = await prisma.stockItem.findFirst({ where: { id: resolvedId, tenantId } });
-  if (!item) return NextResponse.json({ error: "Urun bulunamadi." }, { status: 404 });
+  if (!item) return NextResponse.json({ error: "Ürün bulunamadı." }, { status: 404 });
 
   const events = await prisma.stockCostEvent.findMany({
     where: { stockItemId: resolvedId },
@@ -181,11 +181,11 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     ];
 
     if (!allowed.includes(type)) {
-      return NextResponse.json({ error: "Gecersiz hareket tipi." }, { status: 400 });
+      return NextResponse.json({ error: "Geçersiz hareket tipi." }, { status: 400 });
     }
 
     if (!Number.isFinite(amount) || amount < 0) {
-      return NextResponse.json({ error: "Tutar gecersiz." }, { status: 400 });
+      return NextResponse.json({ error: "Tutar geçersiz." }, { status: 400 });
     }
 
     if (isDbDisabledMode()) {
@@ -198,12 +198,12 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         note,
         referenceNo,
       });
-      if (!localResult) return NextResponse.json({ error: "Urun bulunamadi." }, { status: 404 });
+      if (!localResult) return NextResponse.json({ error: "Ürün bulunamadı." }, { status: 404 });
       return NextResponse.json(localResult, { status: 201 });
     }
 
     const resolvedId = await resolveStockItemId(params.id, tenantId);
-    if (!resolvedId) return NextResponse.json({ error: "Urun bulunamadi." }, { status: 404 });
+    if (!resolvedId) return NextResponse.json({ error: "Ürün bulunamadı." }, { status: 404 });
 
     const result = await prisma.$transaction(async (tx) => {
       const item = await tx.stockItem.findFirst({ where: { id: resolvedId, tenantId } });
@@ -233,7 +233,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       return { updated, event };
     });
 
-    if (!result) return NextResponse.json({ error: "Urun bulunamadi." }, { status: 404 });
+    if (!result) return NextResponse.json({ error: "Ürün bulunamadı." }, { status: 404 });
 
     try {
       await writeAuditLog({

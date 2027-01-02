@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { requireRole } from "@/lib/auth";
+import { requireRole, getEffectiveTenantId } from "@/lib/auth";
 import { getErrorCode, getErrorMessage, getErrorStatus } from "@/lib/errors";
 import { fail, ok } from "@/lib/api-response";
 import { isDbDisabledMode } from "@/lib/runtime-mode";
@@ -14,57 +14,44 @@ export async function POST(req: Request) {
   if (disabled) return disabled;
 
   try {
-    const { transactionNo, totalAmount, customerId } = await req.json();
-
-    if (!transactionNo || totalAmount === undefined) {
-      return fail("İşlem numarası ve toplam tutar zorunludur", "VALIDATION", 400);
-    }
+    const { transactionNo } = await req.json();
+    if (!transactionNo) return fail("İşlem numarası zorunludur", "VALIDATION", 400);
 
     const invoiceUuid = crypto.randomUUID();
     const invoiceNo = `GIB${new Date().getFullYear()}${Math.floor(100000000 + Math.random() * 900000000)}`;
     const signedAt = new Date().toISOString();
 
+    const sample = {
+      success: true,
+      invoiceUuid,
+      invoiceNo,
+      signedAt,
+      xmlUrl: null,
+      gibStatus: "GONDERILMEDI",
+      message: "Deneme kaydı oluşturuldu; Gelir İdaresi'ne gönderilmedi.",
+    };
     if (isDbDisabledMode()) {
-      return ok({
-        success: true,
-        invoiceUuid,
-        invoiceNo,
-        signedAt,
-        xmlUrl: `/api/invoices/e-archive/mock-xml?uuid=${invoiceUuid}`,
-        pdfUrl: `/api/invoices/e-archive/mock-pdf?uuid=${invoiceUuid}`,
-        gibStatus: "ONAYLANDI",
-        message: "e-Arşiv Fatura GİB portalında imzalanarak onaylandı.",
-      });
+      return ok({ ...sample, pdfUrl: `/api/invoices/e-archive/mock-pdf?uuid=${invoiceUuid}` });
     }
 
-    // In DB mode, we can create/update the Invoice model as marked with this GİB metadata!
-    // Let's check if an Invoice record exists or create a new one.
-    const existingTransaction = await prisma.transaction.findFirst({
-      where: { transactionNo },
-    });
+    // Müşteri ve tutar ekrandan değil, mağazanın kendi satış kaydından alınır.
+    const tenantId = await getEffectiveTenantId(auth.user);
+    const sale = await prisma.transaction.findFirst({ where: { transactionNo, tenantId } });
+    if (!sale) return fail("Satış kaydı bulunamadı", "NOT_FOUND", 404);
+    if (!sale.customerId) return fail("Fatura için satışta müşteri seçilmiş olmalı", "VALIDATION", 400);
 
     const invoice = await prisma.invoice.create({
       data: {
-        customerId: customerId || "demo-cust-1", // Fallback or search customer from transaction
+        customerId: sale.customerId,
+        tenantId,
         invoiceNo,
-        totalAmount,
-        paidAmount: totalAmount,
+        totalAmount: sale.totalAmount,
+        paidAmount: sale.totalAmount,
         dueAmount: 0,
         issuedAt: signedAt,
       },
     });
-
-    return ok({
-      success: true,
-      invoiceUuid,
-      invoiceNo,
-      invoiceId: invoice.id,
-      signedAt,
-      xmlUrl: `/api/invoices/e-archive/mock-xml?uuid=${invoiceUuid}`,
-      pdfUrl: `/api/invoices/e-archive/mock-pdf?uuid=${invoiceUuid}`,
-      gibStatus: "ONAYLANDI",
-      message: "e-Arşiv Fatura GİB portalında imzalanarak onaylandı.",
-    });
+    return ok({ ...sample, invoiceId: invoice.id, pdfUrl: `/api/invoices/e-archive/mock-pdf?uuid=${invoice.id}` });
   } catch (error) {
     return fail(getErrorMessage(error), getErrorCode(error), getErrorStatus(error));
   }

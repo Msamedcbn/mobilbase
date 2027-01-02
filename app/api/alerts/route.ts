@@ -4,6 +4,7 @@ import { fail, ok } from "@/lib/api-response";
 import { getErrorMessage } from "@/lib/errors";
 import { readLocalStore } from "@/lib/local-store";
 import { isDbDisabledMode } from "@/lib/runtime-mode";
+import { dateOnly, todayIso } from "@/lib/studio-date";
 import { listInstallmentSales } from "@/lib/installment-sales";
 
 export type CriticalStockAlert = {
@@ -50,24 +51,25 @@ export async function GET() {
   const tenantId = await getEffectiveTenantId(user);
 
   try {
-    const now = new Date();
+    const today = todayIso();
+    // Vade günü henüz geçmiş sayılmaz; gecikme ertesi gün başlar.
+    const isOverdue = (dueDate: unknown) => Boolean(dueDate) && dateOnly(dueDate) < today;
+    const store = isDbDisabledMode() ? await readLocalStore() : null;
 
-    const stockItems = await prisma.stockItem.findMany({
-      where: {
-        tenantId,
-        isCatalog: false,
-        isActive: true,
-        minThreshold: { gt: 0 },
-      },
-      select: { id: true, name: true, sku: true, quantity: true, minThreshold: true },
-    });
+    const stockItems = store
+      ? store.stockItems.filter(
+          (s) => (s.tenantId ?? null) === tenantId && !s.isCatalog && (s.minThreshold ?? 0) > 0,
+        )
+      : await prisma.stockItem.findMany({
+          where: { tenantId, isCatalog: false, isActive: true, minThreshold: { gt: 0 } },
+          select: { id: true, name: true, sku: true, quantity: true, minThreshold: true },
+        });
     const criticalStock: CriticalStockAlert[] = stockItems
       .filter((s) => s.quantity <= s.minThreshold)
       .map((s) => ({ type: "CRITICAL_STOCK", id: s.id, name: s.name, sku: s.sku, quantity: s.quantity, minThreshold: s.minThreshold }));
 
     // Same source as app/api/installments/route.ts, so the two screens never
     // disagree about what's overdue.
-    const store = isDbDisabledMode() ? await readLocalStore() : null;
     const installmentSales = store ? store.installmentSales || [] : await listInstallmentSales(tenantId);
     const installmentCustomers = store
       ? store.customers
@@ -80,7 +82,7 @@ export async function GET() {
       if (sale.tenantId !== tenantId) continue;
       const customer = sale.customerId ? installmentCustomers.find((c) => c.id === sale.customerId) : null;
       for (const inst of sale.installments || []) {
-        if (inst.status === "UNPAID" && new Date(inst.dueDate) < now) {
+        if (inst.status === "UNPAID" && isOverdue(inst.dueDate)) {
           overdueInstallments.push({
             type: "OVERDUE_INSTALLMENT",
             id: inst.id,
@@ -98,39 +100,37 @@ export async function GET() {
     // A customer's overdue veresiye balance: any DEBIT entry past its due date,
     // rolled up to the customer's current net balance (DEBIT - CREDIT) so a
     // since-paid entry doesn't still show as owing.
-    const overdueDebits = await prisma.accountEntry.findMany({
-      where: {
-        customer: { tenantId },
-        type: "DEBIT",
-        dueDate: { lt: now },
-      },
-      select: { customerId: true, dueDate: true, customer: { select: { fullName: true } } },
-    });
-    const earliestDueByCustomer = new Map<string, { name: string; dueDate: Date }>();
-    for (const d of overdueDebits) {
-      const existing = earliestDueByCustomer.get(d.customerId);
-      if (!existing || (d.dueDate && d.dueDate < existing.dueDate)) {
-        earliestDueByCustomer.set(d.customerId, { name: d.customer.fullName, dueDate: d.dueDate! });
+    const shopCustomers = new Map((store?.customers ?? []).filter((c) => (c.tenantId ?? null) === tenantId).map((c) => [c.id, c.fullName]));
+    const entries = store
+      ? (store.accountEntries ?? [])
+          .filter((e) => shopCustomers.has(e.customerId))
+          .map((e) => ({ ...e, customer: { fullName: shopCustomers.get(e.customerId)! } }))
+      : await prisma.accountEntry.findMany({
+          where: { customer: { tenantId, accountEntries: { some: { type: "DEBIT", dueDate: { lt: new Date() } } } } },
+          select: { customerId: true, type: true, amount: true, dueDate: true, customer: { select: { fullName: true } } },
+        });
+    const accounts = new Map<string, { name: string; balance: number; dueDate: string | null }>();
+    for (const entry of entries) {
+      const account = accounts.get(entry.customerId) ?? { name: entry.customer.fullName, balance: 0, dueDate: null };
+      account.balance += entry.type === "DEBIT" ? Number(entry.amount) : -Number(entry.amount);
+      if (entry.type === "DEBIT" && isOverdue(entry.dueDate)) {
+        const due = dateOnly(entry.dueDate);
+        if (!account.dueDate || due < account.dueDate) account.dueDate = due;
       }
+      accounts.set(entry.customerId, account);
     }
 
     const overdueCredit: OverdueCreditAlert[] = [];
-    for (const [customerId, info] of earliestDueByCustomer) {
-      const entries = await prisma.accountEntry.findMany({
-        where: { customerId },
-        select: { type: true, amount: true },
+    for (const [customerId, account] of accounts) {
+      if (!account.dueDate || account.balance <= 0) continue;
+      overdueCredit.push({
+        type: "OVERDUE_CREDIT",
+        id: customerId,
+        customerId,
+        customerName: account.name,
+        balance: account.balance,
+        dueDate: account.dueDate,
       });
-      const balance = entries.reduce((sum, e) => sum + (e.type === "DEBIT" ? Number(e.amount) : -Number(e.amount)), 0);
-      if (balance > 0) {
-        overdueCredit.push({
-          type: "OVERDUE_CREDIT",
-          id: customerId,
-          customerId,
-          customerName: info.name,
-          balance,
-          dueDate: info.dueDate.toISOString(),
-        });
-      }
     }
     overdueCredit.sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
 

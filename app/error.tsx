@@ -11,7 +11,7 @@ export default function GlobalError({
     <html lang="tr">
       <body>
         <section className="panel" style={{ maxWidth: 720, margin: "3rem auto", padding: "1rem" }}>
-          <h2 className="page-title">Beklenmeyen bir hata olustu</h2>
+          <h2 className="page-title">Beklenmeyen bir hata oluştu</h2>
           <p style={{ color: "#64748b" }}>
             Uygulama oturumu yenilendi ama hata devam ediyor. Sayfayi tekrar deneyin.
           </p>

@@ -13,10 +13,10 @@ export async function GET(_req: Request, { params }: { params: Params }) {
   try {
     const templateNo = Number(params.templateNo);
     if (![1, 2, 3].includes(templateNo)) {
-      return fail("Gecersiz template numarasi", "VALIDATION", 400);
+      return fail("Geçersiz template numarası", "VALIDATION", 400);
     }
     const payload = await getBuybackPdfPayloadByDealId(params.dealId);
-    if (!payload) return fail("Buyback kaydi bulunamadi", "NOT_FOUND", 404);
+    if (!payload) return fail("Buyback kaydı bulunamadı", "NOT_FOUND", 404);
 
     const file = await generateBuybackPdfTemplate(payload, templateNo as 1 | 2 | 3);
     return new Response(new Uint8Array(file.content), {

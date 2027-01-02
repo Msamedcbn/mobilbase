@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { signSessionTokenEdge, verifySessionTokenEdge } from "@/lib/session-edge";
 import { SESSION_STATE_HEADER, renewSession } from "@/lib/session-policy";
 import { getInternalToken } from "@/lib/internal-token";
+import { accessOf, canCallApi, canOpen } from "@/lib/shop-nav";
 import { getCachedTenantStatus, setCachedTenantStatus } from "@/lib/tenant-status-cache";
 
 const PUBLIC_PATHS = [
@@ -66,55 +67,6 @@ async function readVerifiedSession(token: string) {
   return (await verifySessionTokenEdge(token)) as any;
 }
 
-function getModuleFromPath(path: string): "pos" | "repairs" | "stock" | "invoicing" | "buyback" | null {
-  const cleanPath = path.toLowerCase();
-
-  if (cleanPath.startsWith("/pos") || cleanPath.startsWith("/api/pos")) {
-    return "pos";
-  }
-  if (cleanPath.startsWith("/buyback") || cleanPath.startsWith("/api/buyback")) {
-    return "buyback";
-  }
-  if (
-    cleanPath.startsWith("/tamir-takip") ||
-    cleanPath.startsWith("/parca-fiyatlari") ||
-    cleanPath.startsWith("/servis") ||
-    cleanPath.startsWith("/api/repairs") ||
-    cleanPath.startsWith("/api/devices") ||
-    cleanPath.startsWith("/api/device-models")
-  ) {
-    return "repairs";
-  }
-  if (
-    cleanPath.startsWith("/stok") ||
-    cleanPath.startsWith("/seri-no-takip") ||
-    cleanPath.startsWith("/distributor-ithalat") ||
-    cleanPath.startsWith("/api/products") ||
-    cleanPath.startsWith("/api/stock-items") ||
-    cleanPath.startsWith("/api/distributors") ||
-    cleanPath.startsWith("/api/trade-in")
-  ) {
-    return "stock";
-  }
-  if (
-    cleanPath.startsWith("/musteriler-veresiye") ||
-    cleanPath.startsWith("/banka") ||
-    cleanPath.startsWith("/taksit-yonetimi") ||
-    cleanPath.startsWith("/giderler") ||
-    cleanPath.startsWith("/vadeli-alis-borclari") ||
-    cleanPath.startsWith("/api/invoices") ||
-    cleanPath.startsWith("/api/banks") ||
-    cleanPath.startsWith("/api/expenses") ||
-    cleanPath.startsWith("/api/installments") ||
-    cleanPath.startsWith("/api/account-entries") ||
-    cleanPath.startsWith("/api/supplier-debts")
-  ) {
-    return "invoicing";
-  }
-  
-  return null;
-}
-
 export async function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
   const requestId = req.headers.get("x-request-id") ?? crypto.randomUUID();
@@ -127,8 +79,11 @@ export async function middleware(req: NextRequest) {
   // token (`?t=`) and returns 401/404 on a bad/missing one — middleware just
   // avoids blocking the anonymous request before it gets there. Only GET is
   // let through; PUT/DELETE on the same path still require a real session.
+  // The fee summary linked from that page checks the same token itself.
   const isPublicRepairTrackingRequest =
-    req.method === "GET" && path.startsWith("/api/repairs/") && req.nextUrl.searchParams.has("t");
+    req.method === "GET" &&
+    (path.startsWith("/api/repairs/") || path === "/api/invoices/e-archive/mock-pdf") &&
+    req.nextUrl.searchParams.has("t");
 
   if (path === "/" || isPublicRepairTrackingRequest || PUBLIC_PATHS.some((p) => path.startsWith(p))) {
     const response = NextResponse.next({ request: { headers: requestHeaders } });
@@ -194,7 +149,7 @@ export async function middleware(req: NextRequest) {
     if (user.role !== "PLATFORM_OWNER" && user.role !== "STUDIO_OPERATOR") {
       if (path.startsWith("/api/")) {
         return NextResponse.json(
-          { error: "Bu islem icin yetkiniz yok" },
+          { error: "Bu işlem için yetkiniz yok" },
           { status: 403, headers: { "x-request-id": requestId, [SESSION_STATE_HEADER]: "wrong-account" } }
         );
       }
@@ -242,7 +197,7 @@ export async function middleware(req: NextRequest) {
           if (Number(user.sessionEpoch ?? 0) !== statusPayload.sessionEpoch) {
             if (path.startsWith("/api/")) {
               return NextResponse.json(
-                { error: "Oturumunuz sonlandirilmis. Lutfen tekrar giris yapin." },
+                { error: "Oturumunuz sonlandırılmış. Lütfen tekrar giriş yapın." },
                 { status: 401, headers: { "x-request-id": requestId, [SESSION_STATE_HEADER]: "expired" } }
               );
             }
@@ -255,7 +210,7 @@ export async function middleware(req: NextRequest) {
           if (statusPayload.frozen === true) {
             if (path.startsWith("/api/")) {
               return NextResponse.json(
-                { error: "Bu tenant dondurulmustur. Erisim gecici olarak kapatilmistir." },
+                { error: "Firma hesabınız donduruldu, erişim geçici olarak kapalı." },
                 { status: 403, headers: { "x-request-id": requestId } }
               );
             }
@@ -269,7 +224,7 @@ export async function middleware(req: NextRequest) {
           if (statusPayload?.userActive === false) {
             if (path.startsWith("/api/")) {
               return NextResponse.json(
-                { error: "Hesabiniz devre disi birakilmis." },
+                { error: "Hesabınız devre dışı bırakılmış." },
                 { status: 403, headers: { "x-request-id": requestId } }
               );
             }
@@ -304,7 +259,7 @@ export async function middleware(req: NextRequest) {
         }
         if (path.startsWith("/api/")) {
           return NextResponse.json(
-            { error: "Yonetimsel islemler icin yetkiniz bulunmamaktadir." },
+            { error: "Yönetim işlemleri için yetkiniz yok." },
             { status: 403, headers: { "x-request-id": requestId } }
           );
         }
@@ -313,51 +268,20 @@ export async function middleware(req: NextRequest) {
         return response;
       }
 
-      // Check branch management routes with role permissions
-      const isBranchPath =
-        path.startsWith("/subeler") ||
-        path.startsWith("/personel-yonetimi") ||
-        path.startsWith("/api/branches");
-      if (isBranchPath) {
-        const rolePermissions = user.rolePermissions || {};
-        const activeModules = user.activeModules || {};
-        const perms = rolePermissions[user.role] || [];
-        const hasBranchPermission = perms.includes("branches") || perms.includes("stock");
-        const isBranchModuleActive = activeModules.branches !== false && activeModules.stock !== false;
-
-        if (!hasBranchPermission || !isBranchModuleActive) {
-          if (path.startsWith("/api/")) {
-            return NextResponse.json(
-              { error: "Sube yonetimi icin yetkiniz bulunmamaktadir." },
-              { status: 403, headers: { "x-request-id": requestId } }
-            );
-          }
-          const url = new URL("/unauthorized", req.url);
-          const response = NextResponse.redirect(url, { headers: { "x-request-id": requestId } });
-          return response;
+      // Abonelik sayfası herkese açık: süresi dolan denemede çalışan da ödemeyi başlatabiliyor.
+      const allowed =
+        path.startsWith("/ayarlar/abonelik") ||
+        (path.startsWith("/api/") ? canCallApi(accessOf(user), req.method, path) : canOpen(accessOf(user), path));
+      if (!allowed) {
+        if (path.startsWith("/api/")) {
+          return NextResponse.json(
+            { error: "Bu bölüm için yetkiniz yok. Mağaza yöneticinizden yetki isteyebilirsiniz." },
+            { status: 403, headers: { "x-request-id": requestId } }
+          );
         }
-      }
-
-      // Check module restrictions
-      const module = getModuleFromPath(path);
-      if (module) {
-        const activeModules = user.activeModules || {};
-        const rolePermissions = user.rolePermissions || {};
-
-        const isModuleActive = activeModules[module] !== false;
-        const hasRolePermission = (rolePermissions[user.role] || []).includes(module);
-
-        if (!isModuleActive || !hasRolePermission) {
-          if (path.startsWith("/api/")) {
-            return NextResponse.json(
-              { error: `Bu modüle (${module}) erişim yetkiniz bulunmamaktadır.` },
-              { status: 403, headers: { "x-request-id": requestId } }
-            );
-          }
-          const url = new URL("/unauthorized", req.url);
-          const response = NextResponse.redirect(url, { headers: { "x-request-id": requestId } });
-          return response;
-        }
+        const url = new URL("/unauthorized", req.url);
+        const response = NextResponse.redirect(url, { headers: { "x-request-id": requestId } });
+        return response;
       }
     }
   } catch (err) {
@@ -366,7 +290,7 @@ export async function middleware(req: NextRequest) {
     console.error("Normal app middleware authorization error:", err);
     if (path.startsWith("/api/")) {
       return NextResponse.json(
-        { error: "Yetki dogrulamasi yapilamadi" },
+        { error: "Yetki doğrulanamadı. Birazdan yeniden deneyin." },
         { status: 503, headers: { "x-request-id": requestId } }
       );
     }

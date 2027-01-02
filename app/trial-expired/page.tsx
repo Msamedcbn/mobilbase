@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { WhatsAppButtons } from "@/components/whatsapp-contacts";
+import { ANNUAL_DISCOUNT_PCT, PLAN_PRICE_TRY } from "@/lib/subscription-plans";
 
 export default function TrialExpiredPage() {
   const [shopName, setShopName] = useState("Bayi");
@@ -16,44 +17,23 @@ export default function TrialExpiredPage() {
   }, []);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-[#030712] to-[#06101e] px-5">
-      <div className="text-center max-w-lg">
-        <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-amber-400/10 border border-amber-400/20">
-          <svg className="w-10 h-10 text-amber-400" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-        </div>
-        <h1 className="text-3xl font-black text-white md:text-4xl">Deneme Süreniz Doldu</h1>
-        <p className="mt-4 text-base leading-7 text-slate-300">
-          {shopName} için 7 günlük ücretsiz deneme süresi sona erdi. Devam etmek için ekibimizle WhatsApp&apos;tan hemen iletişime geçebilirsiniz.
+    <div className="flex min-h-[100dvh] items-center justify-center bg-slate-50 px-5 py-10">
+      <div className="panel w-full max-w-lg p-6 sm:p-8">
+        <h1 className="text-2xl font-bold text-slate-900">Deneme süreniz doldu</h1>
+        <p className="mt-3 text-slate-600">
+          {shopName} için 7 günlük ücretsiz deneme bitti. Kayıtlarınız silinmedi, abonelik başlayınca kaldığınız yerden devam edersiniz.
         </p>
-
-        <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.04] p-6">
-          <p className="text-sm font-bold text-white">VibeGSM ile devam etmek için</p>
-          <p className="mt-2 text-sm leading-6 text-slate-400">
-            Aylık 500₺ — taahhüt yok, dilediğinizde iptal edin. Yıllıkta %15 indirimle 5.100₺.
-            Kartınız Polar güvencesiyle çekilir, verileriniz aynen durur.
-          </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <a
-              href="/ayarlar/abonelik"
-              className="rounded-full bg-blue-500 px-6 py-3 text-sm font-black text-white shadow-lg transition hover:bg-blue-400"
-            >
-              Aylık 500₺ ile Devam Et
-            </a>
-            <a
-              href="/ayarlar/abonelik"
-              className="rounded-full border border-emerald-400/40 bg-emerald-400/10 px-6 py-3 text-sm font-black text-emerald-200 transition hover:bg-emerald-400/20"
-            >
-              Yıllık Al — %15 Avantajlı
-            </a>
+        <dl className="mt-6 grid gap-3 sm:grid-cols-2">
+          <div className="figure small"><dt>Aylık</dt><dd>{PLAN_PRICE_TRY.monthly.toLocaleString("tr-TR")} TL</dd><p>İstediğiniz zaman bırakın</p></div>
+          <div className="figure small"><dt>Yıllık</dt><dd>{PLAN_PRICE_TRY.annual.toLocaleString("tr-TR")} TL</dd><p>%{ANNUAL_DISCOUNT_PCT} indirimli, tek ödeme</p></div>
+        </dl>
+        <a href="/ayarlar/abonelik" className="primary-btn mt-6 w-full justify-center">Abonelik başlat</a>
+        <div className="mt-6 border-t border-slate-200 pt-5">
+          <p className="mb-3 text-sm text-slate-600">Sorunuz varsa WhatsApp&apos;tan yazın.</p>
+          <div className="flex flex-wrap gap-3">
             <WhatsAppButtons message="Merhaba, VibeGSM deneme süremi uzatmak veya abonelik başlatmak istiyorum." />
           </div>
         </div>
-
-        <p className="mt-6 text-xs text-slate-500">
-          Hesabınızla ilgili sorularınız için WhatsApp&apos;tan ulaşabilirsiniz.
-        </p>
       </div>
     </div>
   );

@@ -31,7 +31,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const tenantId = user.tenantId;
   if (user.role !== "PLATFORM_OWNER" && !tenantId) {
-    return NextResponse.json({ error: "Tenant atamasi olmayan kullanici envantere erisemez." }, { status: 403 });
+    return NextResponse.json({ error: "Tenant ataması olmayan kullanıcı envantere erişemez." }, { status: 403 });
   }
 
   if (isDbDisabledMode()) {

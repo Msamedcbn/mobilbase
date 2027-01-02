@@ -5,7 +5,7 @@ import { isBuybackOpsEnabled, requireFeature } from "@/lib/feature-flags";
 import { getErrorCode, getErrorMessage, getErrorStatus } from "@/lib/errors";
 
 export async function POST() {
-  const disabled = requireFeature(isBuybackOpsEnabled(), "Buyback operasyon modulu pasif");
+  const disabled = requireFeature(isBuybackOpsEnabled(), "Buyback operasyon modülü pasif");
   if (disabled) return disabled;
 
   const auth = requireRole(["ADMIN"]);
@@ -13,8 +13,8 @@ export async function POST() {
 
   try {
     const result = await processQueuedBuybackNotifications();
-    return ok(result, 200, "Bildirim kuyrugu islendi");
+    return ok(result, 200, "Bildirim kuyruğu işlendi");
   } catch (error) {
-    return fail(getErrorMessage(error, "Kuyruk islenemedi"), getErrorCode(error), getErrorStatus(error));
+    return fail(getErrorMessage(error, "Kuyruk işlenemedi"), getErrorCode(error), getErrorStatus(error));
   }
 }

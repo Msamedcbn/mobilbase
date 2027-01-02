@@ -15,7 +15,7 @@ function parseNotes(notesStr: string | null | undefined) {
 }
 
 export async function GET() {
-  const auth = requireRole(["ADMIN", "MANAGER", "ACCOUNTANT"]);
+  const auth = requireRole(["ADMIN", "MANAGER", "ACCOUNTANT", "CASHIER"]);
   if (auth.error) return auth.error;
   const tenantId = await getEffectiveTenantId(auth.user);
   if (!tenantId) return NextResponse.json({ error: "Tenant bulunamadı" }, { status: 404 });

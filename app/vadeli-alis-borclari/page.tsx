@@ -20,7 +20,7 @@ function formatTL(n: number) {
 }
 
 function formatDate(iso: string | null) {
-  if (!iso) return "—";
+  if (!iso) return "-";
   return new Date(iso).toLocaleDateString("tr-TR");
 }
 
@@ -134,48 +134,38 @@ export default function VadeliAlisBorclariPage() {
       <section className="max-w-[1400px] mx-auto p-4 md:p-6 animate-fade-in">
         <div className="panel p-8 text-center space-y-2">
           <h2 className="text-lg font-bold text-slate-900">Erişim Yetkiniz Yok</h2>
-          <p className="text-sm text-slate-500">Bu sayfa için Yönetici, Müdür veya Muhasebeci yetkisi gereklidir.</p>
+          <p className="text-sm text-slate-600">Bu sayfa için Yönetici, Müdür veya Muhasebeci yetkisi gereklidir.</p>
         </div>
       </section>
     );
   }
 
   return (
-    <section className="max-w-[1400px] mx-auto p-4 md:p-6 space-y-6 animate-fade-in">
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center shadow-sm">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m-6 4h6m-6 4h4m5-13H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2z" />
-            </svg>
-          </div>
-          <div>
-            <h2 className="page-title !m-0">Vadeli Alış Borçları</h2>
-            <p className="text-xs md:text-sm text-slate-500 font-medium">Tedarikçilere olan vadeli borçlarınızı takip edin.</p>
-          </div>
+    <section className="space-y-5">
+      <div className="page-head">
+        <div>
+          <h1>Vadeli Alış Borçları</h1>
+          <p>Tedarikçilere ödenecek vadeli borçlar.</p>
         </div>
-        <button type="button" onClick={() => setShowAddModal(true)} className="primary-btn text-xs py-2 px-4">
-          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-          </svg>
-          Yeni Borç Kaydı
+        <button type="button" onClick={() => setShowAddModal(true)} className="primary-btn">
+          Yeni borç
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        <div className="panel p-4">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Toplam Açık Borç</p>
-          <p className="mt-1 text-2xl font-black text-slate-900 font-mono">{formatTL(totalOutstanding)}</p>
+            <dl className="panel grid grid-cols-2 gap-5 p-5 sm:grid-cols-3">
+        <div className="figure small">
+          <dt>Açık borç</dt>
+          <dd>{formatTL(totalOutstanding)}</dd>
         </div>
-        <div className="panel p-4">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Ödenmemiş Kayıt</p>
-          <p className="mt-1 text-2xl font-black text-slate-900 font-mono">{debts.filter((d) => !d.isPaid).length}</p>
+        <div className="figure small">
+          <dt>Ödenmemiş kayıt</dt>
+          <dd>{debts.filter((d) => !d.isPaid).length}</dd>
         </div>
-        <div className="panel p-4">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Vadesi Geçen</p>
-          <p className="mt-1 text-2xl font-black text-rose-600 font-mono">{overdueCount}</p>
+        <div className="figure small">
+          <dt>Vadesi geçen</dt>
+          <dd>{overdueCount}</dd>
         </div>
-      </div>
+      </dl>
 
       <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer select-none">
         <input
@@ -189,7 +179,7 @@ export default function VadeliAlisBorclariPage() {
 
       <div className="panel overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-slate-400 text-sm">Yükleniyor...</div>
+          <div className="p-8 text-center text-slate-500 text-sm">Yükleniyor...</div>
         ) : visibleDebts.length === 0 ? (
           <div className="empty-box">Kayıt bulunamadı.</div>
         ) : (
@@ -212,21 +202,21 @@ export default function VadeliAlisBorclariPage() {
                   return (
                     <tr key={d.id}>
                       <td className="text-xs font-semibold text-slate-800">{d.supplierName}</td>
-                      <td className="text-xs text-slate-600 font-mono">{formatTL(d.amount)}</td>
-                      <td className="text-xs text-slate-600 font-mono">{formatTL(d.paidAmount)}</td>
-                      <td className={`text-xs whitespace-nowrap font-mono ${isOverdue ? "font-bold text-rose-600" : "text-slate-500"}`}>
+                      <td className="text-xs text-slate-600 tabular-nums">{formatTL(d.amount)}</td>
+                      <td className="text-xs text-slate-600 tabular-nums">{formatTL(d.paidAmount)}</td>
+                      <td className={`text-xs whitespace-nowrap tabular-nums ${isOverdue ? "font-bold text-rose-600" : "text-slate-600"}`}>
                         {formatDate(d.dueDate)}
                       </td>
-                      <td className="text-xs text-slate-500 max-w-[240px] truncate" title={d.description ?? undefined}>
-                        {d.description ?? "—"}
+                      <td className="text-xs text-slate-600 max-w-[240px] truncate" title={d.description ?? undefined}>
+                        {d.description ?? "-"}
                       </td>
                       <td className="text-xs">
                         {d.isPaid ? (
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">Ödendi</span>
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">Ödendi</span>
                         ) : isOverdue ? (
-                          <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold">Vadesi Geçti</span>
+                          <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">Vadesi Geçti</span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold">Bekliyor</span>
+                          <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">Bekliyor</span>
                         )}
                       </td>
                       <td className="text-xs whitespace-nowrap">
@@ -269,11 +259,11 @@ export default function VadeliAlisBorclariPage() {
           <form
             onSubmit={addDebt}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-xl"
+            className="w-full max-w-md space-y-4 rounded-xl bg-white p-6 shadow-xl"
           >
             <h3 className="text-lg font-bold text-slate-900">Yeni Vadeli Alış Borcu</h3>
             <div className="space-y-1">
-              <label className="block text-xs font-bold text-slate-500 uppercase">Tedarikçi Adı</label>
+              <label className="block text-xs font-bold text-slate-600 ">Tedarikçi Adı</label>
               <input
                 type="text"
                 className="field"
@@ -285,7 +275,7 @@ export default function VadeliAlisBorclariPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-500 uppercase">Tutar (TL)</label>
+                <label className="block text-xs font-bold text-slate-600 ">Tutar (TL)</label>
                 <input
                   type="number"
                   step="0.01"
@@ -298,7 +288,7 @@ export default function VadeliAlisBorclariPage() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-500 uppercase">Vade Tarihi</label>
+                <label className="block text-xs font-bold text-slate-600 ">Vade Tarihi</label>
                 <input
                   type="date"
                   className="field"
@@ -308,7 +298,7 @@ export default function VadeliAlisBorclariPage() {
               </div>
             </div>
             <div className="space-y-1">
-              <label className="block text-xs font-bold text-slate-500 uppercase">Açıklama</label>
+              <label className="block text-xs font-bold text-slate-600 ">Açıklama</label>
               <textarea
                 rows={3}
                 className="field resize-none"

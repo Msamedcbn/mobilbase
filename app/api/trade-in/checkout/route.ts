@@ -7,7 +7,7 @@ import { localId, readLocalStore, writeLocalStore } from "@/lib/local-store";
 import { prisma } from "@/lib/prisma";
 
 const demoProducts = [
-  { id: "demo-prod-1", name: "Type-C Hizli Sarj Adaptoru", salePrice: 1299 },
+  { id: "demo-prod-1", name: "Type-C Hızlı Şarj Adaptörü", salePrice: 1299 },
   { id: "demo-prod-2", name: "Temperli Cam", salePrice: 499 },
 ];
 
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
       if (!store.productBranchStocks) store.productBranchStocks = [];
       const branchStock = store.productBranchStocks.find((s) => s.productId === productId && s.branchId === activeBranchId);
       const currentStock = branchStock?.stock ?? 0;
-      if (currentStock < quantity) return fail(`Şube stogu yetersiz (Mevcut: ${currentStock})`, "STOCK", 409);
+      if (currentStock < quantity) return fail(`Şube stoğu yetersiz (Mevcut: ${currentStock})`, "STOCK", 409);
       if (branchStock) branchStock.stock -= quantity;
 
       const grossAmount = product.salePrice * quantity;
@@ -71,7 +71,7 @@ export async function POST(req: Request) {
         grossAmount,
         buybackCredit,
         differenceAmount,
-      }, 201, "Takas işlemi tamamlandi");
+      }, 201, "Takas işlemi tamamlandı");
     }
 
     const tenantId = auth.user.tenantId;
@@ -105,7 +105,7 @@ export async function POST(req: Request) {
           where: { productId_branchId: { productId, branchId } },
         });
         const currentStock = branchStock?.stock ?? 0;
-        if (currentStock < quantity) return { error: fail(`Şube stogu yetersiz (Mevcut: ${currentStock})`, "STOCK", 409) };
+        if (currentStock < quantity) return { error: fail(`Şube stoğu yetersiz (Mevcut: ${currentStock})`, "STOCK", 409) };
         await tx.productBranchStock.update({
           where: { productId_branchId: { productId, branchId } },
           data: { stock: { decrement: quantity } },
@@ -150,7 +150,7 @@ export async function POST(req: Request) {
       grossAmount,
       buybackCredit,
       differenceAmount,
-    }, 201, "Takas işlemi tamamlandi");
+    }, 201, "Takas işlemi tamamlandı");
   } catch (error) {
     return fail(getErrorMessage(error), getErrorCode(error), getErrorStatus(error));
   }
