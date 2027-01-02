@@ -8,6 +8,7 @@ import { AppChrome } from "@/components/app-chrome";
 import { PwaRegister } from "@/components/pwa-register";
 import { GoogleAnalytics } from "@/components/google-analytics";
 import { GoogleAdsense } from "@/components/google-adsense";
+import { PLAN_PRICE_TRY } from "@/lib/subscription-plans";
 
 const BASE_URL = process.env.APP_BASE_URL ?? "https://www.vibegsm.com.tr";
 const SITE_TITLE = "VibeGSM | Telefoncu Yazılımı ve Teknik Servis Programı";
@@ -60,7 +61,7 @@ const organizationJsonLd = {
   url: BASE_URL,
   offers: {
     "@type": "Offer",
-    price: "750",
+    price: String(PLAN_PRICE_TRY.monthly),
     priceCurrency: "TRY",
     availability: "https://schema.org/InStock",
     url: BASE_URL,

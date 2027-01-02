@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PublicHeader } from "@/components/public-header";
+import { ANNUAL_DISCOUNT_PCT, PLAN_PRICE_TRY } from "@/lib/subscription-plans";
 
 interface KbArticle {
   slug: string;
@@ -55,7 +56,7 @@ Tamir takip modülü, cihaz kabulünden teslimata kadar tüm servis sürecini iz
 
 ### Müşteri Bilgilendirme
 
-Cihaz durumu değiştiğinde müşteriye otomatik SMS veya e-posta bildirimi gönderilir.`,
+Servis kaydındaki WhatsApp düğmesi, hazır mesajı ve takip linkini açar. Müşteri linkten cihazının güncel durumunu görür.`,
   },
   {
     slug: "stok-yonetimi",
@@ -115,8 +116,8 @@ Alımı yapılan cihazlar otomatik olarak stokta görünür. Servis işlemi tama
     description: "Abonelik ücreti ve ücretsiz deneme.",
     body: `## Tek abonelik, bütün bölümler
 
-- **Aylık:** 500 TL. İstediğiniz zaman bırakabilirsiniz.
-- **Yıllık:** 5.100 TL, tek seferde ödenir. Aylığa göre %15 indirimlidir.
+- **Aylık:** ${PLAN_PRICE_TRY.monthly.toLocaleString("tr-TR")} TL. İstediğiniz zaman bırakabilirsiniz.
+- **Yıllık:** ${PLAN_PRICE_TRY.annual.toLocaleString("tr-TR")} TL, tek seferde ödenir. Aylığa göre %${ANNUAL_DISCOUNT_PCT} indirimlidir.
 
 ### Ücretsiz deneme
 

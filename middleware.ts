@@ -53,6 +53,8 @@ const PUBLIC_PATHS = [
   "/neden-vibegsm",
   "/sehirler",
   "/teknik-servis-programi",
+  "/telefoncu-programi",
+  "/telefon-alim-sozlesmesi",
   "/veresiye-takip-programi",
   "/gizlilik-ve-kvkk",
 ];

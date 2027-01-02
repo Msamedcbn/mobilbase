@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { WhatsAppButtons } from "@/components/whatsapp-contacts";
+import { ANNUAL_DISCOUNT_PCT, PLAN_PRICE_TRY, type BillingCycle } from "@/lib/subscription-plans";
 
 const WHATSAPP_MESSAGE = "Merhaba, Excel yerine VibeGSM'e geçiş yapmak istiyorum, bilgi almak istiyorum.";
 
@@ -9,22 +10,22 @@ export function RoiCalculator() {
   const [hoursPerWeek, setHoursPerWeek] = useState(6);
   const [hourlyCost, setHourlyCost] = useState(200);
   const [monthlyLoss, setMonthlyLoss] = useState(3000);
-  const [plan, setPlan] = useState<{ label: string; price: number }>({ label: "Pro", price: 1500 });
+  const [cycle, setCycle] = useState<BillingCycle>("monthly");
 
-  const plans = [
-    { label: "Lite", price: 750 },
-    { label: "Service", price: 990 },
-    { label: "Pro", price: 1500 },
-    { label: "Enterprise", price: 3500 },
+  const plans: { cycle: BillingCycle; label: string; price: number }[] = [
+    { cycle: "monthly", label: "Aylık ödeme", price: PLAN_PRICE_TRY.monthly },
+    { cycle: "annual", label: `Yıllık ödeme (%${ANNUAL_DISCOUNT_PCT} indirimli)`, price: PLAN_PRICE_TRY.annual / 12 },
   ];
+  const plan = plans.find((p) => p.cycle === cycle)!;
+  const price = plan.price;
 
   const result = useMemo(() => {
     const monthlyTimeCost = hoursPerWeek * 4.33 * hourlyCost;
     const totalMonthlyLoss = monthlyTimeCost + monthlyLoss;
-    const netGain = totalMonthlyLoss - plan.price;
-    const paybackDays = netGain > 0 ? Math.max(1, Math.round((plan.price / totalMonthlyLoss) * 30) || 1) : null;
+    const netGain = totalMonthlyLoss - price;
+    const paybackDays = netGain > 0 ? Math.max(1, Math.round((price / totalMonthlyLoss) * 30) || 1) : null;
     return { monthlyTimeCost, totalMonthlyLoss, netGain, paybackDays };
-  }, [hoursPerWeek, hourlyCost, monthlyLoss, plan]);
+  }, [hoursPerWeek, hourlyCost, monthlyLoss, price]);
 
   function formatTL(n: number) {
     return Math.round(n).toLocaleString("tr-TR") + " TL";
@@ -97,20 +98,20 @@ export function RoiCalculator() {
           </div>
 
           <div>
-            <label className="text-xs font-bold uppercase tracking-wide text-slate-500">VibeGSM Paketi</label>
+            <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Ödeme şekli</label>
             <div className="mt-2 flex flex-wrap gap-2">
               {plans.map((p) => (
                 <button
                   key={p.label}
                   type="button"
-                  onClick={() => setPlan(p)}
+                  onClick={() => setCycle(p.cycle)}
                   className={`rounded-full border px-4 py-2 text-xs font-bold transition ${
-                    plan.label === p.label
+                    cycle === p.cycle
                       ? "border-blue-600 bg-blue-600 text-white"
                       : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
                   }`}
                 >
-                  {p.label} · {formatTL(p.price)}/ay
+                  {p.label}: {formatTL(p.price)}/ay
                 </button>
               ))}
             </div>
@@ -134,7 +135,7 @@ export function RoiCalculator() {
               <span className="text-sm font-bold text-amber-300">{formatTL(result.totalMonthlyLoss)}</span>
             </div>
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <span className="text-xs text-slate-300">VibeGSM {plan.label} paketi</span>
+              <span className="text-xs text-slate-300">VibeGSM, tüm özellikler dahil</span>
               <span className="text-sm font-bold">{formatTL(plan.price)}</span>
             </div>
           </div>

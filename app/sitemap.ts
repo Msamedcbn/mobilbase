@@ -6,6 +6,8 @@ const BASE_URL = process.env.APP_BASE_URL ?? "https://www.vibegsm.com.tr";
 export default function sitemap(): MetadataRoute.Sitemap {
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: BASE_URL, changeFrequency: "weekly", priority: 1 },
+    { url: `${BASE_URL}/telefoncu-programi`, lastModified: "2027-01-02", changeFrequency: "monthly", priority: 0.95 },
+    { url: `${BASE_URL}/telefon-alim-sozlesmesi`, lastModified: "2027-01-02", changeFrequency: "monthly", priority: 0.9 },
     { url: `${BASE_URL}/blog`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE_URL}/takas-hesapla`, changeFrequency: "weekly", priority: 0.9 },
     { url: `${BASE_URL}/yardim`, changeFrequency: "monthly", priority: 0.3 },

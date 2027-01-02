@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PLAN_PRICE_TRY } from "@/lib/subscription-plans";
 import { PublicHeader } from "@/components/public-header";
 import { WhatsAppButtons } from "@/components/whatsapp-contacts";
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/teknik-servis-programi" },
   openGraph: {
     title: "Teknik Servis Programı | VibeGSM",
-    description: "Kağıt fişi bırakın: barkodlu kabul, canlı takip, otomatik bildirim.",
+    description: "Kağıt fişi bırakın: barkodlu kabul, canlı takip, hazır WhatsApp mesajı.",
     url: `${BASE_URL}/teknik-servis-programi`,
   },
 };
@@ -24,7 +25,7 @@ const FAQS = [
   },
   {
     q: "Müşteri cihazını nasıl takip eder?",
-    a: "Kabul anında müşteriye canlı WhatsApp takip linki gider. Parça bekliyor, hazır, teslim edildi adımları otomatik bildirilir.",
+    a: "Takip linkini hazır WhatsApp mesajıyla tek tıkla gönderirsiniz. Müşteri linki açtığında cihazın parça bekliyor, hazır veya teslim edildi aşamasını görür.",
   },
   {
     q: "Teknisyen primi hesaplanıyor mu?",
@@ -49,7 +50,7 @@ export default function TeknikServisProgramiPage() {
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
     url: `${BASE_URL}/teknik-servis-programi`,
-    offers: { "@type": "Offer", priceCurrency: "TRY", availability: "https://schema.org/InStock", url: BASE_URL },
+    offers: { "@type": "Offer", price: String(PLAN_PRICE_TRY.monthly), priceCurrency: "TRY", availability: "https://schema.org/InStock", url: BASE_URL },
   };
 
   return (
@@ -86,7 +87,7 @@ export default function TeknikServisProgramiPage() {
             <WhatsAppButtons message="Merhaba, teknik servis programı için bilgi almak istiyorum." />
           </div>
           <p className="mt-4 text-xs font-semibold text-slate-500">
-            Aylık 500₺ · Taahhüt yok · Kredi kartı gerekmez ·{" "}
+            Aylık {PLAN_PRICE_TRY.monthly}₺ · Taahhüt yok · Kredi kartı gerekmez ·{" "}
             <Link href="/#pricing" className="font-bold text-blue-600 underline hover:text-blue-700">
               Fiyat detayını görün →
             </Link>
@@ -96,7 +97,7 @@ export default function TeknikServisProgramiPage() {
         <div className="mt-12 grid gap-4 md:grid-cols-2">
           {[
             { t: "15 noktalı fiziki muayene", d: "Cam, FaceID, batarya, kasa çizikleri kayıt altında. Müşteri tartışması baştan biter." },
-            { t: "Otomatik WhatsApp bildirim", d: "Durum değişince müşteri linkten izler. Dükkan telefon trafiği %70 azalır." },
+            { t: "WhatsApp ile takip linki", d: "Müşteri cihazının durumunu linkten izler, dükkanı arayıp sormasına gerek kalmaz." },
             { t: "Yedek parça otomatik düşüm", d: "Takılan ekran/batarya stoktan düşer, tamir kârı net görünür." },
             { t: "Garanti ve geçmiş sorgulama", d: "Aynı cihaz tekrar gelince önceki işlem ve garanti durumu tek aramada çıkar." },
           ].map((c) => (
@@ -126,8 +127,8 @@ export default function TeknikServisProgramiPage() {
           <Link href="/blog/telefon-tamiri-garanti-takip-sistemi" className="rounded-2xl border border-slate-200 bg-white p-4 font-bold hover:border-blue-200 hover:text-blue-700">
             Garanti takibi →
           </Link>
-          <Link href="/karsilastir/excel" className="rounded-2xl border border-slate-200 bg-white p-4 font-bold hover:border-blue-200 hover:text-blue-700">
-            Excel ile karşılaştır →
+          <Link href="/telefoncu-programi" className="rounded-2xl border border-slate-200 bg-white p-4 font-bold hover:border-blue-200 hover:text-blue-700">
+            Telefoncu programı ve fiyatı →
           </Link>
         </div>
       </div>
