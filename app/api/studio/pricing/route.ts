@@ -3,55 +3,7 @@ import { localId } from "@/lib/local-store";
 import { PLATFORM_KEYS, readPlatformSetting, writePlatformSetting } from "@/lib/platform-settings";
 import { requireRole } from "@/lib/auth";
 import { logStudioAction } from "@/lib/studio-audit";
-
-const DEFAULT_PRICING = {
-  Lite: 750,
-  Service: 990,
-  Pro: 1500,
-  Enterprise: 3500,
-  freeBranchLimit: 5,
-  branchSurchargePrice: 150,
-  addons: {
-    apiPackPrice: 150,
-    dbGbPrice: 200,
-    customDevHourly: 1200,
-    annualDiscountPct: 15,
-  },
-  features: {
-    Lite: {
-      pos: true,
-      repairs: true,
-      stock: true,
-      invoicing: false,
-      buyback: false,
-      supportLevel: "Standart E-Posta Destek",
-    },
-    Service: {
-      pos: true,
-      repairs: true,
-      stock: true,
-      invoicing: false,
-      buyback: false,
-      supportLevel: "Öncelikli Destek",
-    },
-    Pro: {
-      pos: true,
-      repairs: true,
-      stock: true,
-      invoicing: true,
-      buyback: false,
-      supportLevel: "Hizli Destek (Mesai Saatleri)",
-    },
-    Enterprise: {
-      pos: true,
-      repairs: true,
-      stock: true,
-      invoicing: true,
-      buyback: true,
-      supportLevel: "7/24 Telefon & SLA Destegi",
-    },
-  },
-};
+import { DEFAULT_PRICING } from "@/lib/studio-pricing-defaults";
 
 type PricingSnapshot = typeof DEFAULT_PRICING;
 type PricingHistoryEntry = {
@@ -71,7 +23,7 @@ function readHistory() {
 }
 
 export async function GET() {
-  const auth = requireRole(["PLATFORM_OWNER"]);
+  const auth = requireRole(["PLATFORM_OWNER", "STUDIO_OPERATOR"]);
   if (auth.error) return auth.error;
   try {
     const pricing = await readPricing();
@@ -89,7 +41,7 @@ export async function GET() {
       history: history.slice().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
     });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Fiyatlandirma ayarlari okunamadi" }, { status: 500 });
+    return NextResponse.json({ error: error.message || "Fiyatlar okunamadı" }, { status: 500 });
   }
 }
 
@@ -98,7 +50,7 @@ export async function PUT(req: Request) {
   if (auth.error) return auth.error;
   try {
     const body = await req.json();
-    const { Lite, Service, Pro, Enterprise, freeBranchLimit, branchSurchargePrice, addons, features, reason, actor } = body;
+    const { Lite, Service, Pro, Enterprise, freeBranchLimit, branchSurchargePrice, addons, features, reason } = body;
 
     if (
       typeof Lite !== "number" ||
@@ -114,9 +66,10 @@ export async function PUT(req: Request) {
       freeBranchLimit < 0 ||
       branchSurchargePrice < 0
     ) {
-      return NextResponse.json({ error: "Geçersiz veri formati" }, { status: 400 });
+      return NextResponse.json({ error: "Fiyatlar sıfır veya daha büyük bir sayı olmalı." }, { status: 400 });
     }
 
+    const actor = auth.user.fullName || auth.user.email;
     const nextPricing = {
       Lite,
       Service,
@@ -132,19 +85,19 @@ export async function PUT(req: Request) {
       {
         id: localId("pricing-hst"),
         createdAt: new Date().toISOString(),
-        createdBy: typeof actor === "string" && actor.trim() ? actor.trim() : "StudioAdmin",
-        reason: typeof reason === "string" && reason.trim() ? reason.trim() : "Fiyatlandirma guncellemesi",
+        createdBy: actor,
+        reason: typeof reason === "string" && reason.trim() ? reason.trim() : "Fiyat güncellemesi",
         snapshot: nextPricing,
       },
       ...(await readHistory()),
     ];
 
     await logStudioAction({
-      actor: typeof actor === "string" && actor.trim() ? actor.trim() : "StudioAdmin",
+      actor: actor,
       action: "PRICING_UPDATE",
       targetType: "PRICING",
       targetId: "resellerPricing",
-      detail: `${Lite}/${Service}/${Pro}/${Enterprise} fiyatlari güncellendi`,
+      detail: `${Lite}/${Service}/${Pro}/${Enterprise} TL olarak plan fiyatları güncellendi`,
       context: { reason: reason || null },
     });
 
@@ -153,7 +106,7 @@ export async function PUT(req: Request) {
     return NextResponse.json({ success: true, pricing: nextPricing, history: nextHistory });
   } catch (error: any) {
     console.error("[studio/pricing] PUT", error);
-    return NextResponse.json({ error: "Fiyatlandirma güncellenemedi" }, { status: 500 });
+    return NextResponse.json({ error: "Fiyatlar kaydedilemedi." }, { status: 500 });
   }
 }
 
@@ -163,12 +116,12 @@ export async function PATCH(req: Request) {
   try {
     const body = await req.json();
     const historyId = typeof body.historyId === "string" ? body.historyId : "";
-    const actor = typeof body.actor === "string" && body.actor.trim() ? body.actor.trim() : "StudioAdmin";
-    if (!historyId) return NextResponse.json({ error: "historyId zorunludur" }, { status: 400 });
+    const actor = auth.user.fullName || auth.user.email;
+    if (!historyId) return NextResponse.json({ error: "Geri dönülecek kayıt seçilmedi." }, { status: 400 });
 
     const history = await readHistory();
     const item = history.find((x) => x.id === historyId);
-    if (!item) return NextResponse.json({ error: "Gecmis kaydi bulunamadi" }, { status: 404 });
+    if (!item) return NextResponse.json({ error: "Geçmiş kaydı bulunamadı." }, { status: 404 });
 
     const revertedPricing = {
       ...DEFAULT_PRICING,
@@ -187,7 +140,7 @@ export async function PATCH(req: Request) {
         id: localId("pricing-hst"),
         createdAt: new Date().toISOString(),
         createdBy: actor,
-        reason: `Geri alma: ${historyId}`,
+        reason: `${new Date(item.createdAt).toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })} tarihli fiyatlara dönüldü`,
         snapshot: revertedPricing,
       },
       ...history,
@@ -198,7 +151,7 @@ export async function PATCH(req: Request) {
       action: "PRICING_REVERT",
       targetType: "PRICING",
       targetId: historyId,
-      detail: "Fiyatlandirma geri alindi",
+      detail: "Plan fiyatları önceki haline döndürüldü",
     });
 
     await writePlatformSetting(PLATFORM_KEYS.resellerPricing, revertedPricing);
@@ -206,7 +159,7 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ success: true, pricing: revertedPricing, history: nextHistory });
   } catch (error: any) {
     console.error("[studio/pricing] PATCH", error);
-    return NextResponse.json({ error: "Fiyatlandirma geri alinamadi" }, { status: 500 });
+    return NextResponse.json({ error: "Fiyatlar geri alınamadı." }, { status: 500 });
   }
 }
 

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { isDbDisabledMode } from "@/lib/runtime-mode";
-import { readLocalStore, writeLocalStore } from "@/lib/local-store";
+import { findTenantById, updateTenantMetadata } from "@/lib/tenant-store";
+import { isTenantNotes } from "@/lib/studio-tenant";
 import { requireRole } from "@/lib/auth";
 import { DEFAULT_CRM_FIELDS, inferSuggestions, normalizeCrmTask } from "@/lib/studio-crm";
 
@@ -30,7 +29,7 @@ export async function POST(req: Request) {
   const tenantId = String(body?.tenantId || "").trim();
   const suggestionType = String(body?.suggestionType || "").trim();
   if (!tenantId || !suggestionType) {
-    return NextResponse.json({ error: "tenantId ve suggestionType zorunlu" }, { status: 400 });
+    return NextResponse.json({ error: "Firma ve öneri seçilmedi." }, { status: 400 });
   }
 
   const applyToMeta = (meta: any, fullName: string) => {
@@ -47,7 +46,7 @@ export async function POST(req: Request) {
     });
     const suggestion = suggestions.find((s) => s.type === suggestionType);
     if (!suggestion) {
-      return { error: "Uygulanabilir oneri bulunamadi" };
+      return { error: "Bu öneri artık geçerli değil." };
     }
 
     const newTask = normalizeCrmTask({
@@ -60,43 +59,23 @@ export async function POST(req: Request) {
 
     const note = {
       date: new Date().toISOString().split("T")[0],
-      note: `Oneriden gorev olusturuldu: ${suggestion.title}`,
+      note: `Öneriden görev oluşturuldu: ${suggestion.title}`,
       author: "StudioCRM",
     };
 
-    return {
-      meta: {
-        ...meta,
-        crmTasks: [newTask, ...(meta.crmTasks || [])],
-        leadHistory: [note, ...(meta.leadHistory || [])],
-        isSaaS: true,
-      },
-      task: newTask,
-    };
+    return { task: newTask, note };
   };
 
-  if (isDbDisabledMode()) {
-    const store = await readLocalStore();
-    const idx = store.customers.findIndex((c) => c.id === tenantId);
-    if (idx < 0) return NextResponse.json({ error: "tenant bulunamadi" }, { status: 404 });
-    const meta = parseMeta(store.customers[idx].notes);
-    const result = applyToMeta(meta, store.customers[idx].fullName);
-    if ((result as any).error) return NextResponse.json({ error: (result as any).error }, { status: 400 });
-    store.customers[idx].notes = JSON.stringify((result as any).meta);
-    await writeLocalStore(store);
-    return NextResponse.json({ success: true, task: (result as any).task });
-  }
+  const firm = await findTenantById(tenantId);
+  if (!firm || !isTenantNotes(firm.notes)) return NextResponse.json({ error: "Firma bulunamadı." }, { status: 404 });
+  const result = applyToMeta(parseMeta(firm.notes), firm.fullName);
+  if ("error" in result) return NextResponse.json({ error: result.error }, { status: 400 });
+  const { task, note } = result;
 
-  const customer = await prisma.customer.findUnique({ where: { id: tenantId } });
-  if (!customer) return NextResponse.json({ error: "tenant bulunamadi" }, { status: 404 });
-  const meta = parseMeta(customer.notes);
-  const result = applyToMeta(meta, customer.fullName);
-  if ((result as any).error) return NextResponse.json({ error: (result as any).error }, { status: 400 });
-
-  await prisma.customer.update({
-    where: { id: tenantId },
-    data: { notes: JSON.stringify((result as any).meta) },
-  });
-
-  return NextResponse.json({ success: true, task: (result as any).task });
+  await updateTenantMetadata(tenantId, (meta) => ({
+    ...meta,
+    crmTasks: [task, ...(Array.isArray(meta.crmTasks) ? meta.crmTasks : [])],
+    leadHistory: [note, ...(Array.isArray(meta.leadHistory) ? meta.leadHistory : [])],
+  }));
+  return NextResponse.json({ success: true, task });
 }

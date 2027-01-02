@@ -1,137 +1,105 @@
+import { pdfText } from "@/lib/pdf-text";
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth";
 import { readLocalStore } from "@/lib/local-store";
 import { isDbDisabledMode } from "@/lib/runtime-mode";
 import { prisma } from "@/lib/prisma";
-import { makeRenewalSuggestion, summarizeLedger } from "@/lib/studio-finance";
+import { addMonths, todayIso } from "@/lib/studio-date";
+import { makeRenewalSuggestion, openCharges, summarizeLedger, type PricingModel } from "@/lib/studio-finance";
+import { formatDate } from "@/lib/studio-format";
+import { LEDGER_CATEGORY_LABEL } from "@/lib/studio-invoice";
+import { isSubscriber, isTenantNotes, leadStage, readTenantMeta } from "@/lib/studio-tenant";
+import { DEFAULT_PRICING } from "@/lib/studio-pricing-defaults";
 import { PLATFORM_KEYS, readPlatformSetting } from "@/lib/platform-settings";
 import PDFDocument from "pdfkit";
-
-function parseMetadata(notes: string | null) {
-  if (!notes) return null;
-  try {
-    const parsed = JSON.parse(notes);
-    if (parsed && parsed.isSaaS) return parsed;
-  } catch {
-    return null;
-  }
-  return null;
-}
 
 export async function GET(req: Request) {
   const auth = requireRole(["PLATFORM_OWNER", "STUDIO_OPERATOR"]);
   if (auth.error) return auth.error;
 
-  // DB modunda pricing artik PlatformSetting tablosunda tutuluyor (bkz.
-  // app/api/studio/pricing/route.ts). Bu route eskiden pricing'i kosulsuz
-  // local-store'dan okuyordu; pricing yazma tarafi DB'ye tasindiktan sonra bu
-  // satir production'da hep bos/eski veri donduren sessiz bir regresyondu.
   const store = await readLocalStore();
-  const pricing = isDbDisabledMode()
-    ? store.resellerPricing
-    : await readPlatformSetting<any>(PLATFORM_KEYS.resellerPricing, {});
+  const pricing = await readPlatformSetting<PricingModel>(PLATFORM_KEYS.resellerPricing, DEFAULT_PRICING);
 
-  const tenants = isDbDisabledMode()
-    ? (store.customers
-        .map((c) => ({ customer: c, meta: parseMetadata(c.notes) }))
-        .filter((x) => !!x.meta) as Array<{ customer: any; meta: any }>)
-    : ((await prisma.customer.findMany())
-        .map((c) => ({ customer: c, meta: parseMetadata(c.notes) }))
-        .filter((x) => !!x.meta) as Array<{ customer: any; meta: any }>);
+  const today = todayIso();
+  const customers = isDbDisabledMode()
+    ? store.customers
+    : await prisma.customer.findMany({
+        where: { notes: { contains: '"isSaaS"' } },
+        select: { id: true, fullName: true, notes: true },
+      });
 
-  const rows = tenants.map((t) => {
-    const ledger = Array.isArray(t.meta.billingLedger) ? t.meta.billingLedger : [];
-    const summary = summarizeLedger(ledger);
-    const renewal = makeRenewalSuggestion({
-      tenantName: t.customer.fullName,
-      plan: t.meta.plan || "Pro",
-      branchLimit: Number(t.meta.branchLimit || 0),
-      licenseEnd: t.meta.licenseEnd || new Date().toISOString().split("T")[0],
-      pricing: pricing as any,
+  const rows = customers
+    .filter((c) => isTenantNotes(c.notes))
+    .map((c) => {
+      const meta = readTenantMeta(c.notes);
+      const open = openCharges(meta.billingLedger, today).map((e) => ({ ...e, tenantId: c.id, tenantName: c.fullName }));
+      const renewal = makeRenewalSuggestion({
+        tenantName: c.fullName,
+        plan: meta.plan,
+        branchLimit: meta.branchLimit,
+        licenseEnd: meta.licenseEnd,
+        pricing,
+      });
+      return { id: c.id, name: c.fullName, meta, open, summary: summarizeLedger(meta.billingLedger), renewal };
     });
-    return { ...t, summary, renewal };
-  });
 
-  const allCharges = rows.reduce((sum, r) => sum + r.summary.totalCharges, 0);
-  const allCollections = rows.reduce((sum, r) => sum + r.summary.totalCollections, 0);
-  const allOverdue = rows.reduce((sum, r) => sum + r.summary.overdueAmount, 0);
+  const total = (pick: (r: (typeof rows)[number]) => number) => rows.reduce((sum, r) => sum + pick(r), 0);
+  const allCharges = total((r) => r.summary.totalCharges);
+  const allCollections = total((r) => r.summary.totalCollections);
+  const allOverdue = total((r) => r.summary.overdueAmount);
+  const percent = (part: number) => (allCharges > 0 ? Number(((part / allCharges) * 100).toFixed(2)) : 0);
   const kpis = {
     tenantCount: rows.length,
     totalCharges: allCharges,
     totalCollections: allCollections,
-    collectionRatePct: allCharges > 0 ? Number(((allCollections / allCharges) * 100).toFixed(2)) : 0,
+    collectionRatePct: percent(allCollections),
+    openAmount: total((r) => r.summary.openAmount),
     overdueAmount: allOverdue,
-    overdueRatePct: allCharges > 0 ? Number(((allOverdue / allCharges) * 100).toFixed(2)) : 0,
+    overdueRatePct: percent(allOverdue),
   };
 
+  const open = rows.flatMap((r) => r.open).sort((a, b) => a.due.localeCompare(b.due));
   const dueBuckets = {
-    overdue: rows.flatMap((r) =>
-      (r.meta.billingLedger || [])
-        .filter((e: any) => e.type === "CHARGE" && (e.status || "UNPAID") !== "PAID" && new Date(e.dueDate || e.date).getTime() < Date.now())
-        .map((e: any) => ({ tenantId: r.customer.id, tenantName: r.customer.fullName, ...e })),
-    ),
-    dueIn7: rows.flatMap((r) =>
-      (r.meta.billingLedger || [])
-        .filter((e: any) => {
-          if (e.type !== "CHARGE" || (e.status || "UNPAID") === "PAID") return false;
-          const dd = Math.ceil((new Date(e.dueDate || e.date).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-          return dd >= 0 && dd <= 7;
-        })
-        .map((e: any) => ({ tenantId: r.customer.id, tenantName: r.customer.fullName, ...e })),
-    ),
-    dueIn30: rows.flatMap((r) =>
-      (r.meta.billingLedger || [])
-        .filter((e: any) => {
-          if (e.type !== "CHARGE" || (e.status || "UNPAID") === "PAID") return false;
-          const dd = Math.ceil((new Date(e.dueDate || e.date).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-          return dd > 7 && dd <= 30;
-        })
-        .map((e: any) => ({ tenantId: r.customer.id, tenantName: r.customer.fullName, ...e })),
-    ),
+    overdue: open.filter((e) => e.overdue),
+    dueIn7: open.filter((e) => e.daysToDue >= 0 && e.daysToDue <= 7),
+    dueIn30: open.filter((e) => e.daysToDue > 7 && e.daysToDue <= 30),
+    later: open.filter((e) => e.daysToDue > 30),
   };
+
+  // Aboneliği olan firma kendiliğinden yenilenir; aday ve deneme için yenileme önerilmez.
+  const renewable = rows.filter(
+    (r) => r.meta.licenseEnd && !r.meta.isTrial && leadStage(r.meta) === "WON" && !isSubscriber(r.meta) && r.renewal.shouldSuggest,
+  );
+  const renewalSuggestions = renewable
+    .map((r) => ({ tenantId: r.id, tenantName: r.name, plan: r.meta.plan, licenseEnd: r.meta.licenseEnd, ...r.renewal }))
+    .sort((a, b) => a.remainingDays - b.remainingDays);
 
   const riskTenants = rows
-    .filter((r) => r.summary.overdueAmount > 0 || r.renewal.remainingDays <= 15)
+    .filter((r) => r.summary.overdueAmount > 0 || (renewable.includes(r) && r.renewal.remainingDays <= 15))
     .map((r) => ({
-      tenantId: r.customer.id,
-      tenantName: r.customer.fullName,
+      tenantId: r.id,
+      tenantName: r.name,
       overdueAmount: r.summary.overdueAmount,
       remainingDays: r.renewal.remainingDays,
-      reason:
-        r.summary.overdueAmount > 0
-          ? "Vadesi gecmis borc var"
-          : "Lisans yenilemesi kritik esikte",
+      reason: r.summary.overdueAmount > 0 ? "Vadesi geçmiş borcu var" : "Lisansı bitmek üzere",
     }));
 
-  const renewalSuggestions = rows
-    .filter((r) => r.renewal.shouldSuggest)
-    .map((r) => ({
-      tenantId: r.customer.id,
-      tenantName: r.customer.fullName,
-      ...r.renewal,
-    }));
-
-  const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-  const now = new Date();
-  const months = Array.from({ length: 6 }).map((_, i) => {
-    const dt = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
-    return monthKey(dt);
-  });
-  const monthly = months.map((m) => ({ month: m, charges: 0, collections: 0, byPlan: { Lite: 0, Service: 0, Pro: 0, Enterprise: 0 } as Record<string, number> }));
-  const monthlyMap = new Map(monthly.map((x) => [x.month, x]));
-
+  const months = Array.from({ length: 6 }, (_, i) => addMonths(`${today.slice(0, 7)}-01`, i - 5).slice(0, 7));
+  const planNames = [...new Set(["Lite", "Service", "Pro", "Enterprise", ...rows.map((r) => r.meta.plan).filter(Boolean)])];
+  const monthly = months.map((month) => ({
+    month,
+    charges: 0,
+    collections: 0,
+    byPlan: Object.fromEntries(planNames.map((p) => [p, 0])) as Record<string, number>,
+  }));
   for (const r of rows) {
-    const plan = r.meta.plan || "Pro";
-    for (const e of r.meta.billingLedger || []) {
-      const m = monthKey(new Date(e.date));
-      const row = monthlyMap.get(m);
+    for (const e of r.meta.billingLedger) {
+      const row = monthly.find((m) => m.month === e.date.slice(0, 7));
       if (!row) continue;
-      const amount = Number(e.amount || 0);
-      if (e.type === "CHARGE") {
-        row.charges += amount;
-        if (plan in row.byPlan) row.byPlan[plan] += amount;
-      } else if (e.type === "COLLECTION") {
-        row.collections += amount;
+      if (e.type === "COLLECTION") row.collections += e.amount;
+      else {
+        row.charges += e.amount;
+        if (r.meta.plan) row.byPlan[r.meta.plan] += e.amount;
       }
     }
   }
@@ -160,94 +128,96 @@ export async function GET(req: Request) {
 
   const { searchParams } = new URL(req.url);
   const format = searchParams.get("format");
-  const type = searchParams.get("type") || "monthly";
-  if (format === "csv") {
-    let csv = "";
-    if (type === "monthly") {
-      csv = [
-        "month,charges,collections,plan_lite,plan_service,plan_pro,plan_enterprise",
-        ...payload.monthly.map((m) =>
-          [m.month, m.charges, m.collections, m.byPlan.Lite, m.byPlan.Service, m.byPlan.Pro, m.byPlan.Enterprise].join(","),
-        ),
-      ].join("\n");
-    } else if (type === "due") {
-      csv = [
-        "bucket,tenantName,category,description,dueDate,amount,status",
-        ...payload.dueBuckets.overdue.map((x: any) => ["overdue", x.tenantName, x.category, `"${String(x.description || "").replace(/"/g, "\"\"")}"`, x.dueDate || x.date, x.amount, x.status || "UNPAID"].join(",")),
-        ...payload.dueBuckets.dueIn7.map((x: any) => ["dueIn7", x.tenantName, x.category, `"${String(x.description || "").replace(/"/g, "\"\"")}"`, x.dueDate || x.date, x.amount, x.status || "UNPAID"].join(",")),
-        ...payload.dueBuckets.dueIn30.map((x: any) => ["dueIn30", x.tenantName, x.category, `"${String(x.description || "").replace(/"/g, "\"\"")}"`, x.dueDate || x.date, x.amount, x.status || "UNPAID"].join(",")),
-      ].join("\n");
-    } else {
-      csv = [
-        "tenantName,remainingDays,suggestedAmount,description",
-        ...payload.renewalSuggestions.map((x: any) => [x.tenantName, x.remainingDays, x.suggestedAmount, `"${String(x.description || "").replace(/"/g, "\"\"")}"`].join(",")),
-      ].join("\n");
-    }
-
-    return new NextResponse(csv, {
-      status: 200,
+  if (format === "csv" || format === "pdf") {
+    const type = searchParams.get("type") === "due" ? "due" : searchParams.get("type") === "renewal" ? "renewal" : "monthly";
+    const table = buildTable(type, payload);
+    const fileName = `studio-${type}-${today}.${format}`;
+    const body = format === "csv" ? toCsv(table) : await toPdf(table, today);
+    return new NextResponse(body as BodyInit, {
       headers: {
-        "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename=\"studio-${type}-report.csv\"`,
-      },
-    });
-  }
-
-  if (format === "pdf") {
-    const rows =
-      type === "due"
-        ? [
-            ...payload.dueBuckets.overdue.map((x: any) => ({ bucket: "overdue", ...x })),
-            ...payload.dueBuckets.dueIn7.map((x: any) => ({ bucket: "dueIn7", ...x })),
-            ...payload.dueBuckets.dueIn30.map((x: any) => ({ bucket: "dueIn30", ...x })),
-          ]
-        : type === "renewal"
-          ? payload.renewalSuggestions
-          : payload.monthly;
-
-    const buffer = await new Promise<Buffer>((resolve, reject) => {
-      const doc = new PDFDocument({ size: "A4", margin: 36 });
-      const chunks: Buffer[] = [];
-      doc.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
-      doc.on("end", () => resolve(Buffer.concat(chunks)));
-      doc.on("error", reject);
-
-      doc.fontSize(16).text(`Studio Report - ${type.toUpperCase()}`);
-      doc.moveDown(0.5);
-      doc.fontSize(10).text(`Generated: ${new Date().toLocaleString("tr-TR")}`);
-      doc.moveDown();
-
-      if (type === "monthly") {
-        doc.fontSize(11).text("Month | Charges | Collections");
-        doc.moveDown(0.3);
-        for (const m of rows as any[]) {
-          doc.fontSize(9).text(`${m.month} | ${Number(m.charges).toLocaleString("tr-TR")} TL | ${Number(m.collections).toLocaleString("tr-TR")} TL`);
-        }
-      } else if (type === "due") {
-        doc.fontSize(11).text("Bucket | Tenant | DueDate | Amount");
-        doc.moveDown(0.3);
-        for (const x of rows as any[]) {
-          doc.fontSize(9).text(`${x.bucket} | ${x.tenantName} | ${x.dueDate || x.date} | ${Number(x.amount).toLocaleString("tr-TR")} TL`);
-        }
-      } else {
-        doc.fontSize(11).text("Tenant | Remaining Days | Suggested Amount");
-        doc.moveDown(0.3);
-        for (const x of rows as any[]) {
-          doc.fontSize(9).text(`${x.tenantName} | ${x.remainingDays} | ${Number(x.suggestedAmount).toLocaleString("tr-TR")} TL`);
-        }
-      }
-
-      doc.end();
-    });
-
-    return new NextResponse(new Uint8Array(buffer), {
-      status: 200,
-      headers: {
-        "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename=\"studio-${type}-report.pdf\"`,
+        "Content-Type": format === "csv" ? "text/csv; charset=utf-8" : "application/pdf",
+        "Content-Disposition": `attachment; filename="${fileName}"`,
       },
     });
   }
 
   return NextResponse.json(payload);
+}
+
+type Table = { title: string; head: string[]; rows: Array<Array<string | number>>; quoted: number[] };
+
+function buildTable(
+  type: "due" | "renewal" | "monthly",
+  data: { dueBuckets: Record<string, any[]>; renewalSuggestions: any[]; monthly: any[] },
+): Table {
+  if (type === "due") {
+    const labels: Record<string, string> = {
+      overdue: "Vadesi geçti",
+      dueIn7: "7 gün içinde",
+      dueIn30: "30 gün içinde",
+      later: "30 günden sonra",
+    };
+    return {
+      title: "Alacaklar",
+      head: ["Durum", "Firma", "Tür", "Açıklama", "Son ödeme", "Kalan tutar"],
+      rows: Object.entries(data.dueBuckets).flatMap(([bucket, entries]) =>
+        entries.map((e) => [labels[bucket], e.tenantName, LEDGER_CATEGORY_LABEL[e.category] ?? e.category, e.description, e.due, e.remaining]),
+      ),
+      quoted: [1, 3],
+    };
+  }
+  if (type === "renewal") {
+    return {
+      title: "Yenilemeler",
+      head: ["Firma", "Plan", "Lisans bitişi", "Kalan gün", "Önerilen tutar"],
+      rows: data.renewalSuggestions.map((r) => [r.tenantName, r.plan, r.licenseEnd, r.remainingDays, r.suggestedAmount]),
+      quoted: [0],
+    };
+  }
+  return {
+    title: "Aylık gelir",
+    head: ["Ay", "Borç", "Tahsilat"],
+    rows: data.monthly.map((m) => [m.month, m.charges, m.collections]),
+    quoted: [],
+  };
+}
+
+/** Excel'in Türkçe ayarı noktalı virgül ve BOM bekler. Formül gibi başlayan metin etkisizleştirilir. */
+function toCsv(table: Table): string {
+  const cell = (value: string | number, index: number) => {
+    if (!table.quoted.includes(index)) return String(value);
+    const safe = /^[=+\-@\t\r]/.test(String(value)) ? `'${value}` : String(value);
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
+  return "\ufeff" + [table.head.join(";"), ...table.rows.map((r) => r.map(cell).join(";"))].join("\r\n");
+}
+
+/** PDF'in yerleşik yazı tipinde ş, ğ, ı, İ yok; bu harfler en yakın karşılığıyla basılır. */
+function toPdf(table: Table, today: string): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: "A4", margin: 36 });
+    const chunks: Buffer[] = [];
+    doc.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
+    doc.on("end", () => resolve(new Uint8Array(Buffer.concat(chunks))));
+    doc.on("error", reject);
+
+    const width = (doc.page.width - 72) / table.head.length;
+    const line = (cells: Array<string | number>, font: string) => {
+      doc.font(font).fontSize(9);
+      const height = Math.max(...cells.map((c) => doc.heightOfString(pdfText(c), { width: width - 8 })));
+      if (doc.y + height > doc.page.height - 50) doc.addPage();
+      const y = doc.y;
+      cells.forEach((c, i) => doc.text(pdfText(c), 36 + i * width, y, { width: width - 8, align: typeof c === "number" ? "right" : "left" }));
+      doc.x = 36;
+      doc.y = y + height + 6;
+    };
+
+    doc.font("Helvetica-Bold").fontSize(16).text(pdfText(`VibeGSM ${table.title}`));
+    doc.font("Helvetica").fontSize(10).text(pdfText(formatDate(today)));
+    doc.moveDown();
+    line(table.head, "Helvetica-Bold");
+    if (!table.rows.length) line(["Kayıt yok"], "Helvetica");
+    for (const row of table.rows) line(row, "Helvetica");
+    doc.end();
+  });
 }

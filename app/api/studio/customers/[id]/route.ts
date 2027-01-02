@@ -3,106 +3,13 @@ import { prisma } from "@/lib/prisma";
 import { isDbDisabledMode } from "@/lib/runtime-mode";
 import { readLocalStore, writeLocalStore } from "@/lib/local-store";
 import { requireRole } from "@/lib/auth";
-import { normalizeLedgerEntry, summarizeLedger } from "@/lib/studio-finance";
+import { summarizeLedger } from "@/lib/studio-finance";
+import { describeTenantChanges, isTenantNotes, mergeTenantMetadata, readTenantMeta } from "@/lib/studio-tenant";
+import { parseTenantMetadata, stringifyTenantMetadata } from "@/lib/tenant-metadata";
+import { findTenantById } from "@/lib/tenant-store";
 import { logStudioAction } from "@/lib/studio-audit";
 
-// SaaS Metadata Defaults & Helper
-const DEFAULT_SAAS_METADATA = {
-  isSaaS: true,
-  plan: "Pro",
-  licenseStart: "2026-01-01",
-  licenseEnd: "2027-01-01",
-  branchLimit: 5,
-  databaseSizeGb: 0.5,
-  smsQuota: 5000,
-  smsUsed: 1200,
-  leadStatus: "WON", // "LEAD" | "NEGOTIATION" | "OFFER_SENT" | "WON" | "LOST"
-  leadHistory: [
-    { date: "2026-05-18", note: "İlk tanışma telefonu gerçekleştirildi. Sistem tanıtımı yapıldı.", author: "SuperAdmin" },
-    { date: "2026-05-19", note: "Pro teklif gönderildi. Şube ihtiyaçları değerlendirildi.", author: "SuperAdmin" }
-  ],
-  modules: {
-    pos: true,
-    repairs: true,
-    stock: true,
-    buyback: false,
-    invoicing: false,
-  },
-  rolePermissions: {
-    PLATFORM_OWNER: ["pos", "repairs", "stock", "invoicing", "buyback", "branches"],
-    ADMIN: ["pos", "repairs", "stock", "invoicing", "buyback", "branches"],
-    MANAGER: ["pos", "repairs", "stock", "invoicing", "buyback", "branches"],
-    CASHIER: ["pos"],
-    TECHNICIAN: ["repairs"],
-    ACCOUNTANT: ["invoicing"],
-  },
-  tickets: [
-    { 
-      id: "t1", 
-      title: "E-Arşiv Fatura entegrasyonu talebi", 
-      category: "FEATURE", 
-      status: "OPEN", 
-      assignee: "Boşta",
-      createdAt: "2026-05-20",
-      messages: [
-        { sender: "Tenant", body: "E-Arşiv fatura entegrasyonu ne zaman aktif olur?", date: "2026-05-20" },
-        { sender: "Admin", body: "Entegrasyon test aşamasında, bu ay sonu yayına almayı hedefliyoruz.", date: "2026-05-20" }
-      ]
-    }
-  ],
-  billingLedger: [
-    { id: "b1", type: "CHARGE", category: "LICENSE", amount: 2500, description: "Yıllık Pro Lisans Ücreti", date: "2026-01-01" },
-    { id: "b2", type: "COLLECTION", category: "LICENSE", amount: 2500, description: "Havale/EFT ile Lisans Ödemesi", date: "2026-01-02" }
-  ],
-  nextActionDate: "",
-  ownerUserId: "",
-  expectedDealAmount: 0,
-  lostReason: "",
-  wonSource: "",
-  crmTasks: []
-};
-
-function parseSaasMetadata(notesStr: string | null) {
-  if (!notesStr) return { ...DEFAULT_SAAS_METADATA };
-  try {
-    const parsed = JSON.parse(notesStr);
-    if (parsed && typeof parsed === "object" && parsed.isSaaS) {
-      return {
-        ...DEFAULT_SAAS_METADATA,
-        ...parsed,
-        modules: {
-          ...DEFAULT_SAAS_METADATA.modules,
-          ...(parsed.modules || {})
-        },
-        leadHistory: parsed.leadHistory || [
-          { date: parsed.licenseStart || "2026-01-01", note: "Sistem aktivasyonu yapıldı.", author: "SuperAdmin" }
-        ],
-        tickets: (parsed.tickets || []).map((t: any) => ({
-          id: t.id || "t-" + Date.now(),
-          title: t.title || "Destek Talebi",
-          category: t.category || "OTHER",
-          status: t.status || "OPEN",
-          assignee: t.assignee || "Boşta",
-          createdAt: t.createdAt || new Date().toISOString().split("T")[0],
-          messages: t.messages || []
-        })),
-        billingLedger: (parsed.billingLedger || []).map((b: any) => normalizeLedgerEntry(b)),
-        crmTasks: Array.isArray(parsed.crmTasks) ? parsed.crmTasks : [],
-        nextActionDate: parsed.nextActionDate || "",
-        ownerUserId: parsed.ownerUserId || "",
-        expectedDealAmount: Number(parsed.expectedDealAmount || 0),
-        lostReason: parsed.lostReason || "",
-        wonSource: parsed.wonSource || ""
-      };
-    }
-  } catch {
-    // fallback if notes is a regular text string
-  }
-  return {
-    ...DEFAULT_SAAS_METADATA,
-    notesFallbackText: notesStr
-  };
-}
+const toResponseMeta = (notes: string | null) => ({ ...parseTenantMetadata(notes), ...readTenantMeta(notes) });
 
 export async function GET(_: Request, { params }: { params: { id: string } }) {
   const auth = requireRole(["PLATFORM_OWNER", "STUDIO_OPERATOR"]);
@@ -114,7 +21,7 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
     const store = await readLocalStore();
     const customer = store.customers.find((c) => c.id === customerId);
     if (!customer) {
-      return NextResponse.json({ error: "Müşteri bulunamadı" }, { status: 404 });
+      return NextResponse.json({ error: "Firma bulunamadı" }, { status: 404 });
     }
 
     const customerDevices = store.devices.filter((d) => d.customerId === customerId);
@@ -146,8 +53,8 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
       })
       .sort((a, b) => new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime());
 
-    const saasMetadata = parseSaasMetadata(customer.notes);
-    const financialSummary = summarizeLedger(saasMetadata.billingLedger as any[]);
+    const saasMetadata = toResponseMeta(customer.notes);
+    const financialSummary = summarizeLedger(saasMetadata.billingLedger);
     return NextResponse.json({
       customer,
       saasMetadata,
@@ -166,7 +73,7 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
     });
 
     if (!customer) {
-      return NextResponse.json({ error: "Müşteri bulunamadı" }, { status: 404 });
+      return NextResponse.json({ error: "Firma bulunamadı" }, { status: 404 });
     }
 
     const devices = await prisma.device.findMany({
@@ -204,8 +111,8 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
       orderBy: { receivedAt: "desc" },
     });
 
-    const saasMetadata = parseSaasMetadata(customer.notes);
-    const financialSummary = summarizeLedger(saasMetadata.billingLedger as any[]);
+    const saasMetadata = toResponseMeta(customer.notes);
+    const financialSummary = summarizeLedger(saasMetadata.billingLedger);
     return NextResponse.json({
       customer,
       saasMetadata,
@@ -221,78 +128,69 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
   }
 }
 
+/**
+ * Firma kaydını günceller. Gövdede gönderilmeyen alan olduğu gibi kalır;
+ * birleştirme kuralları lib/studio-tenant.ts içinde.
+ */
 export async function PUT(req: Request, { params }: { params: { id: string } }) {
   const auth = requireRole(["PLATFORM_OWNER"]);
   if (auth.error) return auth.error;
 
-  const customerId = params.id;
+  const tenantId = params.id;
   try {
     const body = await req.json();
-    const { saasMetadata, actionType, reason } = body;
-    if (!saasMetadata) {
-      return NextResponse.json({ error: "SaaS metadata eksik" }, { status: 400 });
+    const { saasMetadata, actionType } = body;
+    if (!saasMetadata || typeof saasMetadata !== "object" || Array.isArray(saasMetadata)) {
+      return NextResponse.json({ error: "Kaydedilecek firma bilgisi eksik." }, { status: 400 });
+    }
+    const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+    if (actionType === "QUICK_EXTEND" && reason.length < 5) {
+      return NextResponse.json({ error: "Lisans uzatmak için en az 5 karakterlik bir gerekçe yazın." }, { status: 400 });
     }
 
-    if (actionType === "QUICK_EXTEND") {
-      if (typeof reason !== "string" || reason.trim().length < 5) {
-        return NextResponse.json({ error: "Lisans uzatma icin en az 5 karakterlik bir gerekce zorunludur." }, { status: 400 });
-      }
+    const tenant = await findTenantById(tenantId);
+    if (!tenant || !isTenantNotes(tenant.notes)) {
+      return NextResponse.json({ error: "Firma bulunamadı." }, { status: 404 });
     }
 
-    const notesJsonStr = JSON.stringify({
-      ...saasMetadata,
-      isSaaS: true
-    });
+    const before = parseTenantMetadata(tenant.notes);
+    const after = {
+      ...mergeTenantMetadata(before, saasMetadata),
+      isSaaS: true,
+      // Lisans satılınca deneme biter; yoksa firma deneme tarihinde kilitlenirdi.
+      ...(actionType === "QUICK_EXTEND" && before.isTrial ? { isTrial: false, leadStatus: "WON" } : {}),
+    };
+    const contact = {
+      ...(body.fullName ? { fullName: String(body.fullName).trim() } : {}),
+      ...(body.phone ? { phone: String(body.phone).trim() } : {}),
+      ...(body.email !== undefined ? { email: String(body.email ?? "").trim() || null } : {}),
+    };
+    const notes = stringifyTenantMetadata(after);
 
+    let customer;
     if (isDbDisabledMode()) {
       const store = await readLocalStore();
-      const idx = store.customers.findIndex((c) => c.id === customerId);
-      if (idx === -1) {
-        return NextResponse.json({ error: "Müşteri bulunamadı" }, { status: 404 });
-      }
-      store.customers[idx].notes = notesJsonStr;
-      
-      // Let's also update the name/email/phone if passed in the body
-      if (body.fullName) store.customers[idx].fullName = body.fullName;
-      if (body.email) store.customers[idx].email = body.email;
-      if (body.phone) store.customers[idx].phone = body.phone;
-      
+      const index = store.customers.findIndex((c) => c.id === tenantId);
+      store.customers[index] = { ...store.customers[index], ...contact, notes };
+      customer = store.customers[index];
       await writeLocalStore(store);
-      if (actionType === "QUICK_EXTEND") {
-        await logStudioAction({
-          actor: auth.user.fullName || auth.user.email,
-          action: "LICENSE_EXTENDED",
-          targetType: "TENANT",
-          targetId: customerId,
-          detail: reason,
-        });
-      }
-      return NextResponse.json({ success: true, notes: notesJsonStr, customer: store.customers[idx] });
+    } else {
+      customer = await prisma.customer.update({ where: { id: tenantId }, data: { ...contact, notes } });
     }
 
-    const updatedCustomer = await prisma.customer.update({
-      where: { id: customerId },
-      data: {
-        notes: notesJsonStr,
-        fullName: body.fullName,
-        email: body.email,
-        phone: body.phone
-      }
-    });
-
+    const actor = auth.user.fullName || auth.user.email;
+    const changes = describeTenantChanges(before, after);
     if (actionType === "QUICK_EXTEND") {
-      await logStudioAction({
-        actor: auth.user.fullName || auth.user.email,
-        action: "LICENSE_EXTENDED",
-        targetType: "TENANT",
-        targetId: customerId,
-        detail: reason,
-      });
+      await logStudioAction({ actor, action: "LICENSE_EXTENDED", targetType: "TENANT", targetId: tenantId, detail: reason });
+    }
+    for (const change of changes) {
+      await logStudioAction({ actor, ...change, targetId: tenantId });
     }
 
-    return NextResponse.json({ success: true, customer: updatedCustomer });
+    return NextResponse.json({ success: true, notes, customer });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Güncelleme sırasında hata oluştu" }, { status: 500 });
+    console.error("[studio/customers] PUT", error);
+    return NextResponse.json({ error: "Firma kaydedilemedi. Değişiklik yapılmadı." }, { status: 500 });
   }
 }
 
@@ -304,7 +202,7 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
   const body = await req.json().catch(() => ({}));
   const reason = typeof body.reason === "string" ? body.reason.trim() : "";
   if (reason.length < 5) {
-    return NextResponse.json({ error: "Firma silme icin en az 5 karakterlik bir gerekce zorunludur." }, { status: 400 });
+    return NextResponse.json({ error: "Firmayı silmek için en az 5 karakterlik bir gerekçe yazın." }, { status: 400 });
   }
 
   try {
@@ -316,6 +214,7 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
       store.users = (store.users || []).filter((u) => u.tenantId !== customerId);
       
       // 2. Remove branches
+      const tenantBranchIds = (store.branches || []).filter((b) => b.tenantId === customerId).map((b) => b.id);
       store.branches = (store.branches || []).filter((b) => b.tenantId !== customerId);
       
       // 3. Remove bank accounts
@@ -347,7 +246,6 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
       store.customers = store.customers.filter((c) => c.tenantId !== customerId);
       
       // 8. Remove branch relations to avoid orphan records
-      const tenantBranchIds = (store.branches || []).filter((b) => b.tenantId === customerId).map((b) => b.id);
       store.productBranchStocks = (store.productBranchStocks || []).filter((pbs) => !tenantBranchIds.includes(pbs.branchId));
       store.transferLogs = (store.transferLogs || []).filter(
         (t) => !tenantBranchIds.includes(t.sourceBranchId) && !tenantBranchIds.includes(t.targetBranchId)

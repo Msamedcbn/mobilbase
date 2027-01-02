@@ -4,18 +4,11 @@ import { requireRole } from "@/lib/auth";
 import { isDbDisabledMode } from "@/lib/runtime-mode";
 import { localId, readLocalStore, writeLocalStore } from "@/lib/local-store";
 import { hashSync } from "bcryptjs";
+import { DEFAULT_ROLE_PERMISSIONS } from "@/lib/role-permissions";
+import { logStudioAction } from "@/lib/studio-audit";
 
-const ALLOWED_USER_ROLES = ["PLATFORM_OWNER", "ADMIN", "MANAGER", "CASHIER", "TECHNICIAN", "ACCOUNTANT"] as const;
+const ALLOWED_USER_ROLES = ["ADMIN", "MANAGER", "CASHIER", "TECHNICIAN", "ACCOUNTANT"] as const;
 type AllowedUserRole = (typeof ALLOWED_USER_ROLES)[number];
-
-const DEFAULT_ROLE_PERMISSIONS = {
-  PLATFORM_OWNER: ["pos", "repairs", "stock", "invoicing", "buyback", "branches"],
-  ADMIN: ["pos", "repairs", "stock", "invoicing", "buyback", "branches"],
-  MANAGER: ["pos", "repairs", "stock", "invoicing", "buyback", "branches"],
-  CASHIER: ["pos"],
-  TECHNICIAN: ["repairs"],
-  ACCOUNTANT: ["invoicing"],
-};
 
 function isSaasTenant(notes: string | null | undefined) {
   if (!notes) return false;
@@ -36,7 +29,12 @@ export async function GET() {
     return NextResponse.json({ data: store.customers.filter((c) => isSaasTenant(c.notes)) });
   }
 
-  const items = await prisma.customer.findMany({ orderBy: { createdAt: "desc" } });
+  // Mağazaların perakende müşterileri de aynı tabloda; hepsini çekmemek için önce
+  // veritabanında daraltılır, kesin karar JSON okunarak verilir.
+  const items = await prisma.customer.findMany({
+    where: { notes: { contains: '"isSaaS"' } },
+    orderBy: { createdAt: "desc" },
+  });
   return NextResponse.json({ data: items.filter((c) => isSaasTenant(c.notes)) });
 }
 
@@ -51,19 +49,20 @@ export async function POST(req: Request) {
   const initialPassword = body.initialPassword ? String(body.initialPassword).trim() : "";
   const authorizedPerson = body.authorizedPerson ? String(body.authorizedPerson).trim() : "";
   const initialUserRoleRaw = String(body.initialUserRole ?? "MANAGER").toUpperCase();
-  const initialUserRole: AllowedUserRole = (ALLOWED_USER_ROLES as readonly string[]).includes(initialUserRoleRaw)
-    ? (initialUserRoleRaw as AllowedUserRole)
-    : "MANAGER";
+  if (!(ALLOWED_USER_ROLES as readonly string[]).includes(initialUserRoleRaw)) {
+    return NextResponse.json({ error: "Firma kullanıcısına bu rol verilemez." }, { status: 400 });
+  }
+  const initialUserRole = initialUserRoleRaw as AllowedUserRole;
 
   if (!fullName || !phone) {
-    return NextResponse.json({ error: "Firma adi ve telefon zorunludur." }, { status: 400 });
+    return NextResponse.json({ error: "Firma adı ve telefon zorunludur." }, { status: 400 });
   }
 
   let notesObj: Record<string, unknown> = {};
   try {
     notesObj = body.notes ? JSON.parse(String(body.notes)) : {};
   } catch {
-    return NextResponse.json({ error: "Geçersiz metadata formati." }, { status: 400 });
+    return NextResponse.json({ error: "Firma bilgisi okunamadı." }, { status: 400 });
   }
 
   const notes = JSON.stringify({
@@ -76,92 +75,55 @@ export async function POST(req: Request) {
     },
   });
 
+  // Aynı e-posta başka bir firmanın kullanıcısındaysa üstüne yazmak o kişiyi
+  // kendi firmasından koparır; kayıt açılmadan durdurulur.
+  const login = email && initialPassword ? { email: email.toLowerCase(), passwordHash: hashSync(initialPassword, 10) } : null;
+  const emailTaken = () =>
+    NextResponse.json({ error: "Bu e-posta başka bir kullanıcıda kayıtlı. Farklı bir e-posta yazın." }, { status: 409 });
+  const actor = auth.user.fullName || auth.user.email;
+  const logCreated = (id: string) =>
+    logStudioAction({ actor, action: "TENANT_CREATED", targetType: "TENANT", targetId: id, detail: `${fullName} eklendi` });
+
   if (isDbDisabledMode()) {
     const store = await readLocalStore();
-    const created = {
-      id: localId("tenant"),
-      nationalId: null,
-      fullName,
-      phone,
-      email,
-      notes,
-      creditLimit: 0,
-    };
-    store.customers.unshift(created);
+    const users = store.users ?? [];
+    if (login && users.some((u) => u.email.toLowerCase() === login.email)) return emailTaken();
 
-    if (email && initialPassword) {
-      const passwordHash = hashSync(initialPassword, 10);
-      const users = store.users ?? [];
-      const existingUserIndex = users.findIndex((u) => u.email.toLowerCase() === email.toLowerCase());
-      const localRole =
-        initialUserRole === "PLATFORM_OWNER" ||
-        initialUserRole === "ADMIN" ||
-        initialUserRole === "MANAGER" ||
-        initialUserRole === "CASHIER" ||
-        initialUserRole === "TECHNICIAN" ||
-        initialUserRole === "ACCOUNTANT"
-          ? initialUserRole
-          : "CASHIER";
-      if (existingUserIndex >= 0) {
-        users[existingUserIndex].passwordHash = passwordHash;
-        users[existingUserIndex].isActive = true;
-        users[existingUserIndex].fullName = authorizedPerson || users[existingUserIndex].fullName;
-        users[existingUserIndex].role = localRole;
-        users[existingUserIndex].tenantId = created.id;
-      } else {
-        users.push({
-          id: localId("user"),
-          fullName: authorizedPerson || fullName,
-          email: email.toLowerCase(),
-          role: localRole,
-          passwordHash,
-          isActive: true,
-          branchId: null,
-          tenantId: created.id,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        });
-      }
+    const created = { id: localId("tenant"), nationalId: null, fullName, phone, email, notes, creditLimit: 0 };
+    store.customers.unshift(created);
+    if (login) {
+      const now = new Date().toISOString();
+      users.push({
+        id: localId("user"),
+        fullName: authorizedPerson || fullName,
+        ...login,
+        role: initialUserRole,
+        isActive: true,
+        branchId: null,
+        tenantId: created.id,
+        createdAt: now,
+        updatedAt: now,
+      });
       store.users = users;
     }
-
     await writeLocalStore(store);
+    await logCreated(created.id);
     return NextResponse.json({ data: created }, { status: 201 });
   }
 
-  const created = await prisma.customer.create({
-    data: {
-      fullName,
-      phone,
-      email,
-      notes,
-      creditLimit: Number(body.creditLimit ?? 0) || 0,
-      nationalId: null,
-    },
-  });
+  if (login && (await prisma.appUser.findUnique({ where: { email: login.email }, select: { id: true } }))) return emailTaken();
 
-  if (email && initialPassword) {
-    const passwordHash = hashSync(initialPassword, 10);
-    await prisma.appUser.upsert({
-      where: { email: email.toLowerCase() },
-      update: {
-        fullName: authorizedPerson || fullName,
-        passwordHash,
-        role: initialUserRole as any,
-        isActive: true,
-        tenantId: created.id,
-      } as any,
-      create: {
-        fullName: authorizedPerson || fullName,
-        email: email.toLowerCase(),
-        passwordHash,
-        role: initialUserRole as any,
-        isActive: true,
-        tenantId: created.id,
-      } as any,
+  const created = await prisma.$transaction(async (tx) => {
+    const firm = await tx.customer.create({
+      data: { fullName, phone, email, notes, creditLimit: Number(body.creditLimit ?? 0) || 0, nationalId: null },
     });
-  }
-
+    if (login) {
+      await tx.appUser.create({
+        data: { fullName: authorizedPerson || fullName, ...login, role: initialUserRole, isActive: true, tenantId: firm.id },
+      });
+    }
+    return firm;
+  });
+  await logCreated(created.id);
   return NextResponse.json({ data: created }, { status: 201 });
 }
-

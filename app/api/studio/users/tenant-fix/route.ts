@@ -1,138 +1,91 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { isDbDisabledMode } from "@/lib/runtime-mode";
 import { readLocalStore, writeLocalStore } from "@/lib/local-store";
+import { isTenantNotes } from "@/lib/studio-tenant";
 
-function canManage(role: string) {
-  return role === "PLATFORM_OWNER";
+/** Firmalar ve mağazaların perakende müşterileri aynı tabloda; yalnızca firmalar döner. */
+async function listFirms(): Promise<Array<{ id: string; fullName: string; email: string | null }>> {
+  const rows = isDbDisabledMode()
+    ? (await readLocalStore()).customers || []
+    : await prisma.customer.findMany({
+        where: { notes: { contains: "isSaaS" } },
+        select: { id: true, fullName: true, email: true, notes: true },
+        orderBy: { createdAt: "asc" },
+      });
+  return rows.filter((c) => isTenantNotes(c.notes)).map((c) => ({ id: c.id, fullName: c.fullName, email: c.email }));
+}
+
+/** Hiçbir firmaya bağlı olmayan kullanıcılar. Studio ekibi zaten firmasızdır. */
+async function listUnassignedUsers() {
+  const isStaff = (role: string) => role === "PLATFORM_OWNER" || role === "STUDIO_OPERATOR";
+  if (isDbDisabledMode()) {
+    const users = (await readLocalStore()).users || [];
+    return users
+      .filter((u) => !u.tenantId && !isStaff(u.role))
+      .map((u) => ({ id: u.id, fullName: u.fullName, email: u.email, role: u.role as string, createdAt: u.createdAt }));
+  }
+  return prisma.appUser.findMany({
+    where: { role: { notIn: ["PLATFORM_OWNER", "STUDIO_OPERATOR"] }, tenantId: null },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, fullName: true, email: true, role: true, createdAt: true },
+  });
+}
+
+async function assign(links: Array<{ userId: string; tenantId: string }>) {
+  if (isDbDisabledMode()) {
+    const store = await readLocalStore();
+    for (const { userId, tenantId } of links) {
+      const user = (store.users || []).find((u) => u.id === userId);
+      if (user) Object.assign(user, { tenantId, updatedAt: new Date().toISOString() });
+    }
+    await writeLocalStore(store);
+    return;
+  }
+  await prisma.$transaction(
+    links.map(({ userId, tenantId }) => prisma.appUser.update({ where: { id: userId }, data: { tenantId } })),
+  );
 }
 
 export async function GET() {
   const auth = requireRole(["PLATFORM_OWNER"]);
   if (auth.error) return auth.error;
-  if (!auth.user || !canManage(auth.user.role)) {
-    return NextResponse.json({ error: "Bu işlem icin yetkiniz yok." }, { status: 403 });
-  }
-
-  if (isDbDisabledMode()) {
-    const store = await readLocalStore();
-    const users = (store.users || []).filter((u) => u.role !== "PLATFORM_OWNER" && !u.tenantId);
-    const tenants = (store.customers || []).map((c) => ({ id: c.id, fullName: c.fullName, email: c.email }));
-    return NextResponse.json({ users, tenants });
-  }
-
-  const [users, tenants] = await Promise.all([
-    prisma.appUser.findMany({
-      where: { role: { not: "PLATFORM_OWNER" }, tenantId: null },
-      orderBy: { createdAt: "asc" },
-      select: { id: true, fullName: true, email: true, role: true, createdAt: true },
-    }),
-    prisma.customer.findMany({
-      select: { id: true, fullName: true, email: true },
-      orderBy: { createdAt: "asc" },
-    }),
-  ]);
-
+  const [users, tenants] = await Promise.all([listUnassignedUsers(), listFirms()]);
   return NextResponse.json({ users, tenants });
 }
 
 export async function POST(req: Request) {
   const auth = requireRole(["PLATFORM_OWNER"]);
   if (auth.error) return auth.error;
-  if (!auth.user || !canManage(auth.user.role)) {
-    return NextResponse.json({ error: "Bu işlem icin yetkiniz yok." }, { status: 403 });
-  }
 
   const body = await req.json().catch(() => ({}));
+  const [users, firms] = await Promise.all([listUnassignedUsers(), listFirms()]);
+
+  if (body?.auto) {
+    const firmByEmail = new Map(firms.filter((f) => f.email).map((f) => [f.email!.toLowerCase(), f.id]));
+    const links = users.flatMap((u) => {
+      const tenantId = firmByEmail.get(u.email.toLowerCase());
+      return tenantId ? [{ userId: u.id, tenantId }] : [];
+    });
+    await assign(links);
+    const unresolved = users.length - links.length;
+    return NextResponse.json({
+      success: true,
+      fixed: links.length,
+      unresolved,
+      message: links.length ? `${links.length} kullanıcı firmasına bağlandı.` : "E-postası bir firmayla eşleşen kullanıcı yok.",
+    });
+  }
+
   const userId = String(body?.userId || "").trim();
   const tenantId = String(body?.tenantId || "").trim();
-  const auto = Boolean(body?.auto);
-
-  if (isDbDisabledMode()) {
-    const store = await readLocalStore();
-
-    if (auto) {
-      let fixed = 0;
-      let unresolved = 0;
-      for (const user of store.users || []) {
-        if (user.role === "PLATFORM_OWNER" || user.tenantId) continue;
-        const match = (store.customers || []).find(
-          (c) => c.email && c.email.toLowerCase() === user.email.toLowerCase()
-        );
-        if (!match) {
-          unresolved++;
-          continue;
-        }
-        user.tenantId = match.id;
-        user.updatedAt = new Date().toISOString();
-        fixed++;
-      }
-      await writeLocalStore(store);
-      return NextResponse.json({ success: true, fixed, unresolved, message: "Otomatik tenant atama tamamlandi." });
-    }
-
-    if (!userId || !tenantId) {
-      return NextResponse.json({ error: "userId ve tenantId zorunludur." }, { status: 400 });
-    }
-
-    const user = (store.users || []).find((u) => u.id === userId);
-    if (!user) return NextResponse.json({ error: "Kullanici bulunamadi." }, { status: 404 });
-    const tenant = (store.customers || []).find((c) => c.id === tenantId);
-    if (!tenant) return NextResponse.json({ error: "Tenant bulunamadi." }, { status: 404 });
-
-    user.tenantId = tenantId;
-    user.updatedAt = new Date().toISOString();
-    await writeLocalStore(store);
-    return NextResponse.json({ success: true, message: "Kullanici tenant'a atandi." });
+  if (!userId || !tenantId) return NextResponse.json({ error: "Kullanıcı ve firma seçin." }, { status: 400 });
+  if (!users.some((u) => u.id === userId)) {
+    return NextResponse.json({ error: "Kullanıcı bulunamadı ya da zaten bir firmaya bağlı." }, { status: 404 });
   }
+  if (!firms.some((f) => f.id === tenantId)) return NextResponse.json({ error: "Firma bulunamadı." }, { status: 404 });
 
-  if (auto) {
-    const unassignedUsers = await prisma.appUser.findMany({
-      where: { role: { not: "PLATFORM_OWNER" }, tenantId: null },
-      select: { id: true, email: true },
-    });
-
-    let fixed = 0;
-    let unresolved = 0;
-    for (const user of unassignedUsers) {
-      const tenant = await prisma.customer.findFirst({
-        where: { email: { equals: user.email, mode: "insensitive" } },
-        select: { id: true },
-      });
-      if (!tenant) {
-        unresolved++;
-        continue;
-      }
-      await prisma.appUser.update({
-        where: { id: user.id },
-        data: { tenantId: tenant.id },
-      });
-      fixed++;
-    }
-
-    return NextResponse.json({ success: true, fixed, unresolved, message: "Otomatik tenant atama tamamlandi." });
-  }
-
-  if (!userId || !tenantId) {
-    return NextResponse.json({ error: "userId ve tenantId zorunludur." }, { status: 400 });
-  }
-
-  const [user, tenant] = await Promise.all([
-    prisma.appUser.findUnique({ where: { id: userId }, select: { id: true, role: true } }),
-    prisma.customer.findUnique({ where: { id: tenantId }, select: { id: true } }),
-  ]);
-  if (!user) return NextResponse.json({ error: "Kullanici bulunamadi." }, { status: 404 });
-  if (user.role === "PLATFORM_OWNER") {
-    return NextResponse.json({ error: "PLATFORM_OWNER kullanicisi tenant'a baglanamaz." }, { status: 400 });
-  }
-  if (!tenant) return NextResponse.json({ error: "Tenant bulunamadi." }, { status: 404 });
-
-  await prisma.appUser.update({
-    where: { id: userId },
-    data: { tenantId },
-  });
-
-  return NextResponse.json({ success: true, message: "Kullanici tenant'a atandi." });
+  await assign([{ userId, tenantId }]);
+  return NextResponse.json({ success: true, message: "Kullanıcı firmaya bağlandı." });
 }
-

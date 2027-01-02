@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isDbDisabledMode } from "@/lib/runtime-mode";
-import { readLocalStore, writeLocalStore } from "@/lib/local-store";
+import { readLocalStore } from "@/lib/local-store";
 import { requireRole } from "@/lib/auth";
+import { todayIso } from "@/lib/studio-date";
+import { updateFirm } from "@/lib/studio-firm-store";
 import { DEFAULT_CRM_FIELDS, normalizeCrmTask, type CrmTask } from "@/lib/studio-crm";
 
 function parseMeta(notes: string | null) {
@@ -40,7 +42,7 @@ export async function GET(req: Request) {
     }
   }
 
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = todayIso();
   const filtered = owner ? rows.filter((r) => r.ownerUserId === owner) : rows;
   const overdue = filtered.filter((t) => t.status !== "DONE" && t.dueDate < todayStr);
   const today = filtered.filter((t) => t.status !== "DONE" && t.dueDate === todayStr);
@@ -60,7 +62,7 @@ export async function POST(req: Request) {
 
   const body = await req.json();
   const tenantId = String(body?.tenantId || "").trim();
-  if (!tenantId) return NextResponse.json({ error: "tenantId zorunlu" }, { status: 400 });
+  if (!tenantId) return NextResponse.json({ error: "Firma seçilmedi." }, { status: 400 });
 
   const task = normalizeCrmTask({
     id: `crm-task-${Date.now()}`,
@@ -71,22 +73,10 @@ export async function POST(req: Request) {
     updatedAt: new Date().toISOString(),
   });
 
-  if (isDbDisabledMode()) {
-    const store = await readLocalStore();
-    const idx = store.customers.findIndex((c) => c.id === tenantId);
-    if (idx < 0) return NextResponse.json({ error: "tenant bulunamadi" }, { status: 404 });
-    const meta = parseMeta(store.customers[idx].notes);
-    meta.crmTasks = [...(meta.crmTasks || []), task];
-    meta.isSaaS = true;
-    store.customers[idx].notes = JSON.stringify(meta);
-    await writeLocalStore(store);
-    return NextResponse.json({ success: true, task });
-  }
-
-  const customer = await prisma.customer.findUnique({ where: { id: tenantId } });
-  if (!customer) return NextResponse.json({ error: "tenant bulunamadi" }, { status: 404 });
-  const meta = parseMeta(customer.notes);
-  meta.crmTasks = [...(meta.crmTasks || []), task];
-  const updated = await prisma.customer.update({ where: { id: tenantId }, data: { notes: JSON.stringify({ ...meta, isSaaS: true }) } });
-  return NextResponse.json({ success: true, task, customer: { id: updated.id } });
+  const updated = await updateFirm(tenantId, (meta) => ({
+    ...meta,
+    crmTasks: [...(Array.isArray(meta.crmTasks) ? meta.crmTasks : []), task],
+  }));
+  if (!updated) return NextResponse.json({ error: "Firma bulunamadı." }, { status: 404 });
+  return NextResponse.json({ success: true, task, customer: { id: tenantId } });
 }

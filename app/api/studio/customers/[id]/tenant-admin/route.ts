@@ -4,8 +4,22 @@ import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isDbDisabledMode } from "@/lib/runtime-mode";
 import { readLocalStore, writeLocalStore } from "@/lib/local-store";
-import { parseTenantMetadata, stringifyTenantMetadata } from "@/lib/tenant-metadata";
+import { parseTenantMetadata, stringifyTenantMetadata, type TenantMetadata } from "@/lib/tenant-metadata";
 import { logStudioAction } from "@/lib/studio-audit";
+
+/**
+ * Dondurma yalnızca o an açık olan kullanıcıları kapatır ve kimlerini not eder;
+ * çözülünce sadece onlar açılır. Mağazanın önceden kapattığı kişi geri gelmez.
+ */
+function applyFreeze(meta: TenantMetadata, freeze: boolean, activeUserIds: string[]) {
+  if (freeze) {
+    const closed = new Set([...((meta.frozenUserIds as string[] | undefined) ?? []), ...activeUserIds]);
+    return { meta: { ...meta, isSaaS: true, isFrozen: true, frozenUserIds: [...closed] }, reopen: null };
+  }
+  const { frozenUserIds, ...rest } = meta;
+  // Bu liste tutulmadan önce dondurulmuş firmalarda kimin açık olduğu bilinmiyor.
+  return { meta: { ...rest, isSaaS: true, isFrozen: false }, reopen: (frozenUserIds as string[] | undefined) ?? "ALL" as const };
+}
 
 type TenantAdminAction = "FREEZE" | "UNFREEZE" | "RESET_PASSWORD";
 
@@ -26,31 +40,31 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const action = String(body?.action || "") as TenantAdminAction;
 
   if (!["FREEZE", "UNFREEZE", "RESET_PASSWORD"].includes(action)) {
-    return NextResponse.json({ error: "Gecersiz action." }, { status: 400 });
+    return NextResponse.json({ error: "Geçersiz işlem." }, { status: 400 });
   }
 
   const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
   if (reason.length < 5) {
-    return NextResponse.json({ error: "Bu islem icin en az 5 karakterlik bir gerekce zorunludur." }, { status: 400 });
+    return NextResponse.json({ error: "Bu işlem için en az 5 karakterlik bir gerekçe yazın." }, { status: 400 });
   }
 
   if (action === "RESET_PASSWORD") {
     const newPassword = String(body?.newPassword || "");
     const confirmPassword = String(body?.confirmPassword || "");
     if (newPassword.length < 6) {
-      return NextResponse.json({ error: "Yeni sifre en az 6 karakter olmali." }, { status: 400 });
+      return NextResponse.json({ error: "Yeni şifre en az 6 karakter olmalı." }, { status: 400 });
     }
     if (newPassword !== confirmPassword) {
-      return NextResponse.json({ error: "Sifre tekrari uyusmuyor." }, { status: 400 });
+      return NextResponse.json({ error: "İki şifre aynı değil." }, { status: 400 });
     }
 
     if (isDbDisabledMode()) {
       const store = await readLocalStore();
       const tenant = store.customers.find((c) => c.id === tenantId);
-      if (!tenant) return NextResponse.json({ error: "Tenant bulunamadi." }, { status: 404 });
+      if (!tenant) return NextResponse.json({ error: "Firma bulunamadı." }, { status: 404 });
 
       const user = resolvePrimaryLocalUser(store, tenantId, tenant.email);
-      if (!user) return NextResponse.json({ error: "Tenant kullanicisi bulunamadi." }, { status: 404 });
+      if (!user) return NextResponse.json({ error: "Bu firmanın kullanıcısı yok." }, { status: 404 });
 
       user.passwordHash = hashSync(newPassword, 10);
       user.isActive = true;
@@ -63,11 +77,11 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         targetId: tenantId,
         detail: reason,
       });
-      return NextResponse.json({ success: true, message: "Tenant ana kullanici sifresi sifirlandi." });
+      return NextResponse.json({ success: true, message: "Firmanın ana kullanıcısının şifresi değiştirildi." });
     }
 
     const tenant = await prisma.customer.findUnique({ where: { id: tenantId }, select: { id: true, email: true } });
-    if (!tenant) return NextResponse.json({ error: "Tenant bulunamadi." }, { status: 404 });
+    if (!tenant) return NextResponse.json({ error: "Firma bulunamadı." }, { status: 404 });
 
     const users = await prisma.appUser.findMany({
       where: { tenantId },
@@ -76,7 +90,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     const primary =
       (tenant.email ? users.find((u) => u.email.toLowerCase() === tenant.email!.toLowerCase()) : null) || users[0];
     if (!primary) {
-      return NextResponse.json({ error: "Tenant kullanicisi bulunamadi." }, { status: 404 });
+      return NextResponse.json({ error: "Bu firmanın kullanıcısı yok." }, { status: 404 });
     }
 
     await prisma.appUser.update({
@@ -90,21 +104,27 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       targetId: tenantId,
       detail: reason,
     });
-    return NextResponse.json({ success: true, message: "Tenant ana kullanici sifresi sifirlandi." });
+    return NextResponse.json({ success: true, message: "Firmanın ana kullanıcısının şifresi değiştirildi." });
   }
 
   if (isDbDisabledMode()) {
     const store = await readLocalStore();
     const tenantIndex = store.customers.findIndex((c) => c.id === tenantId);
-    if (tenantIndex === -1) return NextResponse.json({ error: "Tenant bulunamadi." }, { status: 404 });
+    if (tenantIndex === -1) return NextResponse.json({ error: "Firma bulunamadı." }, { status: 404 });
 
-    const meta = parseTenantMetadata(store.customers[tenantIndex].notes);
-    meta.isFrozen = action === "FREEZE";
-    store.customers[tenantIndex].notes = stringifyTenantMetadata({ ...meta, isSaaS: true });
-
-    store.users = (store.users || []).map((u) =>
-      u.tenantId === tenantId ? { ...u, isActive: action !== "FREEZE", updatedAt: new Date().toISOString() } : u
+    const freeze = action === "FREEZE";
+    const members = (store.users || []).filter((u) => u.tenantId === tenantId);
+    const { meta, reopen } = applyFreeze(
+      parseTenantMetadata(store.customers[tenantIndex].notes),
+      freeze,
+      members.filter((u) => u.isActive !== false).map((u) => u.id),
     );
+    store.customers[tenantIndex].notes = stringifyTenantMetadata(meta);
+    for (const member of members) {
+      if (!freeze && reopen !== "ALL" && !reopen?.includes(member.id)) continue;
+      member.isActive = !freeze;
+      member.updatedAt = new Date().toISOString();
+    }
     await writeLocalStore(store);
     await logStudioAction({
       actor: auth.user.fullName || auth.user.email,
@@ -115,23 +135,24 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     });
     return NextResponse.json({
       success: true,
-      message: action === "FREEZE" ? "Tenant donduruldu ve kullanicilar pasif edildi." : "Tenant aktif edildi.",
+      message: action === "FREEZE" ? "Firma donduruldu, kullanıcılarının girişi kapandı." : "Firma yeniden açıldı.",
     });
   }
 
   const tenant = await prisma.customer.findUnique({ where: { id: tenantId }, select: { notes: true } });
-  if (!tenant) return NextResponse.json({ error: "Tenant bulunamadi." }, { status: 404 });
-  const meta = parseTenantMetadata(tenant.notes);
-  meta.isFrozen = action === "FREEZE";
+  if (!tenant) return NextResponse.json({ error: "Firma bulunamadı." }, { status: 404 });
+  const freeze = action === "FREEZE";
+  const activeUsers = await prisma.appUser.findMany({ where: { tenantId, isActive: true }, select: { id: true } });
+  const { meta, reopen } = applyFreeze(parseTenantMetadata(tenant.notes), freeze, activeUsers.map((u) => u.id));
 
   await prisma.$transaction([
     prisma.customer.update({
       where: { id: tenantId },
-      data: { notes: stringifyTenantMetadata({ ...meta, isSaaS: true }) },
+      data: { notes: stringifyTenantMetadata(meta) },
     }),
     prisma.appUser.updateMany({
-      where: { tenantId },
-      data: { isActive: action !== "FREEZE" },
+      where: { tenantId, ...(!freeze && Array.isArray(reopen) ? { id: { in: reopen } } : {}) },
+      data: { isActive: !freeze },
     }),
   ]);
 
@@ -145,6 +166,6 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
   return NextResponse.json({
     success: true,
-    message: action === "FREEZE" ? "Tenant donduruldu ve kullanicilar pasif edildi." : "Tenant aktif edildi.",
+    message: action === "FREEZE" ? "Firma donduruldu, kullanıcılarının girişi kapandı." : "Firma yeniden açıldı.",
   });
 }
