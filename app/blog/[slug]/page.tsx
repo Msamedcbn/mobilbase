@@ -144,6 +144,15 @@ export default function BlogPostPage({ params }: { params: { slug: string } }) {
           </div>
         </div>
 
+        {post.tags.includes("İkinci El") && (
+          <Link
+            href="/telefon-alim-sozlesmesi"
+            className="mt-6 block rounded-2xl border border-blue-200 bg-blue-50 p-5 text-sm font-bold text-blue-800 hover:bg-blue-100"
+          >
+            Ücretsiz ikinci el telefon alım sözleşmesi: doldurun ve yazdırın →
+          </Link>
+        )}
+
         {otherPosts.length > 0 && (
           <div className="mt-14">
             <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Hızlı işlemler</p>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ANNUAL_DISCOUNT_PCT, PLAN_PRICE_TRY } from "@/lib/subscription-plans";
 import { PublicHeader } from "@/components/public-header";
 
 const BASE_URL = process.env.APP_BASE_URL ?? "https://www.vibegsm.com.tr";
@@ -35,7 +36,7 @@ const CRITERIA = [
   },
   {
     title: "Fiyatlandırma işletme büyüklüğünüze uygun mu?",
-    desc: "Tek şubeli küçük bir dükkan ile çok şubeli bir zincirin ihtiyacı farklıdır; paket bazlı esnek fiyatlandırma önemlidir.",
+    desc: "Aylık ücretin yanında modül, kullanıcı, kurulum ve taahhüt bedeli olup olmadığını sorun; toplam yıllık maliyeti karşılaştırın.",
   },
   {
     title: "Türkçe destek ve yerel mevzuata uyum var mı?",
@@ -49,6 +50,8 @@ const jsonLd = {
   headline: "En İyi Telefoncu Yazılımları 2026: Nasıl Seçmeli?",
   description:
     "Telefon bayii ve teknik servis işletmeniz için yazılım seçerken bakmanız gereken kriterler ve 2026 için öneriler.",
+  datePublished: "2026-08-04",
+  dateModified: "2027-01-02",
   author: { "@type": "Organization", name: "VibeGSM" },
   publisher: { "@type": "Organization", name: "VibeGSM" },
 };
@@ -98,7 +101,7 @@ export default function BestSoftwareGuidePage() {
               "POS, teknik servis, stok, faturalama ve ikinci el alım aynı panelde",
               "Cari/veresiye bakiyesi anlık, WhatsApp üzerinden tek tık hatırlatma",
               "Şube bazlı stok ve kasa, tek merkezi görünümle çoklu şube desteği",
-              "750 TL/ay'dan başlayan, işletme büyüklüğüne göre 4 farklı paket",
+              `Tek paket, tüm özellikler dahil: aylık ${PLAN_PRICE_TRY.monthly} TL, yıllık ödemede %${ANNUAL_DISCOUNT_PCT} indirim`,
               "Türkçe destek, yerli ekip, 2. el alım sözleşmesi şablonu dahil",
             ].map((item) => (
               <li key={item} className="flex items-start gap-2 text-sm leading-relaxed text-slate-700">

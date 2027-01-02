@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PLAN_PRICE_TRY } from "@/lib/subscription-plans";
 import { PublicHeader } from "@/components/public-header";
 import { WhatsAppButtons } from "@/components/whatsapp-contacts";
 
@@ -33,7 +34,7 @@ export default function NedenVibeGsmPage() {
       "@type": "Offer",
       url: `${BASE_URL}/kayit`,
       priceCurrency: "TRY",
-      price: "750",
+      price: String(PLAN_PRICE_TRY.monthly),
       valueAddedTaxIncluded: true,
     },
   };
@@ -121,7 +122,7 @@ export default function NedenVibeGsmPage() {
                 <tr>
                   <td className="p-4 font-bold text-slate-800">Müşteri WhatsApp Takibi</td>
                   <td className="p-4 text-slate-500">Sürekli &quot;Cihazım bitti mi?&quot; aramaları</td>
-                  <td className="p-4 text-emerald-600 font-semibold">Canlı durum takip linkiyle otomatik mesaj</td>
+                  <td className="p-4 text-emerald-600 font-semibold">Canlı durum takip linki, hazır WhatsApp mesajı</td>
                 </tr>
                 <tr>
                   <td className="p-4 font-bold text-slate-800">Veresiye Borç Limitleri</td>

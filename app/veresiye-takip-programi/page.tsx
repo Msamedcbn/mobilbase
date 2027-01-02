@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicHeader } from "@/components/public-header";
+import { PLAN_PRICE_TRY } from "@/lib/subscription-plans";
 
 const BASE_URL = process.env.APP_BASE_URL ?? "https://www.vibegsm.com.tr";
 
@@ -79,7 +80,7 @@ export default function VeresiyeTakipProgramiPage() {
             </Link>
           </div>
           <p className="mt-4 text-xs font-semibold text-slate-500">
-            Aylık 500₺ · Taahhüt yok · Kredi kartı gerekmez ·{" "}
+            Aylık {PLAN_PRICE_TRY.monthly}₺ · Taahhüt yok · Kredi kartı gerekmez ·{" "}
             <Link href="/#pricing" className="font-bold text-blue-600 underline hover:text-blue-700">
               Fiyat detayını görün →
             </Link>
@@ -119,8 +120,8 @@ export default function VeresiyeTakipProgramiPage() {
           <Link href="/blog/taksitli-telefon-satisi-takip-yonetimi" className="rounded-2xl border border-slate-200 bg-white p-4 font-bold hover:border-blue-200 hover:text-blue-700">
             Taksit yönetimi →
           </Link>
-          <Link href="/neden-vibegsm" className="rounded-2xl border border-slate-200 bg-white p-4 font-bold hover:border-blue-200 hover:text-blue-700">
-            Neden VibeGSM? →
+          <Link href="/telefoncu-programi" className="rounded-2xl border border-slate-200 bg-white p-4 font-bold hover:border-blue-200 hover:text-blue-700">
+            Telefoncu programı ve fiyatı →
           </Link>
         </div>
       </div>

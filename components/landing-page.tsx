@@ -910,6 +910,8 @@ export function LandingPage() {
             <a href="#features" title="Özellikler" className="hover:text-slate-900 transition">Özellikler</a>
             <a href="#pricing" title="Paketler" className="hover:text-slate-900 transition">Paketler</a>
             <a href="/takas-hesapla" title="Telefon Takas Hesaplama" className="hover:text-slate-900 transition">Takas Hesapla</a>
+            <a href="/telefoncu-programi" title="Telefoncu Programı" className="hover:text-slate-900 transition">Telefoncu Programı</a>
+            <a href="/telefon-alim-sozlesmesi" title="Telefon Alım Sözleşmesi" className="hover:text-slate-900 transition">Telefon Alım Sözleşmesi</a>
             <a href="/teknik-servis-programi" title="Teknik Servis Programı" className="hover:text-slate-900 transition">Teknik Servis Programı</a>
             <a href="/veresiye-takip-programi" title="Veresiye Takip Programı" className="hover:text-slate-900 transition">Veresiye Takip</a>
             <a href="/neden-vibegsm" title="Neden VibeGSM?" className="hover:text-slate-900 transition">Neden VibeGSM?</a>

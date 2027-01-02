@@ -933,7 +933,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         heading: "Sonuç",
         paragraphs: [
-          "VibeGSM'de satış ve fatura kayıtları aynı sistemde tutulur, e-arşiv fatura süreciyle entegre çalışır. Muhasebe akışınızı sadeleştirmek isterseniz bize yazabilirsiniz.",
+          "VibeGSM'de satış ve fatura kayıtları aynı sistemde tutulur. e-Arşiv tarafında kullandığınız yönteme uyumu bize sorabilirsiniz. Muhasebe akışınızı sadeleştirmek isterseniz bize yazabilirsiniz.",
         ],
       },
     ],

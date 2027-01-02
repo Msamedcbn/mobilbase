@@ -22,7 +22,7 @@ const COMPARISON_ROWS: { feature: string; excel: string; vibegsm: string }[] = [
   { feature: "IMEI bazlı stok takibi", excel: "Elle girilir, kolayca hatalı/eksik kalır", vibegsm: "Otomatik, tekilleştirilmiş, uyarılı" },
   { feature: "Çoklu kullanıcı erişimi", excel: "Dosya çakışması, üzerine yazma riski", vibegsm: "Eş zamanlı, rol bazlı erişim" },
   { feature: "Veresiye / cari takip", excel: "Ayrı sekme, güncel bakiye belirsiz", vibegsm: "Anlık bakiye, WhatsApp hatırlatma" },
-  { feature: "Teknik servis durumu", excel: "Kağıt fiş veya ayrı not", vibegsm: "Aşama aşama, müşteriye otomatik bildirim" },
+  { feature: "Teknik servis durumu", excel: "Kağıt fiş veya ayrı not", vibegsm: "Aşama aşama, müşteriye takip linki" },
   { feature: "Şube bazlı görünürlük", excel: "Her şube ayrı dosya, birleştirme elle", vibegsm: "Tek panelden tüm şubeler" },
   { feature: "Yedekleme / veri kaybı riski", excel: "Dosya bozulursa veri kaybı riski", vibegsm: "Bulutta otomatik, düzenli yedekleme" },
   { feature: "Kurulum ve öğrenme süresi", excel: "Kendi şablonunuzu kurmanız gerekir", vibegsm: "Ekip geçiş sürecinde size eşlik eder" },

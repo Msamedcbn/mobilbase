@@ -13,6 +13,8 @@ export default function robots(): MetadataRoute.Robots {
         "/takas-hesapla",
         "/neden-vibegsm",
         "/teknik-servis-programi",
+        "/telefoncu-programi",
+        "/telefon-alim-sozlesmesi",
         "/veresiye-takip-programi",
         "/sehirler",
         "/sehirler/",

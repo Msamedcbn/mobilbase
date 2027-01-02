@@ -38,6 +38,8 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
     pathname?.startsWith("/blog") ||
     pathname?.startsWith("/karsilastir") ||
     pathname === "/teknik-servis-programi" ||
+    pathname === "/telefoncu-programi" ||
+    pathname === "/telefon-alim-sozlesmesi" ||
     pathname === "/veresiye-takip-programi" ||
     pathname?.startsWith("/en-iyi-telefoncu-yazilimlari");
 

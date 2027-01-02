@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { TrialSignupForm } from "@/components/trial-signup-form";
 import { WhatsAppLinks } from "@/components/whatsapp-contacts";
+import { ANNUAL_DISCOUNT_PCT, PLAN_PRICE_TRY } from "@/lib/subscription-plans";
 
 const TITLE = "Ücretsiz Kayıt Ol — 7 Gün Demo";
 const DESCRIPTION =
@@ -33,7 +34,7 @@ export default function KayitPage() {
             <ul className="mt-5 space-y-3 text-sm leading-relaxed text-slate-300">
               <li className="flex gap-2"><span className="text-emerald-300">✓</span> IMEI stok, POS, servis ve veresiye tek panelde</li>
               <li className="flex gap-2"><span className="text-emerald-300">✓</span> Mevcut Excel kayıtlarınızı ekibimizle birlikte taşıyın</li>
-              <li className="flex gap-2"><span className="text-emerald-300">✓</span> Taahhüt yok — aylık 500₺, yıllıkta %15 indirim</li>
+              <li className="flex gap-2"><span className="text-emerald-300">✓</span> Taahhüt yok, aylık {PLAN_PRICE_TRY.monthly}₺, yıllıkta %{ANNUAL_DISCOUNT_PCT} indirim</li>
             </ul>
             <p className="mt-6 text-xs leading-relaxed text-slate-500">
               Süre bitiminde zorunlu çekim yok. Ekibimiz WhatsApp&apos;tan ulaşır, devam kararı sizde.

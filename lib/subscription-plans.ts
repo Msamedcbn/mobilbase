@@ -11,8 +11,8 @@ export const PLAN_NAME = "VibeGSM";
 
 /** TRY sabit fiyat. Yıllık, %ANNUAL_DISCOUNT_PCT indirimli toplam tutardır — tek seferde tahsil edilir. */
 export const PLAN_PRICE_TRY: Record<BillingCycle, number> = {
-  monthly: 500,
-  annual: 5100,
+  monthly: 350,
+  annual: 3570,
 };
 
 export const ANNUAL_DISCOUNT_PCT = 15;

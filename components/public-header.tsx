@@ -6,7 +6,8 @@ import Image from "next/image";
 
 const NAV_LINKS = [
   { label: "Özellikler", href: "/#features" },
-  { label: "Paketler", href: "/#pricing" },
+  { label: "Fiyat", href: "/telefoncu-programi#fiyat" },
+  { label: "Alım Sözleşmesi", href: "/telefon-alim-sozlesmesi" },
   { label: "Takas Hesapla", href: "/takas-hesapla" },
   { label: "Neden VibeGSM?", href: "/neden-vibegsm" },
   { label: "Excel ile Karşılaştır", href: "/karsilastir/excel" },
@@ -25,7 +26,7 @@ export function PublicHeader() {
           <span className="text-base font-black tracking-tight text-slate-900">VibeGSM</span>
         </Link>
 
-        <nav className="hidden items-center gap-7 md:flex">
+        <nav className="hidden items-center gap-5 xl:flex">
           {NAV_LINKS.map((link) => (
             <a key={link.label} href={link.href} title={link.label} className="text-[13px] font-semibold text-slate-600 transition hover:text-slate-900">
               {link.label}
@@ -44,7 +45,7 @@ export function PublicHeader() {
             onClick={() => setMenuOpen((v) => !v)}
             aria-label="Menü"
             aria-expanded={menuOpen}
-            className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 md:hidden"
+            className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 xl:hidden"
           >
             <svg className="h-4 w-4 text-slate-700" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d={menuOpen ? "M6 18L18 6M6 6l12 12" : "M4 6h16M4 12h16M4 18h16"} />
@@ -54,7 +55,7 @@ export function PublicHeader() {
       </div>
 
       {menuOpen && (
-        <nav className="flex flex-col gap-1 border-t border-slate-100 bg-white px-5 py-3 md:hidden">
+        <nav className="flex flex-col gap-1 border-t border-slate-100 bg-white px-5 py-3 xl:hidden">
           {NAV_LINKS.map((link) => (
             <a
               key={link.label}

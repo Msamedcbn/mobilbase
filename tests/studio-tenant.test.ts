@@ -170,19 +170,19 @@ describe("monthlyRevenue", () => {
     expect(monthlyRevenue(meta({ plan: "" }), pricing, TODAY)).toBe(0);
   });
   it("prices the live single plan at its public price", () => {
-    expect(extendLicense({ plan: "VibeGSM", branchLimit: 9, licenseEnd: "" }, pricing, TODAY).amount).toBe(5100);
+    expect(extendLicense({ plan: "VibeGSM", branchLimit: 9, licenseEnd: "" }, pricing, TODAY).amount).toBe(3570);
   });
   it("uses the real subscription price for monthly and annual subscribers", () => {
     const sub = { plan: "VibeGSM", polarSubscriptionId: "s", polarSubscriptionStatus: "active" };
-    expect(monthlyRevenue(meta({ ...sub, polarProductName: "VibeGSM Aylık" }), pricing, TODAY)).toBe(500);
-    expect(monthlyRevenue(meta({ ...sub, polarProductName: "VibeGSM Yıllık" }), pricing, TODAY)).toBe(425);
+    expect(monthlyRevenue(meta({ ...sub, polarProductName: "VibeGSM Aylık" }), pricing, TODAY)).toBe(350);
+    expect(monthlyRevenue(meta({ ...sub, polarProductName: "VibeGSM Yıllık" }), pricing, TODAY)).toBe(297.5);
   });
   it("recognises an annual subscriber by the last payment when the product name does not say so", () => {
     const annual = meta({
       plan: "VibeGSM", polarSubscriptionId: "s", polarProductName: "VibeGSM",
       billingLedger: [{ id: "polar-pay-1", type: "COLLECTION", amount: 5100, date: "2026-12-01" }],
     });
-    expect(monthlyRevenue(annual, pricing, TODAY)).toBe(425);
+    expect(monthlyRevenue(annual, pricing, TODAY)).toBe(297.5);
   });
   it.each([
     ["frozen", { isFrozen: true }],
