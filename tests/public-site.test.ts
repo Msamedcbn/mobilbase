@@ -52,6 +52,11 @@ describe("arama motorlarına açık sayfalar", () => {
     expect(PLAN_PRICE_TRY.annual).toBe((PLAN_PRICE_TRY.monthly * 12 * (100 - ANNUAL_DISCOUNT_PCT)) / 100);
   });
 
+  it("ana sayfada uydurma müşteri yorumu ve ölçülmemiş oran yok", () => {
+    const source = readFileSync("components/landing-page.tsx", "utf8");
+    expect(source).not.toMatch(/Ahmet K\.|Zeynep D\.|Mehmet S\.|TESTIMONIALS|<blockquote|Operasyonel verimlilik/);
+  });
+
   it("şehir sayfaları orada dükkânımız varmış gibi işaretlenmez", () => {
     expect(readFileSync("app/sehirler/[city]/page.tsx", "utf8")).not.toContain("LocalBusiness");
   });
