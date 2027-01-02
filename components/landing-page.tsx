@@ -74,8 +74,6 @@ const BENTO_CARDS = [
     gradient: "from-blue-950 via-[#0f172a] to-slate-950",
     title: "Tek panelden tüm bayi yönetimi",
     description: "Satış, servis, stok ve tahsilat verisi aynı ekranda birleşir. Günlük karar anında ihtiyacınız olan rakam.",
-    stat: "92%",
-    statLabel: "Operasyonel verimlilik",
     visual: (
       <div className="flex flex-col gap-1.5">
         <BentoStatRow label="POS" value="Aktif" tone="good" />
@@ -192,30 +190,6 @@ const AFTER_STATS = [
   ["Bekleyen tahsilat", "7.2K TL", "from-emerald-500 to-emerald-600"],
 ];
 
-const TESTIMONIALS = [
-  {
-    quote: "VibeGSM ile servis takibimiz tamamen değişti. Hangi cihazın hangi aşamada olduğunu anında görüyoruz.",
-    name: "Ahmet K.",
-    role: "Teknik Servis Müdürü, İstanbul",
-    initials: "AK",
-    color: "from-blue-400 to-blue-500",
-  },
-  {
-    quote: "Stok ve seri no takibi sayesinde kayıp ürün sorunu sıfıra indi. Şubeler arası transfer artık karmaşık değil.",
-    name: "Zeynep D.",
-    role: "Bayi Sahibi, Ankara",
-    initials: "ZD",
-    color: "from-amber-400 to-orange-500",
-  },
-  {
-    quote: "İkinci el alım sürecini tek bir ekranda yönetebilmek büyük avantaj. IMEI sorgulaması ve fiyatlandırma çok hızlı.",
-    name: "Mehmet S.",
-    role: "İşletme Müdürü, İzmir",
-    initials: "MS",
-    color: "from-indigo-400 to-blue-500",
-  },
-];
-
 const FEATURE_NAMES = [
   { key: "pos", label: "POS" },
   { key: "repairs", label: "Teknik servis" },
@@ -284,7 +258,6 @@ export function LandingPage() {
   const bentoRef = useRef<HTMLDivElement>(null);
   const workflowRef = useRef<HTMLDivElement>(null);
   const textRevealRef = useRef<HTMLParagraphElement>(null);
-  const [testimonialIndex, setTestimonialIndex] = useState(0);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -624,8 +597,7 @@ export function LandingPage() {
                   <div className="relative flex h-full flex-col justify-between gap-4 p-6">
                     <div>{card.visual}</div>
                     <div>
-                      {card.stat ? <span className="text-5xl font-black tracking-tight text-white">{card.stat}</span> : null}
-                      <h3 className="mt-2 text-lg font-black leading-tight text-white">{card.title}</h3>
+                      <h3 className={`font-black leading-tight text-white ${i === 0 ? "text-2xl md:text-4xl" : "text-lg"}`}>{card.title}</h3>
                       <p className="mt-1.5 text-sm leading-relaxed text-slate-300">{card.description}</p>
                     </div>
                   </div>
@@ -696,34 +668,6 @@ export function LandingPage() {
           {[...MARQUEE_WORDS, ...MARQUEE_WORDS].map((word, i) => (
             <span key={i} className="text-[13px] font-bold uppercase tracking-[0.15em] text-slate-400">{word}</span>
           ))}
-        </div>
-      </section>
-
-      <section className="relative z-10 py-32 md:py-44">
-        <div className="reveal mx-auto max-w-3xl px-5 md:px-8">
-          <div className="rounded-[2.5rem] border border-slate-200 bg-white p-1.5 shadow-sm">
-            <div className="rounded-[2.125rem] bg-slate-50/60 px-6 py-14 text-center md:px-14">
-              <div className={`relative mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br ${TESTIMONIALS[testimonialIndex].color} border-2 border-white shadow-md text-lg font-black text-white`}>
-                {TESTIMONIALS[testimonialIndex].initials}
-              </div>
-              <blockquote className="mt-6 text-xl font-medium leading-relaxed text-slate-700 md:text-2xl">&ldquo;{TESTIMONIALS[testimonialIndex].quote}&rdquo;</blockquote>
-              <p className="mt-4 text-sm font-bold text-slate-900">{TESTIMONIALS[testimonialIndex].name}</p>
-              <p className="text-xs text-slate-500">{TESTIMONIALS[testimonialIndex].role}</p>
-              <div className="mt-8 flex items-center justify-center gap-4">
-                <button onClick={() => setTestimonialIndex((prev) => prev === 0 ? TESTIMONIALS.length - 1 : prev - 1)} className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50" aria-label="Önceki">
-                  <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
-                </button>
-                <div className="flex gap-2">
-                  {TESTIMONIALS.map((_, i) => (
-                    <button key={i} onClick={() => setTestimonialIndex(i)} className={`h-2 rounded-full transition-all ${i === testimonialIndex ? "w-8 bg-blue-600" : "w-2 bg-slate-200"}`} aria-label={`Testimonial ${i + 1}`} />
-                  ))}
-                </div>
-                <button onClick={() => setTestimonialIndex((prev) => prev === TESTIMONIALS.length - 1 ? 0 : prev + 1)} className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50" aria-label="Sonraki">
-                  <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
