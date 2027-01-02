@@ -13,7 +13,7 @@ const schema = z
     confirmPassword: z.string().min(8),
   })
   .refine((v) => v.newPassword === v.confirmPassword, {
-    message: "Yeni sifre ile tekrar sifre ayni olmalidir.",
+    message: "Yeni şifre ile tekrar şifre aynı olmalıdır.",
     path: ["confirmPassword"],
   });
 
@@ -59,31 +59,31 @@ export async function POST(req: Request) {
   try {
     const parsed = schema.safeParse(await req.json());
     if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.issues[0]?.message || "Geçersiz sifre verisi." }, { status: 400 });
+      return NextResponse.json({ error: parsed.error.issues[0]?.message || "Geçersiz şifre verisi." }, { status: 400 });
     }
 
     const { currentPassword, newPassword } = parsed.data;
     if (currentPassword === newPassword) {
-      return NextResponse.json({ error: "Yeni sifre mevcut sifreden farkli olmali." }, { status: 400 });
+      return NextResponse.json({ error: "Yeni şifre mevcut şifreden farklı olmalı." }, { status: 400 });
     }
 
     if (isDbDisabledMode()) {
       const store = await readLocalStore();
       const user = (store.users || []).find((u) => u.id === auth.user.userId || u.email.toLowerCase() === auth.user.email.toLowerCase());
       if (!user || !user.passwordHash) {
-        return NextResponse.json({ error: "Bu modda sifre degisikligi desteklenmiyor." }, { status: 400 });
+        return NextResponse.json({ error: "Bu modda şifre değişikliği desteklenmiyor." }, { status: 400 });
       }
       if (!compareSync(currentPassword, user.passwordHash)) {
-        return NextResponse.json({ error: "Mevcut sifre yanlis." }, { status: 400 });
+        return NextResponse.json({ error: "Mevcut şifre yanlış." }, { status: 400 });
       }
       user.passwordHash = hashSync(newPassword, 10);
       user.updatedAt = new Date().toISOString();
       await writeLocalStore(store);
-      return NextResponse.json({ ok: true, message: "Sifreniz güncellendi." });
+      return NextResponse.json({ ok: true, message: "Şifreniz güncellendi." });
     }
 
     const dbUser = await prisma.appUser.findUnique({ where: { id: auth.user.userId } });
-    if (!dbUser) return NextResponse.json({ error: "Kullanici bulunamadi." }, { status: 404 });
+    if (!dbUser) return NextResponse.json({ error: "Kullanıcı bulunamadı." }, { status: 404 });
 
     let verifiedCurrentPassword = false;
 
@@ -94,13 +94,13 @@ export async function POST(req: Request) {
     }
 
     if (!verifiedCurrentPassword) {
-      return NextResponse.json({ error: "Mevcut sifre yanlis." }, { status: 400 });
+      return NextResponse.json({ error: "Mevcut şifre yanlış." }, { status: 400 });
     }
 
     if (!dbUser.passwordHash) {
       const updated = await updateSupabasePassword(dbUser.id, newPassword);
       if (!updated) {
-        return NextResponse.json({ error: "Supabase sifre guncelleme başarısız." }, { status: 502 });
+        return NextResponse.json({ error: "Supabase şifre güncelleme başarısız." }, { status: 502 });
       }
     }
 
@@ -120,13 +120,13 @@ export async function POST(req: Request) {
     // here makes their session end immediately rather than after the TTL.
     const response = NextResponse.json({
       ok: true,
-      message: "Sifreniz güncellendi. Guvenlik icin tekrar giris yapmaniz gerekiyor.",
+      message: "Şifreniz güncellendi. Güvenlik için tekrar giriş yapmanız gerekiyor.",
       reauthRequired: true,
     });
     response.cookies.delete("tp_session");
     return response;
   } catch {
-    return NextResponse.json({ error: "Sifre güncellenemedi." }, { status: 500 });
+    return NextResponse.json({ error: "Şifre güncellenemedi." }, { status: 500 });
   }
 }
 

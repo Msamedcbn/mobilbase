@@ -5,14 +5,14 @@ import { prisma } from "@/lib/prisma";
 import { generateCorporateQuotePdf } from "@/lib/corporate-quote-pdf";
 
 export async function GET(_: Request, { params }: { params: { id: string } }) {
-  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER"]);
+  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER", "ACCOUNTANT"]);
   if (auth.error) return auth.error;
   const tenantId = auth.user.tenantId;
 
   if (isDbDisabledMode()) {
     const store = await readLocalStore();
     const q = (store.corporateQuotes || []).find((x) => x.id === params.id && x.tenantId === tenantId);
-    if (!q) return new Response(JSON.stringify({ error: "Teklif bulunamadi." }), { status: 404 });
+    if (!q) return new Response(JSON.stringify({ error: "Teklif bulunamadı." }), { status: 404 });
     const tenant = store.customers.find((c) => c.id === tenantId);
     const file = await generateCorporateQuotePdf({
       quoteNo: q.quoteNo,
@@ -41,7 +41,7 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
   }
 
   const q = await prisma.corporateQuote.findFirst({ where: { id: params.id, tenantId } });
-  if (!q) return new Response(JSON.stringify({ error: "Teklif bulunamadi." }), { status: 404 });
+  if (!q) return new Response(JSON.stringify({ error: "Teklif bulunamadı." }), { status: 404 });
   const tenant = tenantId ? await prisma.customer.findUnique({ where: { id: tenantId }, select: { fullName: true } }) : null;
 
   const file = await generateCorporateQuotePdf({

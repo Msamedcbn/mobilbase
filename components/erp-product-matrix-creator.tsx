@@ -7,16 +7,15 @@ import { toast } from "sonner";
 type CategoryOption = {
   id: string;
   name: string;
-  icon: string;
   prefix: string;
   requiresSerialNumber: boolean;
 };
 
 const CATEGORIES: CategoryOption[] = [
-  { id: "Telefon", name: "Telefon & Tablet", icon: "📱", prefix: "TEL", requiresSerialNumber: true },
-  { id: "Aksesuar", name: "Aksesuar & Kılıf", icon: "🎧", prefix: "AKS", requiresSerialNumber: false },
-  { id: "Yedek Parça", name: "Yedek Parça & Ekran", icon: "🛠️", prefix: "PAR", requiresSerialNumber: false },
-  { id: "Elektronik", name: "Bilgisayar & Diğer", icon: "💻", prefix: "ELK", requiresSerialNumber: false },
+  { id: "Telefon", name: "Telefon & Tablet", prefix: "TEL", requiresSerialNumber: true },
+  { id: "Aksesuar", name: "Aksesuar & Kılıf", prefix: "AKS", requiresSerialNumber: false },
+  { id: "Yedek Parça", name: "Yedek Parça & Ekran", prefix: "PAR", requiresSerialNumber: false },
+  { id: "Elektronik", name: "Bilgisayar & Diğer", prefix: "ELK", requiresSerialNumber: false },
 ];
 
 const STORAGE_PRESETS = ["64GB", "128GB", "256GB", "512GB", "1TB"];
@@ -147,34 +146,31 @@ export function ErpProductMatrixCreator({
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-      <div className="w-full max-w-3xl bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+      <div className="w-full max-w-3xl bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/80 flex justify-between items-center">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-md shadow-indigo-200">
-              ⚡
-            </div>
             <div>
-              <h2 className="text-base font-black text-slate-900">ERP Varyantlı Ürün Kartı Sihirbazı</h2>
-              <p className="text-xs text-slate-500">Ana Kategori ➔ Şablon ➔ Toplu Varyant Kartları Üretimi</p>
+              <h2 className="text-base font-bold text-slate-900">Renk ve hafızaya göre ürün ekle</h2>
+              <p className="text-xs text-slate-600">Seçtiğiniz her renk ve hafıza için ayrı ürün kartı açılır.</p>
             </div>
           </div>
-          <button onClick={onClose} className="w-8 h-8 rounded-full border border-slate-200 text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center">
-            ✕
+          <button type="button" aria-label="Kapat" onClick={onClose} className="w-8 h-8 rounded-full border border-slate-200 text-slate-500 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
         </div>
 
         {/* Wizard Steps indicator */}
         <div className="flex border-b border-slate-100 bg-slate-50/40 px-6 py-2 gap-4 text-xs font-bold">
-          <button onClick={() => setStep(1)} className={`flex items-center gap-2 pb-1 border-b-2 transition-all ${step === 1 ? "border-indigo-600 text-indigo-600" : "border-transparent text-slate-400"}`}>
-            <span>1. Ana Kategori</span>
+          <button onClick={() => setStep(1)} className={`flex items-center gap-2 pb-1 border-b-2 transition-all ${step === 1 ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500"}`}>
+            <span>Kategori</span>
           </button>
-          <button onClick={() => setStep(2)} className={`flex items-center gap-2 pb-1 border-b-2 transition-all ${step === 2 ? "border-indigo-600 text-indigo-600" : "border-transparent text-slate-400"}`}>
-            <span>2. Şablon & Varyant Seçimi</span>
+          <button onClick={() => setStep(2)} className={`flex items-center gap-2 pb-1 border-b-2 transition-all ${step === 2 ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500"}`}>
+            <span>Seçenekler</span>
           </button>
-          <button onClick={() => setStep(3)} className={`flex items-center gap-2 pb-1 border-b-2 transition-all ${step === 3 ? "border-indigo-600 text-indigo-600" : "border-transparent text-slate-400"}`}>
-            <span>3. Fiyat & Önizleme ({generatedVariants.length})</span>
+          <button onClick={() => setStep(3)} className={`flex items-center gap-2 pb-1 border-b-2 transition-all ${step === 3 ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500"}`}>
+            <span>Fiyat ({generatedVariants.length})</span>
           </button>
         </div>
 
@@ -182,27 +178,26 @@ export function ErpProductMatrixCreator({
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {step === 1 && (
             <div className="space-y-4">
-              <h3 className="text-sm font-bold text-slate-800">Ana Kategori Seçin</h3>
+              <h3 className="text-sm font-bold text-slate-800">Kategori seçin</h3>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 {CATEGORIES.map((cat) => (
                   <button
                     key={cat.id}
                     onClick={() => setSelectedCategory(cat)}
-                    className={`p-5 rounded-2xl border text-center transition-all flex flex-col items-center gap-3 cursor-pointer ${
+                    className={`p-5 rounded-xl border text-center transition-all flex flex-col items-center gap-3 cursor-pointer ${
                       selectedCategory.id === cat.id
-                        ? "border-indigo-600 bg-indigo-50/50 shadow-md ring-2 ring-indigo-500/20"
+                        ? "border-blue-600 bg-blue-50/50 shadow-md ring-2 ring-blue-500/20"
                         : "border-slate-200 hover:border-slate-300 bg-white"
                     }`}
                   >
-                    <span className="text-3xl">{cat.icon}</span>
                     <span className="text-xs font-bold text-slate-800">{cat.name}</span>
                   </button>
                 ))}
               </div>
 
               <div className="pt-4 flex justify-end">
-                <button onClick={() => setStep(2)} className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold shadow-md">
-                  Devam Et ➔
+                <button onClick={() => setStep(2)} className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold shadow-md">
+                  Devam et
                 </button>
               </div>
             </div>
@@ -210,11 +205,11 @@ export function ErpProductMatrixCreator({
 
           {step === 2 && (
             <div className="space-y-6">
-              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-4">
-                <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Ürün Şablon Bilgileri</h4>
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-4">
+                <h4 className="text-xs font-bold text-slate-700 ">Ürün</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-[10px] font-bold uppercase text-slate-400 block mb-1">Marka</label>
+                    <label className="text-xs font-bold text-slate-500 block mb-1">Marka</label>
                     <input
                       className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-900"
                       placeholder="örn. Apple, Samsung, Anker"
@@ -224,7 +219,7 @@ export function ErpProductMatrixCreator({
                   </div>
                   {selectedCategory.id === "Telefon" ? (
                     <div>
-                      <label className="text-[10px] font-bold uppercase text-slate-400 block mb-1">Model Ailesi</label>
+                      <label className="text-xs font-bold text-slate-500 block mb-1">Model</label>
                       <input
                         className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-900"
                         placeholder="örn. iPhone 15 Pro, Galaxy S24"
@@ -234,7 +229,7 @@ export function ErpProductMatrixCreator({
                     </div>
                   ) : (
                     <div>
-                      <label className="text-[10px] font-bold uppercase text-slate-400 block mb-1">Ürün / Şablon Adı</label>
+                      <label className="text-xs font-bold text-slate-500 block mb-1">Ürün adı</label>
                       <input
                         className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-900"
                         placeholder="örn. MagSafe Şarj Cihazı 20W"
@@ -249,7 +244,7 @@ export function ErpProductMatrixCreator({
               {/* Variant Matrix Checkboxes */}
               {selectedCategory.id === "Telefon" && (
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block">Hafıza / Kapasite Seçenekleri (Matris)</label>
+                  <label className="text-xs font-bold text-slate-700 block">Hafıza</label>
                   <div className="flex flex-wrap gap-2">
                     {STORAGE_PRESETS.map((s) => (
                       <button
@@ -258,7 +253,7 @@ export function ErpProductMatrixCreator({
                         onClick={() => toggleStorage(s)}
                         className={`px-3 py-2 rounded-xl border text-xs font-bold transition-all ${
                           selectedStorages.includes(s)
-                            ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                            ? "bg-blue-600 text-white border-blue-600 shadow-sm"
                             : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                         }`}
                       >
@@ -270,7 +265,7 @@ export function ErpProductMatrixCreator({
               )}
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block">Renk Varyantları (Matris)</label>
+                <label className="text-xs font-bold text-slate-700 block">Renk</label>
                 <div className="flex flex-wrap gap-2">
                   {COLOR_PRESETS.map((c) => (
                     <button
@@ -279,7 +274,7 @@ export function ErpProductMatrixCreator({
                       onClick={() => toggleColor(c)}
                       className={`px-3 py-2 rounded-xl border text-xs font-bold transition-all ${
                         selectedColors.includes(c)
-                          ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                          ? "bg-blue-600 text-white border-blue-600 shadow-sm"
                           : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                       }`}
                     >
@@ -294,14 +289,14 @@ export function ErpProductMatrixCreator({
                     value={customColor}
                     onChange={(e) => setCustomColor(e.target.value)}
                   />
-                  <button type="button" onClick={addCustomColor} className="px-3 py-1.5 bg-slate-800 text-white text-xs font-bold rounded-xl">Ekle</button>
+                  <button type="button" onClick={addCustomColor} className="px-3 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-xl">Ekle</button>
                 </div>
               </div>
 
               <div className="flex justify-between pt-4 border-t border-slate-100">
-                <button onClick={() => setStep(1)} className="px-4 py-2 text-slate-500 text-xs font-bold">⬅ Geri</button>
-                <button onClick={() => setStep(3)} className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold shadow-md">
-                  İleri: Fiyat & Üretim ({generatedVariants.length} Varyant) ➔
+                <button onClick={() => setStep(1)} className="px-4 py-2 text-slate-600 text-xs font-bold">Geri</button>
+                <button onClick={() => setStep(3)} className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold shadow-md">
+                  Fiyata geç ({generatedVariants.length} ürün)
                 </button>
               </div>
             </div>
@@ -309,35 +304,35 @@ export function ErpProductMatrixCreator({
 
           {step === 3 && (
             <div className="space-y-6">
-              <div className="grid grid-cols-3 gap-4 bg-indigo-50/50 border border-indigo-100 rounded-2xl p-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
-                  <label className="text-[10px] font-bold uppercase text-indigo-700 block mb-1">Varsayılan Alış Fiyatı</label>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">Alış fiyatı (TL)</label>
                   <input
                     type="number"
                     min="0"
                     step="0.01"
-                    className="w-full px-3 py-2 bg-white border border-indigo-200 rounded-xl text-xs font-mono font-bold"
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm font-bold"
                     value={basePurchasePrice}
                     onChange={(e) => setBasePurchasePrice(e.target.value)}
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold uppercase text-indigo-700 block mb-1">Varsayılan Satış Fiyatı</label>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">Satış fiyatı (TL)</label>
                   <input
                     type="number"
                     min="0"
                     step="0.01"
-                    className="w-full px-3 py-2 bg-white border border-indigo-200 rounded-xl text-xs font-mono font-bold"
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm font-bold"
                     value={baseSalePrice}
                     onChange={(e) => setBaseSalePrice(e.target.value)}
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold uppercase text-indigo-700 block mb-1">Başlangıç Stoğu</label>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">Stok adedi</label>
                   <input
                     type="number"
                     min="0"
-                    className="w-full px-3 py-2 bg-white border border-indigo-200 rounded-xl text-xs font-mono font-bold"
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm font-bold"
                     value={initialStock}
                     onChange={(e) => setInitialStock(e.target.value)}
                   />
@@ -345,15 +340,15 @@ export function ErpProductMatrixCreator({
               </div>
 
               <div className="space-y-2">
-                <h4 className="text-xs font-bold text-slate-800">Oluşturulacak Varyant Kartları Listesi ({generatedVariants.length} Adet)</h4>
-                <div className="max-h-60 overflow-y-auto border border-slate-200 rounded-2xl divide-y divide-slate-100 bg-white">
+                <h4 className="text-xs font-bold text-slate-800">Eklenecek ürünler ({generatedVariants.length})</h4>
+                <div className="max-h-60 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 bg-white">
                   {generatedVariants.map((v, idx) => (
                     <div key={idx} className="p-3 flex items-center justify-between text-xs">
                       <div>
                         <strong className="text-slate-900 block">{v.name}</strong>
-                        <span className="text-[10px] font-mono text-slate-400">SKU: {v.sku}</span>
+                        <span className="text-xs tabular-nums text-slate-500">{v.sku}</span>
                       </div>
-                      <span className="px-2 py-1 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">
+                      <span className="px-2 py-1 rounded bg-slate-100 text-slate-600 text-xs font-bold">
                         {selectedCategory.id}
                       </span>
                     </div>
@@ -362,13 +357,13 @@ export function ErpProductMatrixCreator({
               </div>
 
               <div className="flex justify-between pt-4 border-t border-slate-100">
-                <button onClick={() => setStep(2)} className="px-4 py-2 text-slate-500 text-xs font-bold">⬅ Geri</button>
+                <button onClick={() => setStep(2)} className="px-4 py-2 text-slate-600 text-xs font-bold">Geri</button>
                 <button
                   onClick={handleBatchCreate}
                   disabled={saving}
-                  className="px-8 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-lg disabled:opacity-50"
+                  className="px-8 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold shadow-lg disabled:opacity-50"
                 >
-                  {saving ? "Oluşturuluyor..." : `✨ ${generatedVariants.length} Varyant Ürün Kartını Kataloğa Ekle`}
+                  {saving ? "Oluşturuluyor..." : `${generatedVariants.length} ürünü ekle`}
                 </button>
               </div>
             </div>

@@ -298,7 +298,8 @@ export async function POST(req: Request) {
       return fail("Geçersiz müşteri verisi", "VALIDATION", 400);
     }
 
-    const requestedTenantId = typeof body?.tenantId === "string" ? body.tenantId : null;
+    // Başka firmaya kayıt açmak yalnız platform yöneticisinin işidir.
+    const requestedTenantId = auth.user.role === "PLATFORM_OWNER" && typeof body?.tenantId === "string" ? body.tenantId : null;
     const effectiveTenantId = await getEffectiveTenantId(auth.user);
     const tenantId = requestedTenantId || effectiveTenantId || null;
     const payload = {
@@ -316,7 +317,7 @@ export async function POST(req: Request) {
         existing.email = payload.email;
         existing.notes = payload.notes ?? null;
         await writeLocalStore(store);
-        return ok(existing, 201, "Müşteri kaydi basarili");
+        return ok(existing, 201, "Müşteri kaydı başarılı");
       }
       const created = {
         id: localId("cust"),
@@ -325,11 +326,12 @@ export async function POST(req: Request) {
         phone: payload.phone,
         email: payload.email,
         notes: payload.notes ?? null,
+        creditLimit: payload.creditLimit ?? 0,
         tenantId,
       };
       store.customers.unshift(created);
       await writeLocalStore(store);
-      return ok(created, 201, "Müşteri kaydi basarili");
+      return ok(created, 201, "Müşteri kaydı başarılı");
     }
 
     const item = payload.nationalId
@@ -359,7 +361,7 @@ export async function POST(req: Request) {
       customerId: item.id,
     });
 
-    return ok(item, 201, "Müşteri kaydi basarili");
+    return ok(item, 201, "Müşteri kaydı başarılı");
   } catch (error) {
     return fail(getErrorMessage(error), getErrorCode(error), getErrorStatus(error));
   }

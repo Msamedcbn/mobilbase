@@ -331,31 +331,23 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-16">
-      <div className="flex items-center gap-3.5">
-        <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
-        </div>
+      <div className="page-head">
         <div>
-          <h2 className="text-2xl font-black tracking-tight text-slate-900">Sistem & Entegrasyon Ayarları</h2>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Bildirim kanalları, şablonlar ve otomatik bilgilendirme kurulumlarını yönetin.
-          </p>
+          <h1>Ayarlar</h1>
+          <p>Müşteriye giden mesajlar, belgeler ve bağlantılar.</p>
         </div>
       </div>
 
       {!canManageSettings && (
-        <div className="p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl text-sm font-medium flex items-center gap-3">
+        <div className="p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-sm font-medium flex items-center gap-3">
           <svg className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
           </svg>
-          Görüntüleme Modu: Sistem ayarlarını sadece yetkili roller (ADMIN/MANAGER) düzenleyebilir.
+          Ayarları yalnız yönetici ve müdür değiştirebilir.
         </div>
       )}
 
-      <div className="panel bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+      <div className="panel bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -364,13 +356,13 @@ export default function SettingsPage() {
           </div>
           <div>
             <h3 className="font-bold text-slate-900 text-[15px]">Modül Görünürlüğü</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5">
               İşletmenizde kullanmadığınız modülleri kapatarak menüyü sadeleştirebilirsiniz. Kapatılan modüllere ekip üyeleriniz erişemez.
             </p>
           </div>
         </div>
         {modulesLoading ? (
-          <div className="text-sm text-slate-400">Yükleniyor...</div>
+          <div className="text-sm text-slate-500">Yükleniyor...</div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {MODULE_LABELS.map((mod) => {
@@ -382,7 +374,7 @@ export default function SettingsPage() {
                 >
                   <div>
                     <p className="text-sm font-semibold text-slate-800">{mod.label}</p>
-                    <p className="text-[11px] text-slate-500">{mod.description}</p>
+                    <p className="text-xs text-slate-600">{mod.description}</p>
                   </div>
                   <label className="relative inline-flex items-center cursor-pointer flex-shrink-0">
                     <input
@@ -392,7 +384,7 @@ export default function SettingsPage() {
                       disabled={!canManageSettings || togglingModule === mod.key}
                       onChange={(e) => handleToggleModule(mod.key, e.target.checked)}
                     />
-                    <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                    <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-700"></div>
                   </label>
                 </div>
               );
@@ -401,7 +393,7 @@ export default function SettingsPage() {
         )}
       </div>
 
-      <form onSubmit={handleSaveCommission} className="panel bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+      <form onSubmit={handleSaveCommission} className="panel bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -410,7 +402,7 @@ export default function SettingsPage() {
           </div>
           <div>
             <h3 className="font-bold text-slate-900 text-[15px]">Kart / Banka Komisyon Oranı</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5">
               Bankanızın kredi kartı tahsilatlarından kestiği komisyon oranını girin; raporlarda kart satışlarının
               net (komisyon sonrası) tutarını görmenizi sağlar.
             </p>
@@ -418,14 +410,14 @@ export default function SettingsPage() {
         </div>
         <div className="flex items-end gap-3">
           <div className="space-y-1">
-            <label className="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Komisyon Oranı (%)</label>
+            <label className="block text-xs font-bold text-slate-600">Komisyon Oranı (%)</label>
             <div className="relative">
               <input
                 type="number"
                 step="0.01"
                 min="0"
                 max="100"
-                className="field w-40 border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 font-mono"
+                className="field w-40 border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 tabular-nums"
                 value={cardCommissionRate}
                 onChange={(e) => setCardCommissionRate(e.target.value)}
                 disabled={!canManageSettings}
@@ -444,7 +436,7 @@ export default function SettingsPage() {
         </div>
       </form>
 
-      <form onSubmit={handleSaveBranding} className="panel bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+      <form onSubmit={handleSaveBranding} className="panel bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -453,26 +445,26 @@ export default function SettingsPage() {
           </div>
           <div>
             <h3 className="font-bold text-slate-900 text-[15px]">Marka Teması</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5">
               Menüdeki logonuzu ve vurgu rengini değiştirin. Bırakılan alanlar VibeGSM varsayılanını kullanır.
             </p>
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label className="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Vurgu Rengi</label>
+            <label className="block text-xs font-bold text-slate-600">Vurgu Rengi</label>
             <div className="flex items-center gap-2">
               <input
                 type="color"
                 className="h-10 w-14 rounded-lg border border-slate-200 cursor-pointer disabled:cursor-not-allowed"
-                value={accentColor || "#3b82f6"}
+                value={accentColor || "#007489"}
                 onChange={(e) => setAccentColor(e.target.value)}
                 disabled={!canManageSettings}
               />
               <input
                 type="text"
-                className="field flex-1 border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 font-mono text-sm"
-                placeholder="#3b82f6"
+                className="field flex-1 border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 tabular-nums text-sm"
+                placeholder="#007489"
                 value={accentColor}
                 onChange={(e) => setAccentColor(e.target.value)}
                 disabled={!canManageSettings}
@@ -480,7 +472,7 @@ export default function SettingsPage() {
             </div>
           </div>
           <div className="space-y-1">
-            <label className="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Logo Adresi (URL)</label>
+            <label className="block text-xs font-bold text-slate-600">Logo Adresi (URL)</label>
             <input
               type="text"
               className="field border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900"
@@ -489,7 +481,7 @@ export default function SettingsPage() {
               onChange={(e) => setLogoUrl(e.target.value)}
               disabled={!canManageSettings}
             />
-            <p className="text-[11px] text-slate-500">Kare, en az 128×128px bir görsel adresi yapıştırın.</p>
+            <p className="text-xs text-slate-600">Kare, en az 128×128px bir görsel adresi yapıştırın.</p>
           </div>
         </div>
         {canManageSettings && (
@@ -503,7 +495,7 @@ export default function SettingsPage() {
         )}
       </form>
 
-      <form onSubmit={handleSaveInvoiceTemplate} className="panel bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+      <form onSubmit={handleSaveInvoiceTemplate} className="panel bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -512,14 +504,14 @@ export default function SettingsPage() {
           </div>
           <div>
             <h3 className="font-bold text-slate-900 text-[15px]">Fiş / Fatura Şablonu</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5">
               POS&apos;ta yazdırılan fişin üst ve alt bilgilerini işletmenize göre özelleştirin.
             </p>
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label className="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">İşletme Adı</label>
+            <label className="block text-xs font-bold text-slate-600">İşletme Adı</label>
             <input
               type="text"
               className="field border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900"
@@ -530,7 +522,7 @@ export default function SettingsPage() {
             />
           </div>
           <div className="space-y-1">
-            <label className="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Vergi Dairesi</label>
+            <label className="block text-xs font-bold text-slate-600">Vergi Dairesi</label>
             <input
               type="text"
               className="field border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900"
@@ -541,10 +533,10 @@ export default function SettingsPage() {
             />
           </div>
           <div className="space-y-1">
-            <label className="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Vergi No (VKN)</label>
+            <label className="block text-xs font-bold text-slate-600">Vergi No (VKN)</label>
             <input
               type="text"
-              className="field border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 font-mono"
+              className="field border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 tabular-nums"
               placeholder="1234567890"
               value={invoiceTemplate.taxNo}
               onChange={(e) => setInvoiceTemplate({ ...invoiceTemplate, taxNo: e.target.value })}
@@ -552,7 +544,7 @@ export default function SettingsPage() {
             />
           </div>
           <div className="space-y-1">
-            <label className="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Fiş Alt Notu</label>
+            <label className="block text-xs font-bold text-slate-600">Fiş Alt Notu</label>
             <input
               type="text"
               className="field border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900"
@@ -574,7 +566,7 @@ export default function SettingsPage() {
         )}
       </form>
 
-      <div className="panel bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+      <div className="panel bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -583,21 +575,21 @@ export default function SettingsPage() {
           </div>
           <div>
             <h3 className="font-bold text-slate-900 text-[15px]">Rol Bazlı Yetkiler</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5">
               Hangi rolün hangi modüle erişebileceğini buradan ayarlayın. Değişiklik anında etkili olur.
             </p>
           </div>
         </div>
         {rolePermissionsLoading ? (
-          <div className="text-sm text-slate-400">Yükleniyor...</div>
+          <div className="text-sm text-slate-500">Yükleniyor...</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-100">
-                  <th className="py-2 pr-3 font-bold text-slate-500 uppercase tracking-[0.14em] text-[10px]">Rol</th>
+                  <th className="py-2 pr-3 font-bold text-slate-600 text-xs">Rol</th>
                   {ROLE_MODULE_KEYS.map((mod) => (
-                    <th key={mod} className="py-2 px-2 font-bold text-slate-500 uppercase tracking-[0.14em] text-[10px] text-center">
+                    <th key={mod} className="py-2 px-2 font-bold text-slate-600 text-xs text-center">
                       {ROLE_MODULE_LABELS[mod]}
                     </th>
                   ))}
@@ -608,7 +600,7 @@ export default function SettingsPage() {
                   <tr key={role} className="border-b border-slate-50 hover:bg-slate-50/60 transition-colors">
                     <td className="py-2.5 pr-3 font-bold text-slate-800 whitespace-nowrap">
                       {ROLE_LABELS[role]}
-                      {savingRole === role && <span className="ml-1.5 text-[10px] font-normal text-slate-400">kaydediliyor...</span>}
+                      {savingRole === role && <span className="ml-1.5 text-xs font-normal text-slate-500">kaydediliyor...</span>}
                     </td>
                     {ROLE_MODULE_KEYS.map((mod) => {
                       const enabled = (rolePermissions[role] ?? []).includes(mod);
@@ -637,7 +629,7 @@ export default function SettingsPage() {
           {/* LEFT: Channel Setup status & SMS status */}
           <div className="lg:col-span-1 space-y-6">
             {/* WhatsApp setup status card */}
-            <div className="panel bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6 relative overflow-hidden">
+            <div className="panel bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-6 relative overflow-hidden">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
@@ -647,7 +639,7 @@ export default function SettingsPage() {
                   </span>
                   <h3 className="font-bold text-slate-900 text-[15px]">WhatsApp</h3>
                 </div>
-                <span className={`px-2.5 py-1 text-[11px] font-bold rounded-full border shrink-0 ${settings.whatsappEnabled && settings.whatsappNumber ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"}`}>
+                <span className={`px-2.5 py-1 text-xs font-bold rounded-full border shrink-0 ${settings.whatsappEnabled && settings.whatsappNumber ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"}`}>
                   {settings.whatsappEnabled && settings.whatsappNumber ? "Kurulum Aktif" : "Kurulum Bekliyor"}
                 </span>
               </div>
@@ -663,23 +655,23 @@ export default function SettingsPage() {
                       onChange={(e) => setSettings({ ...settings, whatsappEnabled: e.target.checked })}
                       disabled={!canManageSettings}
                     />
-                    <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                    <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-700"></div>
                   </label>
                 </div>
 
                 <div className="space-y-2">
-                  <label className="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                  <label className="block text-xs font-bold text-slate-600">
                     İşletme WhatsApp Numarası
                   </label>
                   <input
                     type="text"
-                    className="field border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 font-mono"
+                    className="field border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 tabular-nums"
                     placeholder="Örn: 905551234567"
                     value={settings.whatsappNumber}
                     onChange={(e) => setSettings({ ...settings, whatsappNumber: e.target.value })}
                     disabled={!canManageSettings}
                   />
-                  <p className="text-[11px] text-slate-500 leading-normal">
+                  <p className="text-xs text-slate-600 leading-normal">
                     Numarayı ülke kodu dahil boşluksuz giriniz (Örn: 905XXXXXXXXX).
                   </p>
                 </div>
@@ -687,35 +679,35 @@ export default function SettingsPage() {
             </div>
 
             {/* SMS status card (Strictly disabled) */}
-            <div className="panel bg-slate-50 border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4 relative overflow-hidden">
+            <div className="panel bg-slate-50 border border-slate-200 rounded-xl p-6 shadow-sm space-y-4 relative overflow-hidden">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="w-9 h-9 rounded-xl bg-slate-200 text-slate-500 flex items-center justify-center shrink-0">
+                  <span className="w-9 h-9 rounded-xl bg-slate-200 text-slate-600 flex items-center justify-center shrink-0">
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                     </svg>
                   </span>
-                  <h3 className="font-bold text-slate-400 text-[15px]">SMS Entegrasyonu</h3>
+                  <h3 className="font-bold text-slate-500 text-[15px]">SMS Entegrasyonu</h3>
                 </div>
-                <span className="px-2.5 py-1 text-[11px] font-bold rounded-full bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
+                <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
                   Sunulmamaktadır
                 </span>
               </div>
 
               <div className="space-y-3">
-                <p className="text-xs text-slate-500 leading-relaxed">
+                <p className="text-xs text-slate-600 leading-relaxed">
                   VibeGSM altyapısı tenant işletmeler için doğrudan SMS entegrasyonu sunmamaktadır.
                 </p>
-                <div className="p-3 bg-rose-50/50 border border-rose-100 rounded-xl text-rose-800 text-[11px] leading-normal font-medium">
+                <div className="p-3 bg-rose-50/50 border border-rose-100 rounded-xl text-rose-800 text-xs leading-normal font-medium">
                   WhatsApp üzerinden bilgi iletimi tamamen ücretsiz, sınırsız ve daha yüksek erişim oranına sahip olduğu için bu kanalı kullanmanız önerilir.
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.14em]">
+                  <label className="block text-xs font-bold text-slate-500">
                     SMS Servis Sağlayıcısı API Key
                   </label>
                   <input
                     type="password"
-                    className="field bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed text-xs font-mono"
+                    className="field bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed text-xs tabular-nums"
                     value="••••••••••••••••••••"
                     disabled
                   />
@@ -726,27 +718,27 @@ export default function SettingsPage() {
 
           {/* RIGHT: Template Customization & Chat Preview */}
           <div className="lg:col-span-2 space-y-6">
-            <div className="panel bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm flex flex-col">
+            <div className="panel bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col">
               {/* Tab selector */}
               <div className="flex border-b border-slate-100 bg-slate-50">
                 <button
                   type="button"
                   onClick={() => setActiveTab("repair")}
-                  className={`flex-1 py-4 text-center text-sm font-semibold border-b-2 transition-colors ${activeTab === "repair" ? "border-blue-600 text-blue-600 bg-white" : "border-transparent text-slate-500 hover:text-slate-900"}`}
+                  className={`flex-1 py-4 text-center text-sm font-semibold border-b-2 transition-colors ${activeTab === "repair" ? "border-blue-600 text-blue-600 bg-white" : "border-transparent text-slate-600 hover:text-slate-900"}`}
                 >
                   Teknik Servis Bildirimi
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab("veresiye")}
-                  className={`flex-1 py-4 text-center text-sm font-semibold border-b-2 transition-colors ${activeTab === "veresiye" ? "border-blue-600 text-blue-600 bg-white" : "border-transparent text-slate-500 hover:text-slate-900"}`}
+                  className={`flex-1 py-4 text-center text-sm font-semibold border-b-2 transition-colors ${activeTab === "veresiye" ? "border-blue-600 text-blue-600 bg-white" : "border-transparent text-slate-600 hover:text-slate-900"}`}
                 >
                   Veresiye Hatırlatması
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab("installment")}
-                  className={`flex-1 py-4 text-center text-sm font-semibold border-b-2 transition-colors ${activeTab === "installment" ? "border-blue-600 text-blue-600 bg-white" : "border-transparent text-slate-500 hover:text-slate-900"}`}
+                  className={`flex-1 py-4 text-center text-sm font-semibold border-b-2 transition-colors ${activeTab === "installment" ? "border-blue-600 text-blue-600 bg-white" : "border-transparent text-slate-600 hover:text-slate-900"}`}
                 >
                   Taksit Hatırlatması
                 </button>
@@ -757,8 +749,8 @@ export default function SettingsPage() {
                 {activeTab === "repair" && (
                   <div className="space-y-4">
                     <div className="flex justify-between items-center">
-                      <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Şablon Mesajı</span>
-                      <span className="text-xs text-slate-400 font-medium">Teknik servis durumu değiştiğinde gönderilir.</span>
+                      <span className="text-xs font-bold text-slate-600">Şablon Mesajı</span>
+                      <span className="text-xs text-slate-500 font-medium">Teknik servis durumu değiştiğinde gönderilir.</span>
                     </div>
                     <textarea
                       rows={5}
@@ -769,10 +761,10 @@ export default function SettingsPage() {
                       disabled={!canManageSettings}
                     />
                     <div className="p-4 bg-slate-50 border border-slate-100 rounded-xl space-y-2">
-                      <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-[0.14em]">Kullanılabilir Değişkenler</span>
+                      <span className="block text-xs font-bold text-slate-600">Kullanılabilir Değişkenler</span>
                       <div className="flex flex-wrap gap-1.5">
                         {["{ad_soyad}", "{cihaz_marka}", "{cihaz_model}", "{durum}", "{tutar}", "{servis_no}", "{takip_linki}"].map((ph) => (
-                          <code key={ph} className="px-2 py-0.5 bg-white border border-slate-200 rounded-md text-[11px] font-mono text-slate-600">
+                          <code key={ph} className="px-2 py-0.5 bg-white border border-slate-200 rounded-md text-xs tabular-nums text-slate-600">
                             {ph}
                           </code>
                         ))}
@@ -784,8 +776,8 @@ export default function SettingsPage() {
                 {activeTab === "veresiye" && (
                   <div className="space-y-4">
                     <div className="flex justify-between items-center">
-                      <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Şablon Mesajı</span>
-                      <span className="text-xs text-slate-400 font-medium">Borçlu cari hesaba hatırlatma yaparken gönderilir.</span>
+                      <span className="text-xs font-bold text-slate-600">Şablon Mesajı</span>
+                      <span className="text-xs text-slate-500 font-medium">Borçlu cari hesaba hatırlatma yaparken gönderilir.</span>
                     </div>
                     <textarea
                       rows={5}
@@ -796,10 +788,10 @@ export default function SettingsPage() {
                       disabled={!canManageSettings}
                     />
                     <div className="p-4 bg-slate-50 border border-slate-100 rounded-xl space-y-2">
-                      <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-[0.14em]">Kullanılabilir Değişkenler</span>
+                      <span className="block text-xs font-bold text-slate-600">Kullanılabilir Değişkenler</span>
                       <div className="flex flex-wrap gap-1.5">
                         {["{ad_soyad}", "{bakiye}"].map((ph) => (
-                          <code key={ph} className="px-2 py-0.5 bg-white border border-slate-200 rounded-md text-[11px] font-mono text-slate-600">
+                          <code key={ph} className="px-2 py-0.5 bg-white border border-slate-200 rounded-md text-xs tabular-nums text-slate-600">
                             {ph}
                           </code>
                         ))}
@@ -811,8 +803,8 @@ export default function SettingsPage() {
                 {activeTab === "installment" && (
                   <div className="space-y-4">
                     <div className="flex justify-between items-center">
-                      <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Şablon Mesajı</span>
-                      <span className="text-xs text-slate-400 font-medium">Taksit vadesi gelen müşteriye gönderilir.</span>
+                      <span className="text-xs font-bold text-slate-600">Şablon Mesajı</span>
+                      <span className="text-xs text-slate-500 font-medium">Taksit vadesi gelen müşteriye gönderilir.</span>
                     </div>
                     <textarea
                       rows={5}
@@ -823,10 +815,10 @@ export default function SettingsPage() {
                       disabled={!canManageSettings}
                     />
                     <div className="p-4 bg-slate-50 border border-slate-100 rounded-xl space-y-2">
-                      <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-[0.14em]">Kullanılabilir Değişkenler</span>
+                      <span className="block text-xs font-bold text-slate-600">Kullanılabilir Değişkenler</span>
                       <div className="flex flex-wrap gap-1.5">
                         {["{ad_soyad}", "{islem_no}", "{taksit_no}", "{tutar}", "{vade}"].map((ph) => (
-                          <code key={ph} className="px-2 py-0.5 bg-white border border-slate-200 rounded-md text-[11px] font-mono text-slate-600">
+                          <code key={ph} className="px-2 py-0.5 bg-white border border-slate-200 rounded-md text-xs tabular-nums text-slate-600">
                             {ph}
                           </code>
                         ))}
@@ -837,13 +829,13 @@ export default function SettingsPage() {
 
                 {/* WhatsApp simulated chat preview */}
                 <div className="space-y-3 pt-4 border-t border-slate-100">
-                  <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500 block">
+                  <span className="text-xs font-bold text-slate-600 block">
                     Müşteri Mesaj Önizlemesi
                   </span>
-                  <div className="rounded-2xl bg-[url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png')] bg-cover p-4 min-h-[160px] flex items-end">
+                  <div className="rounded-xl bg-[url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png')] bg-cover p-4 min-h-[160px] flex items-end">
                     <div className="max-w-[85%] bg-[#d9fdd3] text-slate-900 text-[12.5px] rounded-xl rounded-bl-none p-3 shadow-md relative leading-relaxed">
                       <div className="whitespace-pre-wrap">{getPreviewText()}</div>
-                      <span className="block text-[9px] text-slate-500 text-right mt-1 font-mono">
+                      <span className="block text-xs text-slate-600 text-right mt-1 tabular-nums">
                         {new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}
                       </span>
                     </div>
@@ -860,7 +852,7 @@ export default function SettingsPage() {
             <button
               type="submit"
               disabled={saving}
-              className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-xl shadow-lg shadow-blue-600/10 active:scale-95 transition flex items-center gap-2"
+              className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-xl shadow-lg active:scale-95 transition flex items-center gap-2"
             >
               {saving ? (
                 <>

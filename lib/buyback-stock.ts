@@ -21,7 +21,7 @@ export function validateBuybackSellability(input: BuybackSellabilityInput | unde
   if (!input) return null;
   if (!input.isBuybackItem) return null;
   const name = input.name || "Buyback cihaz";
-  if (!input.buybackSaleEnabled) return `${name} satisa kapali. Once Satisa Ac yapin.`;
-  if (input.buybackProcessStatus !== "READY_FOR_SALE") return `${name} henuz satisa hazir degil.`;
+  if (!input.buybackSaleEnabled) return `${name} satışa kapalı. Önce Satışa Aç yapın.`;
+  if (input.buybackProcessStatus !== "READY_FOR_SALE") return `${name} henüz satışa hazır değil.`;
   return null;
 }

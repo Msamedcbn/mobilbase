@@ -20,12 +20,12 @@ function buildBuybackSku(dealId: string, imei?: string | null) {
 
 function mapDocuments(item: any, customer: any, device: any) {
   const docs: Array<{ kind: "PDF" | "IMAGE" | "IDENTITY"; name: string; fileType: string; url: string | null }> = [
-    { kind: "PDF", name: "Sozlesme", fileType: "pdf", url: `/api/buyback/documents/${item.id}/template/1` },
-    { kind: "PDF", name: "Ozet", fileType: "pdf", url: `/api/buyback/documents/${item.id}/template/2` },
-    { kind: "PDF", name: "Alim Satim Belgesi", fileType: "pdf", url: `/api/buyback/documents/${item.id}/template/3` },
+    { kind: "PDF", name: "Sözleşme", fileType: "pdf", url: `/api/buyback/documents/${item.id}/template/1` },
+    { kind: "PDF", name: "Özet", fileType: "pdf", url: `/api/buyback/documents/${item.id}/template/2` },
+    { kind: "PDF", name: "Alım Satım Belgesi", fileType: "pdf", url: `/api/buyback/documents/${item.id}/template/3` },
   ];
   const notes = String(customer?.notes ?? "");
-  const marker = "Gorseller:";
+  const marker = "Görseller:";
   const idx = notes.indexOf(marker);
   if (idx >= 0) {
     const raw = notes.slice(idx + marker.length).trim();
@@ -45,7 +45,7 @@ function mapQa(device: any) {
   return note.split("|").map((entry) => entry.trim()).filter(Boolean).map((entry) => {
     const [q, ...rest] = entry.split(":");
     return {
-      soru: q || "Degerlendirme",
+      soru: q || "Değerlendirme",
       musteriYaniti: rest.join(":") || "-",
       vendorDegerlendirmesi: rest.join(":") || "-",
     };
@@ -60,7 +60,7 @@ function mapTimeline(item: any) {
 }
 
 export async function GET(req: Request, { params }: { params: { id: string } }) {
-  const disabled = requireFeature(isBuybackOpsEnabled(), "Buyback operasyon modulu pasif");
+  const disabled = requireFeature(isBuybackOpsEnabled(), "Buyback operasyon modülü pasif");
   if (disabled) return disabled;
 
   const auth = requireRole(["ADMIN", "CASHIER", "TECHNICIAN"]);
@@ -69,9 +69,9 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
   if (isDbDisabledMode()) {
     const store = await readLocalStore();
     const item = store.buybacks.find((b) => b.id === params.id);
-    if (!item) return fail("Kayit bulunamadi", "NOT_FOUND", 404);
+    if (!item) return fail("Kayıt bulunamadı", "NOT_FOUND", 404);
     const customer = store.customers.find((c) => c.id === item.customerId && c.tenantId === auth.user.tenantId) ?? null;
-    if (!customer) return fail("Kayit bulunamadi", "NOT_FOUND", 404);
+    if (!customer) return fail("Kayıt bulunamadı", "NOT_FOUND", 404);
     const device = store.devices.find((d) => d.id === item.deviceId) ?? null;
     const payload = {
       ...item,
@@ -82,7 +82,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
       qa: mapQa(device),
       timeline: mapTimeline(item),
     };
-    if (pinBranch && payload.branchId && payload.branchId !== pinBranch) return fail("Kayit bulunamadi", "NOT_FOUND", 404);
+    if (pinBranch && payload.branchId && payload.branchId !== pinBranch) return fail("Kayıt bulunamadı", "NOT_FOUND", 404);
     return ok(payload);
   }
 
@@ -95,7 +95,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
     },
     include: { customer: true, device: true },
   });
-  if (!item) return fail("Kayit bulunamadi", "NOT_FOUND", 404);
+  if (!item) return fail("Kayıt bulunamadı", "NOT_FOUND", 404);
   const payload = {
     ...item,
     branchId: null,
@@ -103,12 +103,12 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
     qa: mapQa(item.device),
     timeline: mapTimeline(item),
   };
-  if (pinBranch && payload.branchId && payload.branchId !== pinBranch) return fail("Kayit bulunamadi", "NOT_FOUND", 404);
+  if (pinBranch && payload.branchId && payload.branchId !== pinBranch) return fail("Kayıt bulunamadı", "NOT_FOUND", 404);
   return ok(payload);
 }
 
 export async function PUT(req: Request, { params }: { params: { id: string } }) {
-  const disabled = requireFeature(isBuybackOpsEnabled(), "Buyback operasyon modulu pasif");
+  const disabled = requireFeature(isBuybackOpsEnabled(), "Buyback operasyon modülü pasif");
   if (disabled) return disabled;
 
   const auth = requireRole(["ADMIN", "CASHIER"]);
@@ -117,14 +117,14 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
   try {
     const body = await req.json();
     const parsed = buybackDealUpdateSchema.safeParse(body);
-    if (!parsed.success) return fail("Gecersiz buyback guncelleme verisi", "VALIDATION", 400);
+    if (!parsed.success) return fail("Geçersiz buyback güncelleme verisi", "VALIDATION", 400);
 
     if (isDbDisabledMode()) {
       const store = await readLocalStore();
       const current = store.buybacks.find((b) => b.id === params.id);
-      if (!current) return fail("Kayit bulunamadi", "NOT_FOUND", 404);
+      if (!current) return fail("Kayıt bulunamadı", "NOT_FOUND", 404);
       const customer = store.customers.find((c) => c.id === current.customerId && c.tenantId === auth.user.tenantId);
-      if (!customer) return fail("Kayit bulunamadi", "NOT_FOUND", 404);
+      if (!customer) return fail("Kayıt bulunamadı", "NOT_FOUND", 404);
       if (parsed.data.branchId) {
         const branch = (store.branches || []).find((b) => b.id === parsed.data.branchId && b.tenantId === auth.user.tenantId);
         if (!branch) return fail("Şube bulunamadı veya yetkisiz", "NOT_FOUND", 404);
@@ -132,10 +132,10 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
 
       const nextStatus = parsed.data.status ?? current.status;
       if (!isValidBuybackStatusTransition(current.status, nextStatus)) {
-        return fail(`Durum gecisi gecersiz: ${current.status} -> ${nextStatus}`, "VALIDATION", 400);
+        return fail(`Durum geçişi geçersiz: ${current.status} -> ${nextStatus}`, "VALIDATION", 400);
       }
       if (nextStatus === "COMPLETED" && parsed.data.agreedPrice == null && current.agreedPrice == null) {
-        return fail("COMPLETED icin agreedPrice zorunludur", "VALIDATION", 400);
+        return fail("COMPLETED için agreedPrice zorunludur", "VALIDATION", 400);
       }
 
       const agreedPriceValue = parsed.data.agreedPrice !== undefined ? parsed.data.agreedPrice : current.agreedPrice;
@@ -208,7 +208,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
 
       Object.assign(current, parsed.data);
       await writeLocalStore(store);
-      return ok(current, 200, "Buyback kaydi guncellendi");
+      return ok(current, 200, "Buyback kaydı güncellendi");
     }
 
     const current = await prisma.buybackDeal.findFirst({
@@ -219,7 +219,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
         },
       },
     });
-    if (!current) return fail("Kayit bulunamadi", "NOT_FOUND", 404);
+    if (!current) return fail("Kayıt bulunamadı", "NOT_FOUND", 404);
     if (parsed.data.branchId) {
       const branch = await prisma.branch.findFirst({
         where: { id: parsed.data.branchId, tenantId: auth.user.tenantId },
@@ -230,11 +230,11 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
 
     const nextStatus = parsed.data.status ?? current.status;
     if (!isValidBuybackStatusTransition(current.status, nextStatus)) {
-      return fail(`Durum gecisi gecersiz: ${current.status} -> ${nextStatus}`, "VALIDATION", 400);
+      return fail(`Durum geçişi geçersiz: ${current.status} -> ${nextStatus}`, "VALIDATION", 400);
     }
 
     if (nextStatus === "COMPLETED" && parsed.data.agreedPrice == null && current.agreedPrice == null) {
-      return fail("COMPLETED icin agreedPrice zorunludur", "VALIDATION", 400);
+      return fail("COMPLETED için agreedPrice zorunludur", "VALIDATION", 400);
     }
 
     const agreedPriceValue = parsed.data.agreedPrice !== undefined ? parsed.data.agreedPrice : current.agreedPrice;
@@ -388,14 +388,14 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
       detail: `Status:${current.status}->${item.status}`,
     });
 
-    return ok(item, 200, "Buyback kaydi guncellendi");
+    return ok(item, 200, "Buyback kaydı güncellendi");
   } catch (error) {
     return fail(getErrorMessage(error), getErrorCode(error), 400);
   }
 }
 
 export async function DELETE(_: Request, { params }: { params: { id: string } }) {
-  const disabled = requireFeature(isBuybackOpsEnabled(), "Buyback operasyon modulu pasif");
+  const disabled = requireFeature(isBuybackOpsEnabled(), "Buyback operasyon modülü pasif");
   if (disabled) return disabled;
 
   const auth = requireRole(["ADMIN"]);
@@ -403,12 +403,12 @@ export async function DELETE(_: Request, { params }: { params: { id: string } })
   if (isDbDisabledMode()) {
     const store = await readLocalStore();
     const idx = store.buybacks.findIndex((b) => b.id === params.id);
-    if (idx === -1) return fail("Kayit bulunamadi", "NOT_FOUND", 404);
+    if (idx === -1) return fail("Kayıt bulunamadı", "NOT_FOUND", 404);
     const customer = store.customers.find((c) => c.id === store.buybacks[idx].customerId && c.tenantId === auth.user.tenantId);
-    if (!customer) return fail("Kayit bulunamadi", "NOT_FOUND", 404);
+    if (!customer) return fail("Kayıt bulunamadı", "NOT_FOUND", 404);
     store.buybacks.splice(idx, 1);
     await writeLocalStore(store);
-    return ok({ success: true }, 200, "Buyback kaydi silindi");
+    return ok({ success: true }, 200, "Buyback kaydı silindi");
   }
 
   try {
@@ -420,7 +420,7 @@ export async function DELETE(_: Request, { params }: { params: { id: string } })
         },
       },
     });
-    if (!current) return fail("Kayit bulunamadi", "NOT_FOUND", 404);
+    if (!current) return fail("Kayıt bulunamadı", "NOT_FOUND", 404);
 
     await prisma.buybackDeal.delete({ where: { id: params.id } });
     await writeAuditLog({
@@ -433,7 +433,7 @@ export async function DELETE(_: Request, { params }: { params: { id: string } })
       detail: `Deleted status:${current.status}`,
     });
 
-    return ok({ success: true }, 200, "Buyback kaydi silindi");
+    return ok({ success: true }, 200, "Buyback kaydı silindi");
   } catch (error) {
     return fail(getErrorMessage(error), getErrorCode(error), 400);
   }

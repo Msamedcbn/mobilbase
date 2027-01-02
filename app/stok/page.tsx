@@ -143,7 +143,7 @@ export default function StockPage() {
   const [bulkPriceValue, setBulkPriceValue] = useState("");
   const [applyingBulkPrice, setApplyingBulkPrice] = useState(false);
 
-  // Tabbed Navigation: inventory (Envanter), entry (Stok Girişi), catalog (Ürün Kartları), report (Raporlar & Loglar)
+  // Tabbed Navigation: inventory (Envanter), entry (Stok Girişi), catalog (Ürün Kartları), report (Raporlar)
   const [activeTab, setActiveTab] = useState<"inventory" | "buyback" | "entry" | "catalog" | "report">("inventory");
   const [buybackProcessFilter, setBuybackProcessFilter] = useState<"ALL" | "SERVICE_TRANSFERRED" | "READY_FOR_SALE">("ALL");
   const [buybackSaleFilter, setBuybackSaleFilter] = useState<"ALL" | "OPEN" | "CLOSED">("ALL");
@@ -296,7 +296,7 @@ export default function StockPage() {
         skuGen = `TEL-${brandClean}-${modelClean}-${storageClean}-${colorClean}`;
       } else if (catClean === "AKSESUAR") {
         skuGen = `AKS-${brandClean || "GENEL"}-${nameClean || "AKSESUAR"}`;
-      } else if (catClean === "YEDEKPARCA" || catClean === "YEDEK PARCA") {
+      } else if (catClean === "YEDEKPARCA" || catClean === "YEDEK PARÇA") {
         skuGen = `PAR-${brandClean || "GENEL"}-${nameClean || "PARCA"}`;
       } else {
         skuGen = `PRD-${nameClean || "URUN"}`;
@@ -400,11 +400,11 @@ export default function StockPage() {
         body: JSON.stringify(payload),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Buyback durum guncellenemedi.");
-      toast.success("Buyback durum guncellendi.");
+      if (!res.ok) throw new Error(json.error || "Cihazın durumu güncellenemedi.");
+      toast.success("Cihazın durumu güncellendi.");
       await fetchItems();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Buyback durum guncellenemedi.");
+      toast.error(error instanceof Error ? error.message : "Cihazın durumu güncellenemedi.");
     } finally {
       setBuybackUpdatingId(null);
     }
@@ -896,37 +896,32 @@ export default function StockPage() {
   };
 
   return (
-    <section className="flex flex-col gap-6 animate-fade-in pb-12">
+    <section className="space-y-5">
       {/* Top Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="page-head">
         <div>
-          <h2 className="page-title m-0">Stok & Cihaz Yönetimi</h2>
-          <p className="text-slate-500 text-xs md:text-sm m-0 mt-1">
-            Ürün kartı tanımlama, envantere cihaz ekleme, tekil IMEI takibi ve alış-satış maliyet denetimi.
-          </p>
+          <h1>Stok</h1>
+          <p>Ürünler, tek tek takip edilen cihazlar, alış ve satış fiyatları.</p>
         </div>
         <button
           type="button"
           onClick={() => setShowErpMatrixCreator(true)}
-          className="px-5 py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-2xl shadow-lg shadow-blue-600/20 active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
+          className="primary-btn"
         >
-          <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z" />
-          </svg>
-          <span>ERP Hızlı Ürün Kartı & Varyant Sihirbazı</span>
+          Çok seçenekli ürün ekle
         </button>
       </div>
 
 
       {/* Tab Navigation */}
-      <div className="flex p-1 rounded-2xl bg-slate-100/80 border border-slate-200/60 gap-1 mb-2 overflow-x-auto scrollbar-none w-fit max-w-full">
+      <div className="flex p-1 rounded-xl bg-slate-100/80 border border-slate-200/60 gap-1 mb-2 overflow-x-auto scrollbar-none w-fit max-w-full">
         <button
           type="button"
           onClick={() => handleTabChange("inventory")}
           className={`px-3.5 py-2 text-xs font-bold rounded-xl transition-all duration-200 shrink-0 cursor-pointer flex items-center gap-2 ${
             activeTab === "inventory"
-              ? "bg-blue-600 text-white shadow-md shadow-blue-600/30"
-              : "text-slate-500 hover:text-slate-800 hover:bg-white/60"
+              ? "bg-blue-600 text-white shadow-md"
+              : "text-slate-600 hover:text-slate-800 hover:bg-white/60"
           }`}
         >
           <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -939,22 +934,22 @@ export default function StockPage() {
           onClick={() => handleTabChange("buyback")}
           className={`px-3.5 py-2 text-xs font-bold rounded-xl transition-all duration-200 shrink-0 cursor-pointer flex items-center gap-2 ${
             activeTab === "buyback"
-              ? "bg-blue-600 text-white shadow-md shadow-blue-600/30"
-              : "text-slate-500 hover:text-slate-800 hover:bg-white/60"
+              ? "bg-blue-600 text-white shadow-md"
+              : "text-slate-600 hover:text-slate-800 hover:bg-white/60"
           }`}
         >
           <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
             <path d="M17 2 12 7l5 5M7 22l5-5-5-5M3 7h13a4 4 0 0 1 4 4v1M21 17H8a4 4 0 0 1-4-4v-1" />
           </svg>
-          Buyback Cihazlar
+          Alınan Cihazlar
         </button>
         <button
           type="button"
           onClick={() => handleTabChange("entry")}
           className={`px-3.5 py-2 text-xs font-bold rounded-xl transition-all duration-200 shrink-0 cursor-pointer flex items-center gap-2 ${
             activeTab === "entry"
-              ? "bg-blue-600 text-white shadow-md shadow-blue-600/30"
-              : "text-slate-500 hover:text-slate-800 hover:bg-white/60"
+              ? "bg-blue-600 text-white shadow-md"
+              : "text-slate-600 hover:text-slate-800 hover:bg-white/60"
           }`}
         >
           <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -967,8 +962,8 @@ export default function StockPage() {
           onClick={() => handleTabChange("catalog")}
           className={`px-3.5 py-2 text-xs font-bold rounded-xl transition-all duration-200 shrink-0 cursor-pointer flex items-center gap-2 ${
             activeTab === "catalog"
-              ? "bg-blue-600 text-white shadow-md shadow-blue-600/30"
-              : "text-slate-500 hover:text-slate-800 hover:bg-white/60"
+              ? "bg-blue-600 text-white shadow-md"
+              : "text-slate-600 hover:text-slate-800 hover:bg-white/60"
           }`}
         >
           <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -982,117 +977,65 @@ export default function StockPage() {
           onClick={() => handleTabChange("report")}
           className={`px-3.5 py-2 text-xs font-bold rounded-xl transition-all duration-200 shrink-0 cursor-pointer flex items-center gap-2 ${
             activeTab === "report"
-              ? "bg-blue-600 text-white shadow-md shadow-blue-600/30"
-              : "text-slate-500 hover:text-slate-800 hover:bg-white/60"
+              ? "bg-blue-600 text-white shadow-md"
+              : "text-slate-600 hover:text-slate-800 hover:bg-white/60"
           }`}
         >
           <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
             <path d="M3 3v18h18M8 17V10m5 7V6m5 11v-4" />
           </svg>
-          Raporlar & Loglar
+          Raporlar
         </button>
       </div>
 
       {/* Tab 1: Inventory List */}
       {activeTab === "inventory" && (
         <div className="space-y-6">
-          {/* Quick Metrics — same card anatomy as the dashboard: icon chip top-left,
-              muted label, bold mono value. */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {[
-              {
-                label: "Kayıtlı Cihaz/Ürün",
-                value: items.length.toLocaleString("tr-TR"),
-                unit: "adet",
-                tone: "text-slate-900",
-                wrap: "bg-slate-100 text-slate-500",
-                path: "M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4",
-              },
-              {
-                label: "Kritik Stok Seviyesi",
-                value: lowStockCount.toLocaleString("tr-TR"),
-                unit: "",
-                tone: lowStockCount > 0 ? "text-amber-600" : "text-slate-900",
-                wrap: lowStockCount > 0 ? "bg-amber-50 text-amber-600" : "bg-slate-100 text-slate-500",
-                path: "M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z",
-              },
-              {
-                label: "Toplam Envanter Maliyeti",
-                value: totalInventoryCost.toLocaleString("tr-TR"),
-                unit: "TL",
-                tone: "text-slate-900",
-                wrap: "bg-blue-50 text-blue-600",
-                path: "M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-4.5-9.75h16.5a1.5 1.5 0 011.5 1.5v9a1.5 1.5 0 01-1.5 1.5H3.75a1.5 1.5 0 01-1.5-1.5v-9a1.5 1.5 0 011.5-1.5z",
-              },
-              {
-                label: "Toplam Satış Değeri",
-                value: totalInventoryRetail.toLocaleString("tr-TR"),
-                unit: "TL",
-                tone: "text-emerald-600",
-                wrap: "bg-emerald-50 text-emerald-600",
-                path: "M2.25 18L9 11.25l4.306 4.306a11.95 11.95 0 015.814-5.518l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941",
-              },
-            ].map((m) => (
-              <div key={m.label} className="panel p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="m-0 text-[10px] font-bold uppercase tracking-wider text-slate-400">{m.label}</p>
-                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${m.wrap}`}>
-                    <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d={m.path} />
-                    </svg>
-                  </span>
-                </div>
-                <h3 className={`m-0 mt-2 truncate text-xl font-black font-mono ${m.tone}`}>
-                  {m.value}
-                  {m.unit ? <span className="ml-1 text-xs font-bold text-slate-400">{m.unit}</span> : null}
-                </h3>
-              </div>
-            ))}
-          </div>
+          <dl className="panel grid grid-cols-2 gap-5 p-5 lg:grid-cols-4">
+        <div className="figure small">
+          <dt>Ürün ve cihaz</dt>
+          <dd>{items.length.toLocaleString("tr-TR")}</dd>
+        </div>
+        <div className="figure small">
+          <dt>Azalan ürün</dt>
+          <dd>{lowStockCount.toLocaleString("tr-TR")}</dd>
+        </div>
+        <div className="figure small">
+          <dt>Stoğun alış değeri</dt>
+          <dd>{totalInventoryCost.toLocaleString("tr-TR")} TL</dd>
+        </div>
+        <div className="figure small">
+          <dt>Stoğun satış değeri</dt>
+          <dd>{totalInventoryRetail.toLocaleString("tr-TR")} TL</dd>
+        </div>
+      </dl>
 
           {/* Filtering and Table */}
-          <div className="panel p-6 bg-white flex flex-col gap-4">
-            <div className="flex flex-col sm:flex-row gap-3">
-              <div className="relative flex-1">
-                <input
-                  className="field w-full pl-9"
-                  placeholder="SKU, Ürün adı, IMEI veya kategori ara..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-                <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <div className="panel flex flex-col gap-4 p-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="search-box">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <circle cx="11" cy="11" r="7" />
                   <path d="m21 21-4.3-4.3" />
                 </svg>
+                <input className="field" aria-label="Stokta ara" placeholder="Ürün, stok kodu ya da IMEI" value={search} onChange={(e) => setSearch(e.target.value)} />
               </div>
 
-              <div className="flex gap-1.5 overflow-x-auto scrollbar-thin">
-                {categories.map((c) => {
-                  const active = categoryFilter === c;
-                  return (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setCategoryFilter(c)}
-                      className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition-all duration-200 shrink-0 cursor-pointer ${
-                        active
-                          ? "bg-blue-600 border-blue-600 text-white shadow-sm"
-                          : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-800"
-                      }`}
-                    >
-                      {c === "ALL" ? "Tümü" : c}
-                    </button>
-                  );
-                })}
+              <div className="segments max-w-full overflow-x-auto" role="group" aria-label="Kategori">
+                {categories.map((c) => (
+                  <button key={c} type="button" aria-pressed={categoryFilter === c} onClick={() => setCategoryFilter(c)}>
+                    {c === "ALL" ? "Tümü" : c}
+                  </button>
+                ))}
               </div>
 
-              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 whitespace-nowrap px-1 cursor-pointer select-none">
+              <label className="flex cursor-pointer select-none items-center gap-2 text-sm text-slate-700">
                 <input
                   type="checkbox"
                   checked={showOutOfStock}
                   onChange={(e) => setShowOutOfStock(e.target.checked)}
                 />
-                Stokta olmayanları da göster
+                Tükenenleri de göster
               </label>
 
               <ExportCsvButton
@@ -1143,7 +1086,7 @@ export default function StockPage() {
                 </button>
                 <button
                   type="button"
-                  className="px-3 py-1.5 text-xs font-bold rounded-lg text-slate-500 hover:text-slate-700 cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-700 cursor-pointer"
                   onClick={() => setSelectedIds(new Set())}
                 >
                   Seçimi Temizle
@@ -1153,146 +1096,62 @@ export default function StockPage() {
 
             <div className="overflow-x-auto border border-slate-200/80 rounded-xl shadow-2xs">
               {loading ? (
-                <div className="p-8 text-center text-slate-400">Yükleniyor...</div>
+                <div className="p-8 text-center text-slate-500">Yükleniyor...</div>
               ) : filtered.length === 0 ? (
-                <div className="p-8 text-center text-slate-400">Kayıt bulunamadı.</div>
+                <div className="empty-box">{items.length === 0 ? "Stokta ürün yok. Stok Girişi bölümünden ekleyin." : "Bu aramaya uyan ürün yok."}</div>
               ) : (
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th className="text-xs w-8">
+                      <th className="w-8">
                         <input
                           type="checkbox"
                           checked={filtered.length > 0 && filtered.every((i) => selectedIds.has(i.id))}
                           onChange={() => toggleSelectAllFiltered(filtered.map((i) => i.id))}
                         />
                       </th>
-                      <th className="text-xs">SKU</th>
-                      <th className="text-xs">Ürün Tanımı</th>
-                      <th className="text-xs">Kategori</th>
-                      <th className="text-xs">Durum</th>
-                      <th className="text-xs">IMEI / Seri No</th>
-                      <th className="text-xs">Miktar</th>
-                      <th className="text-xs">Alış Tarihi</th>
-                      <th className="text-xs">Maliyet / Satış</th>
-                      <th className="text-right text-xs">Aksiyon</th>
+                      <th>Ürün</th>
+                      <th>IMEI ya da seri no</th>
+                      <th className="!text-right">Adet</th>
+                      <th className="!text-right">Alış</th>
+                      <th className="!text-right">Satış</th>
+                      <th><span className="sr-only">İşlemler</span></th>
                     </tr>
                   </thead>
                   <tbody>
                     {filtered.map((item) => {
                       const low = Number(item.quantity) <= Number(item.minThreshold);
-                      const isPhone = item.category === "Telefon" || !!item.imei;
-                      
                       return (
                         <tr key={item.id} className="hover:bg-slate-50/50">
                           <td>
                             <input type="checkbox" checked={selectedIds.has(item.id)} onChange={() => toggleSelected(item.id)} />
                           </td>
-                          <td className="font-mono text-[11px] font-semibold text-slate-500">{item.sku}</td>
-                          <td>
-                            <div className="flex flex-col">
-                              <strong className="text-slate-800 text-xs font-semibold">{item.name}</strong>
-                              <span className="text-slate-400 text-2xs font-medium">
-                                {[item.brand, item.model, item.variantStorage, item.variantColor].filter(Boolean).join(" / ")}
-                              </span>
-                            </div>
-                          </td>
-                          <td>
-                            <span className="bg-slate-100 text-slate-650 text-2xs px-2 py-0.5 rounded font-bold">
-                              {item.category}
+                          <td className="min-w-[220px]">
+                            <strong className="block font-semibold text-slate-900">{item.name}</strong>
+                            <span className="block text-sm text-slate-600">
+                              {[item.brand, item.model, item.variantStorage, item.variantColor].filter(Boolean).join(", ") || item.category}
+                            </span>
+                            <span className="block break-all text-xs text-slate-600">
+                              {item.sku}{item.condition ? `, ${item.condition}` : ""}
                             </span>
                           </td>
+                          <td className="whitespace-nowrap tabular-nums">{item.imei || item.serialNumber || "-"}</td>
+                          <td className="whitespace-nowrap text-right tabular-nums">
+                            <span className={low ? "font-semibold text-red-700" : ""}>{item.quantity}</span>
+                            {low && <span className="block text-xs text-red-700">{Number(item.quantity) <= 0 ? "Tükendi" : "Azaldı"}</span>}
+                          </td>
+                          <td className="whitespace-nowrap text-right tabular-nums" title={item.purchaseDate ? `Alış tarihi ${new Date(item.purchaseDate).toLocaleDateString("tr-TR")}` : undefined}>
+                            {Number(item.purchasePrice).toLocaleString("tr-TR")} TL
+                          </td>
+                          <td className="whitespace-nowrap text-right font-semibold tabular-nums">{Number(item.salePrice).toLocaleString("tr-TR")} TL</td>
                           <td>
-                            <div className="flex flex-col gap-1 items-start">
-                              {Number(item.quantity) <= 0 && (
-                                <span className="bg-slate-100 border border-slate-200 text-slate-500 text-2xs px-2 py-0.5 rounded font-bold">
-                                  Pasif
-                                </span>
-                              )}
-                              {item.condition ? (
-                                <span className="bg-slate-100 border border-slate-200 text-slate-600 text-2xs px-2 py-0.5 rounded font-bold">
-                                  {item.condition}
-                                </span>
-                              ) : Number(item.quantity) > 0 ? (
-                                <span className="text-slate-400">-</span>
-                              ) : null}
-                            </div>
-                          </td>
-                          <td className="font-mono text-xs">
-                            {item.imei ? (
-                              <span className="bg-slate-50 border border-slate-200 px-1.5 py-0.5 rounded text-[11px] text-slate-700 font-bold block w-fit">
-                                IMEI: {item.imei}
-                              </span>
-                            ) : item.serialNumber ? (
-                              <span className="bg-slate-50 border border-slate-200 px-1.5 py-0.5 rounded text-[11px] text-slate-700 font-bold block w-fit">
-                                SN: {item.serialNumber}
-                              </span>
-                            ) : (
-                              <span className="text-slate-400">-</span>
-                            )}
-                          </td>
-                          <td>
-                            <span className={`inline-flex items-center gap-1 text-xs font-bold font-mono ${
-                              low ? "text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-100" : "text-blue-600"
-                            }`}>
-                              {item.quantity} adet
-                            </span>
-                          </td>
-                          <td className="text-slate-600 text-xs font-medium">
-                            {item.purchaseDate
-                              ? new Date(item.purchaseDate).toLocaleDateString("tr-TR")
-                              : item.updatedAt
-                                ? new Date(item.updatedAt).toLocaleDateString("tr-TR")
-                                : "-"}
-                          </td>
-                          <td>
-                            <div className="flex flex-col text-2xs font-mono">
-                              <span className="text-slate-500">Alış: <strong className="text-slate-700">{Number(item.purchasePrice).toLocaleString("tr-TR")} TL</strong></span>
-                              <span className="text-blue-600 font-bold">Satış: <strong>{Number(item.salePrice).toLocaleString("tr-TR")} TL</strong></span>
-                            </div>
-                          </td>
-                          <td className="text-right">
-                            <div className="flex gap-1 justify-end">
+                            <div className="flex justify-end gap-1">
                               {Number(item.quantity) > 0 && (
-                                <a
-                                  href={`/pos?add=${encodeURIComponent(item.sku)}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="px-2.5 py-1 text-xs border border-emerald-200/50 hover:border-emerald-300 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors cursor-pointer font-bold flex items-center gap-1"
-                                  title="Bu ürünü POS'ta satışa ekle"
-                                >
-                                  <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                                    <circle cx="9" cy="21" r="1" /><circle cx="19" cy="21" r="1" />
-                                    <path d="M2.5 3h2l2.6 12.4a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 2-1.6L21.5 7H6" />
-                                  </svg>
-                                  Satışa Ekle
-                                </a>
+                                <a href={`/pos?add=${encodeURIComponent(item.sku)}`} target="_blank" rel="noopener noreferrer" className="row-btn">Sat</a>
                               )}
-                              <button type="button" className="px-2.5 py-1 text-xs border border-slate-200 hover:border-slate-300 rounded-lg text-slate-600 hover:text-slate-800 bg-white transition-colors cursor-pointer font-bold flex items-center gap-1" onClick={() => startEdit(item)}>
-                                <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                                  <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                                </svg>
-                                Düzenle
-                              </button>
-                              <button
-                                type="button"
-                                className="px-2.5 py-1 text-xs border border-blue-200/50 hover:border-blue-300 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors cursor-pointer font-bold flex items-center gap-1"
-                                onClick={() => {
-                                  setSelectedItem(item);
-                                  setShowBarcodeModal(true);
-                                }}
-                              >
-                                <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                                  <path d="M4 6v12M8 6v12M12 6v12M15 6v12M18 6v4M18 14v4M21 6v12" />
-                                </svg>
-                                Barkod
-                              </button>
-                              <button type="button" className="px-2.5 py-1 text-xs border border-rose-200/50 hover:border-rose-300 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors cursor-pointer font-bold flex items-center gap-1" onClick={() => void deleteItem(item.id)}>
-                                <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                                  <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                                </svg>
-                                Sil
-                              </button>
+                              <button type="button" className="row-btn" onClick={() => startEdit(item)}>Düzenle</button>
+                              <button type="button" className="row-btn" onClick={() => { setSelectedItem(item); setShowBarcodeModal(true); }}>Barkod</button>
+                              <button type="button" className="row-btn danger" onClick={() => void deleteItem(item.id)}>Sil</button>
                             </div>
                           </td>
                         </tr>
@@ -1315,25 +1174,25 @@ export default function StockPage() {
                 value={buybackProcessFilter}
                 onChange={(e) => setBuybackProcessFilter(e.target.value as any)}
               >
-                <option value="ALL">Tum Surecler</option>
-                <option value="SERVICE_TRANSFERRED">Servise Aktarildi</option>
-                <option value="READY_FOR_SALE">Satisa Hazir</option>
+                <option value="ALL">Tüm Süreçler</option>
+                <option value="SERVICE_TRANSFERRED">Servise Aktarıldı</option>
+                <option value="READY_FOR_SALE">Satışa Hazır</option>
               </select>
               <select
                 className="field w-full sm:w-56"
                 value={buybackSaleFilter}
                 onChange={(e) => setBuybackSaleFilter(e.target.value as any)}
               >
-                <option value="ALL">Tum Satis Durumlari</option>
-                <option value="OPEN">Satisa Acik</option>
-                <option value="CLOSED">Satisa Kapali</option>
+                <option value="ALL">Tüm Satış Durumları</option>
+                <option value="OPEN">Satışa Açık</option>
+                <option value="CLOSED">Satışa Kapalı</option>
               </select>
             </div>
             <div className="overflow-x-auto border border-slate-200/80 rounded-xl shadow-2xs">
               {loading ? (
-                <div className="p-8 text-center text-slate-400">Yukleniyor...</div>
+                <div className="p-8 text-center text-slate-500">Yükleniyor...</div>
               ) : buybackItems.length === 0 ? (
-                <div className="p-8 text-center text-slate-400">Buyback envanter kaydi bulunamadi.</div>
+                <div className="p-8 text-center text-slate-500">Alınan cihaz yok.</div>
               ) : (
                 <table className="data-table">
                   <thead>
@@ -1341,33 +1200,33 @@ export default function StockPage() {
                       <th>SKU</th>
                       <th>Cihaz</th>
                       <th>IMEI</th>
-                      <th>Surec</th>
-                      <th>Satis Durumu</th>
-                      <th className="text-right">Aksiyon</th>
+                      <th>Süreç</th>
+                      <th>Satış Durumu</th>
+                      <th className="text-right">İşlem</th>
                     </tr>
                   </thead>
                   <tbody>
                     {buybackItems.map((item) => (
                       <tr key={item.id}>
-                        <td className="font-mono text-xs">{item.sku}</td>
+                        <td className="tabular-nums text-xs">{item.sku}</td>
                         <td>
                           <strong className="text-slate-800">{item.name}</strong>
                         </td>
-                        <td className="font-mono text-xs">{item.imei || "-"}</td>
+                        <td className="tabular-nums text-xs">{item.imei || "-"}</td>
                         <td>
                           <span className="text-xs font-semibold">
-                            {item.buybackProcessStatus === "READY_FOR_SALE" ? "Satisa Hazir" : "Servise Aktarildi"}
+                            {item.buybackProcessStatus === "READY_FOR_SALE" ? "Satışa Hazır" : "Servise Aktarıldı"}
                           </span>
                         </td>
                         <td>
-                          <span className={`text-2xs font-bold px-2 py-0.5 rounded-full border ${item.buybackSaleEnabled ? "text-blue-600 bg-blue-50 border-blue-100" : "text-rose-600 bg-rose-50 border-rose-100"}`}>
-                            {item.buybackSaleEnabled ? "Satisa Acik" : "Satisa Kapali"}
+                          <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${item.buybackSaleEnabled ? "text-blue-600 bg-blue-50 border-blue-100" : "text-rose-600 bg-rose-50 border-rose-100"}`}>
+                            {item.buybackSaleEnabled ? "Satışa Açık" : "Satışa Kapalı"}
                           </span>
                         </td>
                         <td className="text-right">
                           <div className="flex gap-1.5 justify-end items-center">
                             {buybackUpdatingId === item.id && (
-                              <span className="text-2xs text-slate-500">Guncelleniyor...</span>
+                              <span className="text-xs text-slate-600">Güncelleniyor...</span>
                             )}
                             <button
                               type="button"
@@ -1375,7 +1234,7 @@ export default function StockPage() {
                               disabled={buybackUpdatingId === item.id}
                               onClick={() => void updateBuybackState(item.id, { buybackProcessStatus: "SERVICE_TRANSFERRED" })}
                             >
-                              Servise Aktarildi
+                              Servise Aktarıldı
                             </button>
                             <button
                               type="button"
@@ -1383,7 +1242,7 @@ export default function StockPage() {
                               disabled={buybackUpdatingId === item.id}
                               onClick={() => void updateBuybackState(item.id, { buybackProcessStatus: "READY_FOR_SALE" })}
                             >
-                              Satisa Hazir
+                              Satışa Hazır
                             </button>
                             <button
                               type="button"
@@ -1391,7 +1250,7 @@ export default function StockPage() {
                               disabled={buybackUpdatingId === item.id}
                               onClick={() => void updateBuybackState(item.id, { buybackSaleEnabled: !item.buybackSaleEnabled })}
                             >
-                              {item.buybackSaleEnabled ? "Satisa Kapat" : "Satisa Ac"}
+                              {item.buybackSaleEnabled ? "Satışa Kapat" : "Satışa Aç"}
                             </button>
                           </div>
                         </td>
@@ -1420,7 +1279,7 @@ export default function StockPage() {
                     className="text-xs text-rose-600 font-bold hover:underline cursor-pointer"
                     onClick={resetStockForm}
                   >
-                    Düzeltmeyi İptal Et & Yeni Ekle
+                    Vazgeç
                   </button>
                 )}
               </div>
@@ -1428,7 +1287,7 @@ export default function StockPage() {
               {/* Step 1: Catalog Card Search/Select */}
               {!editingId && (
                 <div className="space-y-2">
-                  <label className="text-2xs font-bold uppercase tracking-wider text-slate-500">1. Kataloğu Ara ve Ürün Kartı Seç</label>
+                  <label className="text-xs font-bold text-slate-600">Ürün kartı</label>
                   <div className="relative">
                     <input
                       className="field w-full text-sm pl-9"
@@ -1436,7 +1295,7 @@ export default function StockPage() {
                       value={catalogSearchTerm}
                       onChange={(e) => setCatalogSearchTerm(e.target.value)}
                     />
-                    <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                    <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
                       <circle cx="11" cy="11" r="7" />
                       <path d="m21 21-4.3-4.3" />
                     </svg>
@@ -1452,9 +1311,9 @@ export default function StockPage() {
                         >
                           <div>
                             <strong className="text-slate-800">{card.name}</strong>
-                            <span className="text-slate-450 block text-[10px]">SKU/Barkod: {card.barcode} | Kategori: {card.category}</span>
+                            <span className="text-slate-500 block text-xs">SKU/Barkod: {card.barcode} | Kategori: {card.category}</span>
                           </div>
-                          <span className="text-blue-600 font-bold bg-blue-50 border border-blue-100 px-2 py-0.5 rounded text-[10px]">Kartı Seç</span>
+                          <span className="text-blue-600 font-bold bg-blue-50 border border-blue-100 px-2 py-0.5 rounded text-xs">Kartı Seç</span>
                         </div>
                       ))}
                     </div>
@@ -1464,19 +1323,19 @@ export default function StockPage() {
 
               {/* Step 2: Selected Card Display */}
               {selectedCardId ? (
-                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
                   <div className="flex justify-between items-start">
                     <div>
-                      <span className="text-2xs font-extrabold uppercase tracking-wider text-blue-600 bg-blue-50 border border-blue-100 px-2 py-0.5 rounded">
+                      <span className="text-xs font-bold text-blue-600 bg-blue-50 border border-blue-100 px-2 py-0.5 rounded">
                         {stockForm.category} Kartı
                       </span>
-                      <h4 className="text-sm font-extrabold text-slate-800 mt-2">{stockForm.name}</h4>
-                      <p className="text-2xs text-slate-500 font-mono mt-1">Barkod: {stockForm.sku}</p>
+                      <h4 className="text-sm font-bold text-slate-800 mt-2">{stockForm.name}</h4>
+                      <p className="text-xs text-slate-600 tabular-nums mt-1">Barkod: {stockForm.sku}</p>
                     </div>
                     {!editingId && (
                       <button
                         type="button"
-                        className="text-2xs text-slate-500 hover:text-slate-800 border border-slate-200 bg-white rounded-lg px-2.5 py-1 font-bold cursor-pointer"
+                        className="text-xs text-slate-600 hover:text-slate-800 border border-slate-200 bg-white rounded-lg px-2.5 py-1 font-bold cursor-pointer"
                         onClick={() => {
                           setSelectedCardId("");
                           setStockForm(emptyStockForm);
@@ -1487,15 +1346,15 @@ export default function StockPage() {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-200 text-2xs text-slate-600">
-                    <div><span className="text-slate-400 block">Marka</span><strong>{stockForm.brand || "-"}</strong></div>
-                    <div><span className="text-slate-400 block">Model</span><strong>{stockForm.model || "-"}</strong></div>
-                    <div><span className="text-slate-400 block">Hafıza</span><strong>{stockForm.variantStorage || "-"}</strong></div>
-                    <div><span className="text-slate-400 block">Renk</span><strong>{stockForm.variantColor || "-"}</strong></div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-200 text-xs text-slate-600">
+                    <div><span className="text-slate-500 block">Marka</span><strong>{stockForm.brand || "-"}</strong></div>
+                    <div><span className="text-slate-500 block">Model</span><strong>{stockForm.model || "-"}</strong></div>
+                    <div><span className="text-slate-500 block">Hafıza</span><strong>{stockForm.variantStorage || "-"}</strong></div>
+                    <div><span className="text-slate-500 block">Renk</span><strong>{stockForm.variantColor || "-"}</strong></div>
                   </div>
                 </div>
               ) : (
-                <div className="border border-dashed border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-400">
+                <div className="border border-dashed border-slate-200 rounded-xl p-6 text-center text-xs text-slate-500">
                   Devam etmek için yukarıdan bir Ürün Kartı aratıp seçin, ya da &quot;Ürün Kataloğu&quot; sekmesinden yeni bir kart tanımlayın.
                 </div>
               )}
@@ -1503,16 +1362,16 @@ export default function StockPage() {
               {/* Step 3: Stock Parameters */}
               {selectedCardId && (
                 <div className="space-y-4">
-                  <p className="m-0 text-2xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100 pb-2">2. Stok ve Maliyet Bilgilerini Girin</p>
+                  <p className="m-0 text-xs font-bold text-slate-600 border-b border-slate-100 pb-2">Stok ve maliyet</p>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Phone Category Mandatory Inputs */}
                     {stockForm.requiresSerialNumber ? (
                       <>
                         <div className="flex flex-col gap-1">
-                          <label className="text-2xs font-bold text-slate-600">IMEI Numarası (Zorunlu) *</label>
+                          <label className="text-xs font-bold text-slate-600">IMEI Numarası (Zorunlu) *</label>
                           <input
-                            className="field w-full text-sm font-mono"
+                            className="field w-full text-sm tabular-nums"
                             placeholder="15 Haneli IMEI Girin..."
                             value={stockForm.imei}
                             onChange={(e) => setStockForm((p) => ({ ...p, imei: e.target.value }))}
@@ -1522,14 +1381,14 @@ export default function StockPage() {
                         </div>
 
                         <div className="flex flex-col gap-1">
-                          <label className="text-2xs font-bold text-slate-600">Cihaz Durumu *</label>
+                          <label className="text-xs font-bold text-slate-600">Cihaz Durumu *</label>
                           <select
                             className="field w-full text-xs font-bold"
                             value={stockForm.condition}
                             onChange={(e) => setStockForm((p) => ({ ...p, condition: e.target.value }))}
                           >
-                            <option value="1. Sıfır">1. Sıfır</option>
-                            <option value="2. El">2. El</option>
+                            <option value="1. Sıfır">Sıfır</option>
+                            <option value="2. El">İkinci el</option>
                             <option value="Yenilenmiş">Yenilenmiş</option>
                             <option value="Teşhir">Teşhir</option>
                           </select>
@@ -1538,9 +1397,9 @@ export default function StockPage() {
                     ) : (
                       <>
                         <div className="flex flex-col gap-1">
-                          <label className="text-2xs font-bold text-slate-600">Seri Numarası (Opsiyonel)</label>
+                          <label className="text-xs font-bold text-slate-600">Seri Numarası (Opsiyonel)</label>
                           <input
-                            className="field w-full text-sm font-mono"
+                            className="field w-full text-sm tabular-nums"
                             placeholder="Seri No girin..."
                             value={stockForm.serialNumber}
                             onChange={(e) => setStockForm((p) => ({ ...p, serialNumber: e.target.value }))}
@@ -1548,7 +1407,7 @@ export default function StockPage() {
                         </div>
 
                         <div className="flex flex-col gap-1">
-                          <label className="text-2xs font-bold text-slate-600">Stok Miktarı *</label>
+                          <label className="text-xs font-bold text-slate-600">Stok Miktarı *</label>
                           <input
                             className="field w-full text-sm"
                             type="number"
@@ -1567,7 +1426,7 @@ export default function StockPage() {
                   <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div className="flex flex-col gap-1">
-                        <label className="text-2xs font-bold text-slate-600">Alış Fiyatı (KDV Hariç) *</label>
+                        <label className="text-xs font-bold text-slate-600">Alış Fiyatı (KDV Hariç) *</label>
                         <input
                           className="field w-full text-sm"
                           type="number"
@@ -1581,7 +1440,7 @@ export default function StockPage() {
                       </div>
                       
                       <div className="flex flex-col gap-1">
-                        <label className="text-2xs font-bold text-slate-600">Satış Fiyatı (KDV Hariç) *</label>
+                        <label className="text-xs font-bold text-slate-600">Satış Fiyatı (KDV Hariç) *</label>
                         <input
                           className="field w-full text-sm font-bold text-blue-600"
                           type="number"
@@ -1595,7 +1454,7 @@ export default function StockPage() {
                       </div>
 
                       <div className="flex flex-col gap-1">
-                        <label className="text-2xs font-bold text-slate-600">KDV Oranı</label>
+                        <label className="text-xs font-bold text-slate-600">KDV Oranı</label>
                         <select
                           className="field w-full text-xs font-bold"
                           value={vatRateUi}
@@ -1611,7 +1470,7 @@ export default function StockPage() {
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div className="flex flex-col gap-1">
-                        <label className="text-2xs font-bold text-slate-600">Alış Tarihi</label>
+                        <label className="text-xs font-bold text-slate-600">Alış Tarihi</label>
                         <input
                           className="field w-full text-xs font-bold"
                           type="date"
@@ -1622,7 +1481,7 @@ export default function StockPage() {
                       </div>
 
                       <div className="flex flex-col gap-1">
-                        <label className="text-2xs font-bold text-slate-600">Belge Türü</label>
+                        <label className="text-xs font-bold text-slate-600">Belge Türü</label>
                         <select
                           className="field w-full text-xs font-bold"
                           value={stockForm.purchaseDocType}
@@ -1636,7 +1495,7 @@ export default function StockPage() {
                       </div>
 
                       <div className="flex flex-col gap-1">
-                        <label className="text-2xs font-bold text-slate-600">Belge No / Fatura No</label>
+                        <label className="text-xs font-bold text-slate-600">Belge No / Fatura No</label>
                         <input
                           className="field w-full text-xs font-bold"
                           placeholder="No girin..."
@@ -1648,7 +1507,7 @@ export default function StockPage() {
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div className="flex flex-col gap-1">
-                        <label className="text-2xs font-bold text-slate-600">Minimum Stok Uyarı Eşiği</label>
+                        <label className="text-xs font-bold text-slate-600">Minimum Stok Uyarı Eşiği</label>
                         <input
                           className="field w-full text-sm"
                           type="number"
@@ -1660,11 +1519,11 @@ export default function StockPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-2xs text-slate-600 pt-2 border-t border-slate-200">
-                      <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 font-mono">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-600 pt-2 border-t border-slate-200">
+                      <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 tabular-nums">
                         Alış (KDV Dahil): <strong className="text-slate-800 font-bold">{purchaseWithVatPreview.toLocaleString("tr-TR", { minimumFractionDigits: 2 })} TL</strong>
                       </div>
-                      <div className="rounded-lg border border-blue-200 bg-blue-50/60 px-2.5 py-2 font-mono">
+                      <div className="rounded-lg border border-blue-200 bg-blue-50/60 px-2.5 py-2 tabular-nums">
                         Satış (KDV Dahil): <strong className="text-blue-600 font-bold">{saleWithVatPreview.toLocaleString("tr-TR", { minimumFractionDigits: 2 })} TL</strong>
                       </div>
                     </div>
@@ -1673,14 +1532,14 @@ export default function StockPage() {
                   <div className="flex gap-2.5 mt-2">
                     <button
                       type="submit"
-                      className="primary-btn flex-1 py-2.5 font-bold text-sm cursor-pointer shadow-md shadow-blue-600/10 hover:shadow-blue-600/20"
+                      className="primary-btn flex-1 py-2.5 font-bold text-sm cursor-pointer shadow-md"
                       disabled={saving}
                     >
                       {saving ? "Kaydediliyor..." : editingId ? "Envanter Kaydını Güncelle" : "Envantere Ekle"}
                     </button>
                     <button
                       type="button"
-                      className="field w-28 py-2.5 cursor-pointer font-medium text-slate-500 hover:text-slate-800"
+                      className="field w-28 py-2.5 cursor-pointer font-medium text-slate-600 hover:text-slate-800"
                       onClick={resetStockForm}
                     >
                       Temizle
@@ -1697,7 +1556,7 @@ export default function StockPage() {
               <h3 className="m-0 text-sm font-bold text-slate-800 border-b border-slate-100 pb-3">Manuel Maliyet Düzeltme</h3>
               <form className="flex flex-col gap-3" onSubmit={addCostEvent}>
                 <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase">İşlem Türü</label>
+                  <label className="text-xs font-bold text-slate-600 ">İşlem Türü</label>
                   <select className="field w-full text-xs font-bold" value={costEventType} onChange={(e) => setCostEventType(e.target.value)}>
                     <option value="PURCHASE_EXTERNAL">Dış Alım</option>
                     <option value="INTERNAL_SELL_TO_SERVICE">Teknik Servise İç Satış</option>
@@ -1708,15 +1567,15 @@ export default function StockPage() {
                   </select>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase">Tutar (TL)</label>
+                  <label className="text-xs font-bold text-slate-600 ">Tutar (TL)</label>
                   <input className="field w-full text-xs" type="number" min={0} step="0.01" placeholder="Tutar" value={costEventAmount} onChange={(e) => setCostEventAmount(e.target.value)} required />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase">Belge/Referans No</label>
-                  <input className="field w-full text-xs font-mono" placeholder="Belge No" value={costEventRef} onChange={(e) => setCostEventRef(e.target.value)} />
+                  <label className="text-xs font-bold text-slate-600 ">Belge/Referans No</label>
+                  <input className="field w-full text-xs tabular-nums" placeholder="Belge No" value={costEventRef} onChange={(e) => setCostEventRef(e.target.value)} />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase">Açıklama</label>
+                  <label className="text-xs font-bold text-slate-600 ">Açıklama</label>
                   <input className="field w-full text-xs" placeholder="Not" value={costEventNote} onChange={(e) => setCostEventNote(e.target.value)} />
                 </div>
                 <button className="primary-btn w-full py-2 cursor-pointer font-bold text-xs shadow-md">Hareket Ekle</button>
@@ -1724,9 +1583,9 @@ export default function StockPage() {
 
               <div className="border border-slate-200 rounded-xl overflow-hidden max-h-48 overflow-y-auto mt-2">
                 {costEvents.length === 0 ? (
-                  <div className="p-4 text-center text-xs text-slate-400">Henüz maliyet hareketi yok.</div>
+                  <div className="p-4 text-center text-xs text-slate-500">Henüz maliyet hareketi yok.</div>
                 ) : (
-                  <table className="data-table text-[11px]">
+                  <table className="data-table text-xs">
                     <thead>
                       <tr>
                         <th>Tarih</th>
@@ -1738,10 +1597,10 @@ export default function StockPage() {
                     <tbody>
                       {costEvents.map((ev) => (
                         <tr key={ev.id}>
-                          <td className="text-[10px] text-slate-400 font-mono">{new Date(ev.createdAt).toLocaleDateString("tr-TR")}</td>
+                          <td className="text-xs text-slate-500 tabular-nums">{new Date(ev.createdAt).toLocaleDateString("tr-TR")}</td>
                           <td className="font-semibold text-slate-700">{getEventTypeName(ev.type)}</td>
-                          <td className="font-mono">{Number(ev.amount).toLocaleString("tr-TR")} TL</td>
-                          <td className="font-bold text-slate-900 font-mono">{Number(ev.unitCostAfter).toLocaleString("tr-TR")} TL</td>
+                          <td className="tabular-nums">{Number(ev.amount).toLocaleString("tr-TR")} TL</td>
+                          <td className="font-bold text-slate-900 tabular-nums">{Number(ev.unitCostAfter).toLocaleString("tr-TR")} TL</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1764,7 +1623,7 @@ export default function StockPage() {
               </h3>
               
               <div className="flex flex-col gap-1">
-                <label className="text-2xs font-bold text-slate-600">Ürün Kategorisi *</label>
+                <label className="text-xs font-bold text-slate-600">Ürün Kategorisi *</label>
                 <select
                   className="field w-full text-xs font-bold"
                   value={catalogForm.category}
@@ -1784,14 +1643,14 @@ export default function StockPage() {
                   checked={catalogForm.requiresSerialNumber}
                   onChange={(e) => setCatalogForm((p) => ({ ...p, requiresSerialNumber: e.target.checked }))}
                 />
-                <label htmlFor="requiresSerialNumber" className="text-2xs font-bold text-slate-600">
+                <label htmlFor="requiresSerialNumber" className="text-xs font-bold text-slate-600">
                   Seri Numarası (IMEI) Takibi Gerekli
                 </label>
               </div>
 
               {/* Brand Suggestion input */}
               <div className="relative flex flex-col gap-1">
-                <label className="text-2xs font-bold text-slate-600">Marka {catalogForm.category === "Telefon" && "*"}</label>
+                <label className="text-xs font-bold text-slate-600">Marka {catalogForm.category === "Telefon" && "*"}</label>
                 <input
                   className="field w-full text-sm"
                   placeholder="Apple, Samsung, Xiaomi..."
@@ -1824,7 +1683,7 @@ export default function StockPage() {
 
               {/* Model Suggestion input */}
               <div className="relative flex flex-col gap-1">
-                <label className="text-2xs font-bold text-slate-600">Model {catalogForm.category === "Telefon" && "*"}</label>
+                <label className="text-xs font-bold text-slate-600">Model {catalogForm.category === "Telefon" && "*"}</label>
                 <input
                   className="field w-full text-sm"
                   placeholder="iPhone 11, Galaxy S21..."
@@ -1851,7 +1710,7 @@ export default function StockPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="text-2xs font-bold text-slate-600">Renk Varyantı {catalogForm.category === "Telefon" && "*"}</label>
+                  <label className="text-xs font-bold text-slate-600">Renk Varyantı {catalogForm.category === "Telefon" && "*"}</label>
                   <input
                     className="field w-full text-sm"
                     placeholder="Siyah, Uzay Grisi..."
@@ -1861,7 +1720,7 @@ export default function StockPage() {
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-2xs font-bold text-slate-600">Hafıza Varyantı {catalogForm.category === "Telefon" && "*"}</label>
+                  <label className="text-xs font-bold text-slate-600">Hafıza Varyantı {catalogForm.category === "Telefon" && "*"}</label>
                   <input
                     className="field w-full text-sm"
                     placeholder="128GB, 256GB..."
@@ -1873,7 +1732,7 @@ export default function StockPage() {
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="text-2xs font-bold text-slate-600">Ürün Adı *</label>
+                <label className="text-xs font-bold text-slate-600">Ürün Adı *</label>
                 <input
                   className="field w-full text-sm"
                   placeholder="Ürün Adı..."
@@ -1885,7 +1744,7 @@ export default function StockPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="text-2xs font-bold text-slate-600">Varsayılan Alış Fiyatı (KDV Hariç)</label>
+                  <label className="text-xs font-bold text-slate-600">Varsayılan Alış Fiyatı (KDV Hariç)</label>
                   <input
                     className="field w-full text-sm"
                     type="number"
@@ -1897,7 +1756,7 @@ export default function StockPage() {
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-2xs font-bold text-slate-600">Varsayılan Satış Fiyatı (KDV Hariç)</label>
+                  <label className="text-xs font-bold text-slate-600">Varsayılan Satış Fiyatı (KDV Hariç)</label>
                   <input
                     className="field w-full text-sm font-bold text-blue-600"
                     type="number"
@@ -1912,7 +1771,7 @@ export default function StockPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="text-2xs font-bold text-slate-600">Başlangıç Stok Miktarı</label>
+                  <label className="text-xs font-bold text-slate-600">Başlangıç Stok Miktarı</label>
                   <input
                     className="field w-full text-sm"
                     type="number"
@@ -1923,9 +1782,9 @@ export default function StockPage() {
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-2xs font-bold text-slate-600">SKU / Barkod (Otomatik) *</label>
+                  <label className="text-xs font-bold text-slate-600">SKU / Barkod (Otomatik) *</label>
                   <input
-                    className="field w-full text-sm font-mono bg-slate-50"
+                    className="field w-full text-sm tabular-nums bg-slate-50"
                     value={catalogForm.sku}
                     readOnly
                     required
@@ -1936,11 +1795,11 @@ export default function StockPage() {
               {catalogForm.requiresSerialNumber ? (
                 <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 border border-slate-200/80 rounded-xl animate-fade-in">
                   <div className="flex flex-col gap-1">
-                    <label className="text-2xs font-bold text-slate-600">
+                    <label className="text-xs font-bold text-slate-600">
                       IMEI Numarası {Number(catalogForm.stock) > 0 && "*"}
                     </label>
                     <input
-                      className="field w-full text-sm font-mono bg-white"
+                      className="field w-full text-sm tabular-nums bg-white"
                       placeholder="15 Haneli IMEI..."
                       value={catalogForm.imei || ""}
                       onChange={(e) => setCatalogForm((p) => ({ ...p, imei: e.target.value }))}
@@ -1949,14 +1808,14 @@ export default function StockPage() {
                     />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="text-2xs font-bold text-slate-600">Cihaz Durumu</label>
+                    <label className="text-xs font-bold text-slate-600">Cihaz Durumu</label>
                     <select
                       className="field w-full text-xs font-bold bg-white"
                       value={catalogForm.condition || "1. Sıfır"}
                       onChange={(e) => setCatalogForm((p) => ({ ...p, condition: e.target.value }))}
                     >
-                      <option value="1. Sıfır">1. Sıfır</option>
-                      <option value="2. El">2. El</option>
+                      <option value="1. Sıfır">Sıfır</option>
+                      <option value="2. El">İkinci el</option>
                       <option value="Yenilenmiş">Yenilenmiş</option>
                       <option value="Teşhir">Teşhir</option>
                     </select>
@@ -1964,7 +1823,7 @@ export default function StockPage() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-1 p-3 bg-slate-50 border border-slate-200/80 rounded-xl animate-fade-in">
-                  <label className="text-2xs font-bold text-slate-600">Seri Numarası (Opsiyonel)</label>
+                  <label className="text-xs font-bold text-slate-600">Seri Numarası (Opsiyonel)</label>
                   <input
                     className="field w-full text-sm bg-white"
                     placeholder="Seri Numarası girin..."
@@ -1977,14 +1836,14 @@ export default function StockPage() {
               <div className="flex gap-2.5 mt-2">
                 <button
                   type="submit"
-                  className="primary-btn flex-1 py-2.5 font-bold text-sm cursor-pointer shadow-md shadow-blue-600/10 hover:shadow-blue-600/20"
+                  className="primary-btn flex-1 py-2.5 font-bold text-sm cursor-pointer shadow-md"
                   disabled={saving}
                 >
                   {saving ? "Kart Oluşturuluyor..." : "Ürün Kartı Oluştur"}
                 </button>
                 <button
                   type="button"
-                  className="field w-28 py-2.5 cursor-pointer font-medium text-slate-500 hover:text-slate-800"
+                  className="field w-28 py-2.5 cursor-pointer font-medium text-slate-600 hover:text-slate-800"
                   onClick={resetCatalogForm}
                 >
                   Temizle
@@ -2011,7 +1870,7 @@ export default function StockPage() {
             
             <div className="overflow-x-auto border border-slate-200/80 rounded-xl max-h-[580px] overflow-y-auto">
               {catalogCards.length === 0 ? (
-                <div className="p-8 text-center text-slate-400 italic">Henüz tanımlı katalog kartı yok.</div>
+                <div className="p-8 text-center text-slate-500 italic">Henüz tanımlı katalog kartı yok.</div>
               ) : (
                 <table className="data-table text-xs">
                   <thead>
@@ -2033,28 +1892,28 @@ export default function StockPage() {
                         onClick={() => setSelectedProductCardId(card.id)}
                         title="Ürün kartını aç"
                       >
-                        <td className="font-mono text-[11px] text-slate-500 font-bold">{card.barcode}</td>
+                        <td className="tabular-nums text-xs text-slate-600 font-bold">{card.barcode}</td>
                         <td>
                           <div className="flex flex-col">
                             <strong>{card.name}</strong>
-                            <span className="text-slate-400 text-[10px]">
+                            <span className="text-slate-500 text-xs">
                               {[card.brand, card.model, card.variantStorage, card.variantColor].filter(Boolean).join(" / ") || "-"}
                             </span>
                           </div>
                         </td>
                         <td>
-                          <span className="bg-slate-100 text-slate-650 text-2xs px-2 py-0.5 rounded font-bold">
+                          <span className="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded font-bold">
                             {card.category || "Genel"}
                           </span>
                         </td>
-                        <td className="font-semibold text-slate-700 font-mono">{Number(card.purchasePrice || 0).toLocaleString("tr-TR")} TL</td>
-                        <td className="font-bold text-blue-600 font-mono">{Number(card.salePrice || 0).toLocaleString("tr-TR")} TL</td>
-                        <td className="font-bold text-slate-900 font-mono">{card.stock || 0} Adet</td>
+                        <td className="font-semibold text-slate-700 tabular-nums">{Number(card.purchasePrice || 0).toLocaleString("tr-TR")} TL</td>
+                        <td className="font-bold text-blue-600 tabular-nums">{Number(card.salePrice || 0).toLocaleString("tr-TR")} TL</td>
+                        <td className="font-bold text-slate-900 tabular-nums">{card.stock || 0} Adet</td>
                         <td className="text-right" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
                             onClick={() => void deleteCatalogCard(card.id, card.name)}
-                            className="px-2.5 py-1 text-2xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors"
+                            className="px-2.5 py-1 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors"
                             title="Ürün kartını sil"
                           >
                             Sil
@@ -2081,20 +1940,20 @@ export default function StockPage() {
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="panel p-4 bg-slate-50/50 border-slate-200/50">
-                <p className="m-0 text-2xs font-bold text-slate-400 uppercase tracking-wider">Toplam Ürün Adedi</p>
-                <p className="m-0 mt-1 text-xl font-extrabold text-slate-900 font-mono">{totalStockUnits.toLocaleString("tr-TR")}</p>
+                <p className="m-0 text-xs font-bold text-slate-500 ">Toplam Ürün Adedi</p>
+                <p className="m-0 mt-1 text-xl font-bold text-slate-900 tabular-nums">{totalStockUnits.toLocaleString("tr-TR")}</p>
               </div>
               <div className="panel p-4 bg-slate-50/50 border-slate-200/50">
-                <p className="m-0 text-2xs font-bold text-slate-400 uppercase tracking-wider">Toplam Envanter Maliyeti</p>
-                <p className="m-0 mt-1 text-xl font-extrabold text-slate-900 font-mono">{totalInventoryCost.toLocaleString("tr-TR")} TL</p>
+                <p className="m-0 text-xs font-bold text-slate-500 ">Toplam Envanter Maliyeti</p>
+                <p className="m-0 mt-1 text-xl font-bold text-slate-900 tabular-nums">{totalInventoryCost.toLocaleString("tr-TR")} TL</p>
               </div>
               <div className="panel p-4 bg-slate-50/50 border-slate-200/50">
-                <p className="m-0 text-2xs font-bold text-slate-400 uppercase tracking-wider">Toplam Satış Değeri</p>
-                <p className="m-0 mt-1 text-xl font-extrabold text-slate-900 font-mono">{totalInventoryRetail.toLocaleString("tr-TR")} TL</p>
+                <p className="m-0 text-xs font-bold text-slate-500 ">Toplam Satış Değeri</p>
+                <p className="m-0 mt-1 text-xl font-bold text-slate-900 tabular-nums">{totalInventoryRetail.toLocaleString("tr-TR")} TL</p>
               </div>
               <div className="panel p-4 bg-slate-50/50 border-slate-200/50">
-                <p className="m-0 text-2xs font-bold text-slate-400 uppercase tracking-wider">Tahmini Brüt Kâr Potansiyeli</p>
-                <p className={`m-0 mt-1 text-xl font-extrabold font-mono ${totalInventoryRetail - totalInventoryCost >= 0 ? "text-blue-600" : "text-rose-600"}`}>
+                <p className="m-0 text-xs font-bold text-slate-500 ">Tahmini Brüt Kâr Potansiyeli</p>
+                <p className={`m-0 mt-1 text-xl font-bold tabular-nums ${totalInventoryRetail - totalInventoryCost >= 0 ? "text-blue-600" : "text-rose-600"}`}>
                   {(totalInventoryRetail - totalInventoryCost).toLocaleString("tr-TR")} TL
                 </p>
               </div>
@@ -2102,7 +1961,7 @@ export default function StockPage() {
             
             <div className="overflow-x-auto border border-slate-200/80 rounded-xl max-h-60 overflow-y-auto">
               {inventoryByCategory.length === 0 ? (
-                <div className="p-8 text-center text-slate-400 italic">Rapor için ürün verisi bulunamadı.</div>
+                <div className="p-8 text-center text-slate-500 italic">Rapor için ürün verisi bulunamadı.</div>
               ) : (
                 <table className="data-table text-xs">
                   <thead>
@@ -2118,10 +1977,10 @@ export default function StockPage() {
                     {inventoryByCategory.map((row) => (
                       <tr key={row.category} className="hover:bg-slate-50/50">
                         <td className="font-semibold text-slate-800">{row.category}</td>
-                        <td className="text-slate-600 font-semibold font-mono">{row.quantity.toLocaleString("tr-TR")}</td>
-                        <td className="text-slate-600 font-mono">{row.cost.toLocaleString("tr-TR")} TL</td>
-                        <td className="text-slate-600 font-mono">{row.retail.toLocaleString("tr-TR")} TL</td>
-                        <td className={`font-bold font-mono ${row.profit >= 0 ? "text-blue-600" : "text-rose-600"}`}>{row.profit.toLocaleString("tr-TR")} TL</td>
+                        <td className="text-slate-600 font-semibold tabular-nums">{row.quantity.toLocaleString("tr-TR")}</td>
+                        <td className="text-slate-600 tabular-nums">{row.cost.toLocaleString("tr-TR")} TL</td>
+                        <td className="text-slate-600 tabular-nums">{row.retail.toLocaleString("tr-TR")} TL</td>
+                        <td className={`font-bold tabular-nums ${row.profit >= 0 ? "text-blue-600" : "text-rose-600"}`}>{row.profit.toLocaleString("tr-TR")} TL</td>
                       </tr>
                     ))}
                   </tbody>
@@ -2136,11 +1995,11 @@ export default function StockPage() {
               <h3 className="m-0 text-base font-bold text-slate-800 flex items-center gap-2">
                 Stok Hareket Logları
               </h3>
-              <span className="text-xs text-slate-400 font-mono">Son 50 işlem listeleniyor</span>
+              <span className="text-xs text-slate-500 tabular-nums">Son 50 işlem listeleniyor</span>
             </div>
             <div className="max-h-80 overflow-y-auto flex flex-col gap-2">
               {logs.length === 0 ? (
-                <div className="p-8 text-center text-slate-400 italic border border-dashed border-slate-200 rounded-lg">Henüz hareket kaydı yok.</div>
+                <div className="p-8 text-center text-slate-500 italic border border-dashed border-slate-200 rounded-lg">Henüz hareket kaydı yok.</div>
               ) : (
                 logs.map((log) => (
                   <div key={log.id} className="flex justify-between items-center py-2.5 px-4 rounded-xl bg-slate-50 border border-slate-150 flex-wrap gap-2 hover:border-slate-300 transition-colors text-xs">
@@ -2156,7 +2015,7 @@ export default function StockPage() {
                       </span>
                       <div>
                         <p className="m-0 text-slate-800 font-semibold">{log.detail}</p>
-                        <p className="m-0 text-[10px] text-slate-400 font-mono mt-0.5">{new Date(log.createdAt).toLocaleString("tr-TR")}</p>
+                        <p className="m-0 text-xs text-slate-500 tabular-nums mt-0.5">{new Date(log.createdAt).toLocaleString("tr-TR")}</p>
                       </div>
                     </div>
                   </div>
@@ -2169,13 +2028,13 @@ export default function StockPage() {
 
       {/* Barcode Modal Dialog */}
       {showBarcodeModal && selectedItem && (
-        <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-xs flex items-start justify-center z-50 p-4 pt-12 animate-fade-in">
-          <div className="panel w-full max-w-[280px] p-4 border border-slate-200 shadow-xl bg-white/95 backdrop-blur-md rounded-2xl flex flex-col gap-3">
+        <div className="fixed inset-0 bg-slate-900/30 flex items-start justify-center z-50 p-4 pt-12 animate-fade-in">
+          <div className="panel w-full max-w-[280px] p-4 border border-slate-200 shadow-xl bg-white rounded-xl flex flex-col gap-3">
             <div className="flex justify-between items-center border-b border-slate-100 pb-2">
               <h3 className="m-0 text-xs font-bold text-slate-800">Barkod Önizleme</h3>
               <button
                 onClick={() => setShowBarcodeModal(false)}
-                className="text-slate-400 hover:text-slate-650 bg-slate-100 hover:bg-slate-200 transition-colors w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold cursor-pointer"
+                className="text-slate-500 hover:text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold cursor-pointer"
               >
                 &times;
               </button>
@@ -2185,10 +2044,10 @@ export default function StockPage() {
               <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(15,23,42,0.4)_1px,transparent_1px),linear-gradient(to_bottom,rgba(15,23,42,0.4)_1px,transparent_1px)] bg-[size:10px_10px] opacity-20 pointer-events-none" />
               
               <div className="w-[200px] h-[120px] bg-white text-black rounded p-2 flex flex-col justify-between shadow-md box-border select-none relative z-10 border border-slate-200">
-                <div className="text-[7px] font-black text-slate-850 uppercase tracking-wider border-b border-black pb-0.5 mb-0.5 font-mono">
+                <div className="text-xs font-bold text-slate-850 border-b border-black pb-0.5 mb-0.5 tabular-nums">
                   VibeGSM İletişim
                 </div>
-                <div className="text-[8px] leading-tight font-bold text-slate-900 line-clamp-2 overflow-hidden h-[18px] font-sans">
+                <div className="text-xs leading-tight font-bold text-slate-900 line-clamp-2 overflow-hidden h-[18px] font-sans">
                   {selectedItem.name}
                 </div>
                 <div className="flex flex-col items-center">
@@ -2208,13 +2067,13 @@ export default function StockPage() {
                       ) : null;
                     })}
                   </div>
-                  <div className="text-[6px] font-mono mt-1 tracking-wider font-bold">
+                  <div className="text-[6px] tabular-nums mt-1 font-bold">
                     {selectedItem.sku}
                   </div>
                 </div>
                 <div className="flex justify-between items-end border-t border-dotted border-slate-350 pt-0.5">
-                  <span className="text-[6px] text-slate-500 font-semibold uppercase">{selectedItem.category || "Genel"}</span>
-                  <span className="text-[9px] font-black text-slate-955">
+                  <span className="text-[6px] text-slate-600 font-semibold ">{selectedItem.category || "Genel"}</span>
+                  <span className="text-xs font-bold text-slate-955">
                     {Number(selectedItem.salePrice).toLocaleString("tr-TR")} TL
                   </span>
                 </div>
@@ -2224,13 +2083,13 @@ export default function StockPage() {
             <div className="flex gap-2">
               <button
                 onClick={() => handlePrintSticker(selectedItem)}
-                className="primary-btn flex-1 py-2 flex items-center justify-center gap-2 font-bold text-xs cursor-pointer shadow-md shadow-blue-600/10 hover:shadow-blue-600/20"
+                className="primary-btn flex-1 py-2 flex items-center justify-center gap-2 font-bold text-xs cursor-pointer shadow-md"
               >
                 Yazdır
               </button>
               <button
                 onClick={() => setShowBarcodeModal(false)}
-                className="field w-20 py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+                className="field w-20 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 transition-colors cursor-pointer"
               >
                 İptal
               </button>

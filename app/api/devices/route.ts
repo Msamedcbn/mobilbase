@@ -62,7 +62,7 @@ export async function POST(req: Request) {
       const item = { ...deviceData, id: localId("dev"), color: deviceData.color ?? null, conditionNote: deviceData.conditionNote ?? null, isSecondHandStock: deviceData.isSecondHandStock ?? false };
       store.devices.unshift(item);
       await writeLocalStore(store);
-      return ok(item, 201, "Cihaz kaydi basarili");
+      return ok(item, 201, "Cihaz kaydı başarılı");
     }
 
     // Verify customer ownership in DB mode
@@ -83,7 +83,7 @@ export async function POST(req: Request) {
       detail: `${item.brand} ${item.model}`,
     });
 
-    return ok(item, 201, "Cihaz kaydi basarili");
+    return ok(item, 201, "Cihaz kaydı başarılı");
   } catch (error) {
     return fail(getErrorMessage(error), getErrorCode(error), 400);
   }

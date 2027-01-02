@@ -1,4 +1,8 @@
 /** @type {import('tailwindcss').Config} */
+// Mavi tonlar değişkenden gelir: mağaza paneli kendi rengini globals.css içindeki .shop-theme ile verir.
+const shades = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+const blue = Object.fromEntries(shades.map((n) => [n, `rgb(var(--blue-${n}) / <alpha-value>)`]));
+
 module.exports = {
   content: [
     './app/**/*.{js,ts,jsx,tsx,mdx}',
@@ -7,6 +11,7 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        blue,
         brand: {
           50:  '#eff6ff',
           100: '#dbeafe',

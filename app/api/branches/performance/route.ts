@@ -3,6 +3,8 @@ import { isDbDisabledMode } from "@/lib/runtime-mode";
 import { readLocalStore } from "@/lib/local-store";
 import { ok, fail } from "@/lib/api-response";
 import { getErrorMessage } from "@/lib/errors";
+import { countsInReports } from "@/lib/shop-profit";
+import { dayStart } from "@/lib/shop-overview";
 import { getSessionUser, getEffectiveTenantId } from "@/lib/auth";
 
 export async function GET(req: Request) {
@@ -13,8 +15,8 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const from = searchParams.get("from");
   const to = searchParams.get("to");
-  const periodStart = from ? new Date(`${from}T00:00:00`) : null;
-  const periodEnd = from ? (to ? new Date(`${to}T23:59:59.999`) : new Date()) : null;
+  const periodStart = from ? dayStart(from) : null;
+  const periodEnd = from ? (to ? new Date(dayStart(to).getTime() + 86_399_999) : new Date()) : null;
 
   try {
     let branches: Array<{ id: string; name: string }> = [];
@@ -24,7 +26,7 @@ export async function GET(req: Request) {
       const store = await readLocalStore();
       branches = (store.branches || []).filter((b) => b.tenantId === tenantId);
       transactions = (store.transactions || [])
-        .filter((t) => t.tenantId === tenantId)
+        .filter((t) => t.tenantId === tenantId && countsInReports(t.note))
         .filter((t) => !periodStart || (new Date(t.createdAt) >= periodStart && new Date(t.createdAt) <= periodEnd!))
         .map(t => ({
           branchId: t.branchId,
@@ -39,9 +41,9 @@ export async function GET(req: Request) {
           tenantId,
           ...(periodStart ? { createdAt: { gte: periodStart, lte: periodEnd! } } : {}),
         },
-        select: { branchId: true, totalAmount: true, type: true }
+        select: { branchId: true, totalAmount: true, type: true, note: true }
       });
-      transactions = dbTransactions.map(t => ({
+      transactions = dbTransactions.filter((t) => countsInReports(t.note)).map(t => ({
         branchId: t.branchId,
         totalAmount: Number(t.totalAmount),
         type: t.type
@@ -70,7 +72,7 @@ export async function GET(req: Request) {
       .reduce((sum, t) => sum + t.totalAmount, 0);
 
     const allRevenues = unassignedRevenue > 0
-      ? [...branchRevenues, { id: "unassigned", name: "Atanmamış (Şubesiz)", revenue: unassignedRevenue }]
+      ? [...branchRevenues, { id: "unassigned", name: "Şubesi seçilmemiş", revenue: unassignedRevenue }]
       : branchRevenues;
 
     const totalRevenue = allRevenues.reduce((sum, br) => sum + br.revenue, 0);

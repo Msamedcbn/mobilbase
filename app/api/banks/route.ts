@@ -1,19 +1,24 @@
 import { prisma } from "@/lib/prisma";
 import { requireRole, getEffectiveTenantId } from "@/lib/auth";
+import { accessOf, canSeeFinance } from "@/lib/shop-nav";
 import { getErrorCode, getErrorMessage, getErrorStatus } from "@/lib/errors";
 import { fail, ok } from "@/lib/api-response";
 import { isDbDisabledMode } from "@/lib/runtime-mode";
 import { readLocalStore, writeLocalStore, localId } from "@/lib/local-store";
 
 export async function GET() {
-  const auth = requireRole(["ADMIN", "CASHIER", "TECHNICIAN", "MANAGER"]);
+  const auth = requireRole(["ADMIN", "CASHIER", "TECHNICIAN", "MANAGER", "ACCOUNTANT"]);
   if (auth.error) return auth.error;
   const tenantId = await getEffectiveTenantId(auth.user);
-  if (!tenantId) return fail("Tenant baglami bulunamadi", "NOT_FOUND", 404);
+  if (!tenantId) return fail("Tenant bağlamı bulunamadı", "NOT_FOUND", 404);
+
+  // Kasa ve servis yalnızca hesabı seçer; bakiyeyi finans yetkisi olan görür.
+  const showBalance = canSeeFinance(accessOf(auth.user));
+  const visible = <T extends { balance: unknown }>({ balance, ...rest }: T) => (showBalance ? { ...rest, balance } : rest);
 
   if (isDbDisabledMode()) {
     const store = await readLocalStore();
-    return ok((store.bankAccounts || []).filter((b) => b.tenantId === tenantId));
+    return ok((store.bankAccounts || []).filter((b) => b.tenantId === tenantId).map(visible));
   }
 
   try {
@@ -21,7 +26,7 @@ export async function GET() {
       where: { tenantId },
       orderBy: { name: "asc" },
     });
-    return ok(banks);
+    return ok(banks.map(visible));
   } catch (error) {
     return fail(getErrorMessage(error), getErrorCode(error), getErrorStatus(error));
   }
@@ -31,7 +36,7 @@ export async function POST(req: Request) {
   const auth = requireRole(["ADMIN"]);
   if (auth.error) return auth.error;
   const tenantId = await getEffectiveTenantId(auth.user);
-  if (!tenantId) return fail("Tenant baglami bulunamadi", "NOT_FOUND", 404);
+  if (!tenantId) return fail("Tenant bağlamı bulunamadı", "NOT_FOUND", 404);
 
   try {
     const body = await req.json();

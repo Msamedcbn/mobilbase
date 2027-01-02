@@ -12,7 +12,7 @@ export async function GET() {
   const auth = requireRole(["ADMIN", "MANAGER"]);
   if (auth.error) return auth.error;
   const tenantId = await getEffectiveTenantId(auth.user);
-  if (!tenantId) return fail("Tenant baglami bulunamadi", "NOT_FOUND", 404);
+  if (!tenantId) return fail("Tenant bağlamı bulunamadı", "NOT_FOUND", 404);
 
   if (isDbDisabledMode()) {
     const store = await readLocalStore();
@@ -71,11 +71,11 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const parsed = appUserCreateSchema.safeParse(body);
-    if (!parsed.success) return fail("Kullanici verisi geçersiz", "VALIDATION", 400);
+    if (!parsed.success) return fail("Kullanıcı verisi geçersiz", "VALIDATION", 400);
 
     const payloadEmail = parsed.data.email.toLowerCase().trim();
     const tenantId = await getEffectiveTenantId(auth.user);
-    if (!tenantId) return fail("Tenant baglami bulunamadi", "NOT_FOUND", 404);
+    if (!tenantId) return fail("Tenant bağlamı bulunamadı", "NOT_FOUND", 404);
 
     if (isDbDisabledMode()) {
       const store = await readLocalStore();
@@ -104,7 +104,7 @@ export async function POST(req: Request) {
       await writeLocalStore(store);
 
       const { passwordHash, ...safeUser } = created;
-      return ok(safeUser, 201, "Kullanici olusturuldu");
+      return ok(safeUser, 201, "Kullanıcı oluşturuldu");
     }
 
     const existingDb = await prisma.appUser.findUnique({ where: { email: payloadEmail } });
@@ -151,7 +151,7 @@ export async function POST(req: Request) {
       detail: `email:${user.email} role:${user.role}`,
     });
 
-    return ok(user, 201, "Kullanici olusturuldu");
+    return ok(user, 201, "Kullanıcı oluşturuldu");
   } catch (error) {
     return fail(getErrorMessage(error), getErrorCode(error), getErrorStatus(error));
   }

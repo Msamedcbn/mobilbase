@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { requireRole, getEffectiveTenantId } from "@/lib/auth";
 import { fail, ok } from "@/lib/api-response";
 import { getErrorMessage } from "@/lib/errors";
+import { dayStart } from "@/lib/shop-overview";
+import { addDays } from "@/lib/studio-date";
 
 export async function GET(req: Request) {
   const auth = requireRole(["ADMIN", "MANAGER"]);
@@ -18,8 +20,8 @@ export async function GET(req: Request) {
       where: {
         tenantId,
         ...(action ? { action } : {}),
-        ...(from
-          ? { createdAt: { gte: new Date(`${from}T00:00:00`), lte: to ? new Date(`${to}T23:59:59.999`) : new Date() } }
+        ...(from || to
+          ? { createdAt: { ...(from ? { gte: dayStart(from) } : {}), ...(to ? { lt: dayStart(addDays(to, 1)) } : {}) } }
           : {}),
       },
       orderBy: { createdAt: "desc" },

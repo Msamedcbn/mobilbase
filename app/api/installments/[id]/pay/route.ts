@@ -10,7 +10,7 @@ export async function POST(
   req: Request,
   { params }: { params: { id: string } }
 ) {
-  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER"]);
+  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER", "ACCOUNTANT"]);
   if (auth.error) return auth.error;
   const tenantId = auth.user.tenantId || null;
 

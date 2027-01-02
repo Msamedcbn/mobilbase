@@ -41,7 +41,7 @@ export async function POST(req: Request) {
   try {
     data = createTeamMemberSchema.parse(await req.json());
   } catch (error) {
-    return NextResponse.json({ error: "Gecersiz veri: ad, e-posta ve en az 8 karakterli sifre zorunludur." }, { status: 400 });
+    return NextResponse.json({ error: "Ad, geçerli bir e-posta ve en az 8 karakterlik şifre yazın." }, { status: 400 });
   }
 
   const email = data.email.toLowerCase();
@@ -50,7 +50,7 @@ export async function POST(req: Request) {
   if (isDbDisabledMode()) {
     const store = await readLocalStore();
     if ((store.users || []).some((u) => u.email.toLowerCase() === email)) {
-      return NextResponse.json({ error: "Bu e-posta zaten kayitli." }, { status: 400 });
+      return NextResponse.json({ error: "Bu e-posta zaten kayıtlı." }, { status: 400 });
     }
     const member = {
       id: localId("studio-op"),
@@ -71,14 +71,14 @@ export async function POST(req: Request) {
       action: "TEAM_MEMBER_CREATED",
       targetType: "TEAM",
       targetId: member.id,
-      detail: `${data.fullName} (${email}) ekip uyesi olarak eklendi`,
+      detail: `${data.fullName} (${email}) ekip üyesi olarak eklendi`,
     });
     return NextResponse.json({ success: true, member: { id: member.id, fullName: member.fullName, email: member.email, isActive: member.isActive } }, { status: 201 });
   }
 
   const existing = await prisma.appUser.findUnique({ where: { email } });
   if (existing) {
-    return NextResponse.json({ error: "Bu e-posta zaten kayitli." }, { status: 400 });
+    return NextResponse.json({ error: "Bu e-posta zaten kayıtlı." }, { status: 400 });
   }
 
   const member = await prisma.appUser.create({
@@ -97,8 +97,47 @@ export async function POST(req: Request) {
     action: "TEAM_MEMBER_CREATED",
     targetType: "TEAM",
     targetId: member.id,
-    detail: `${data.fullName} (${email}) ekip uyesi olarak eklendi`,
+    detail: `${data.fullName} (${email}) ekip üyesi olarak eklendi`,
   });
 
   return NextResponse.json({ success: true, member }, { status: 201 });
+}
+
+/** Ekip üyesinin girişini açar veya kapatır. Firma kullanıcıları buradan değiştirilemez. */
+export async function PATCH(req: Request) {
+  const auth = requireRole(["PLATFORM_OWNER"]);
+  if (auth.error) return auth.error;
+
+  const body = await req.json().catch(() => ({}));
+  const id = String(body?.id || "");
+  if (!id || typeof body?.isActive !== "boolean") {
+    return NextResponse.json({ error: "Ekip üyesi veya yeni durumu eksik." }, { status: 400 });
+  }
+  const isActive: boolean = body.isActive;
+  const notFound = () => NextResponse.json({ error: "Ekip üyesi bulunamadı." }, { status: 404 });
+
+  let fullName: string;
+  if (isDbDisabledMode()) {
+    const store = await readLocalStore();
+    const member = (store.users || []).find((u) => u.id === id && u.role === "STUDIO_OPERATOR");
+    if (!member) return notFound();
+    member.isActive = isActive;
+    member.updatedAt = new Date().toISOString();
+    fullName = member.fullName;
+    await writeLocalStore(store);
+  } else {
+    const member = await prisma.appUser.findFirst({ where: { id, role: "STUDIO_OPERATOR" }, select: { fullName: true } });
+    if (!member) return notFound();
+    await prisma.appUser.update({ where: { id }, data: { isActive } });
+    fullName = member.fullName;
+  }
+
+  await logStudioAction({
+    actor: auth.user.fullName || auth.user.email,
+    action: isActive ? "TEAM_MEMBER_OPENED" : "TEAM_MEMBER_CLOSED",
+    targetType: "TEAM",
+    targetId: id,
+    detail: `${fullName} için Studio girişi ${isActive ? "açıldı" : "kapatıldı"}`,
+  });
+  return NextResponse.json({ success: true });
 }

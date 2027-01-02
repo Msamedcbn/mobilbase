@@ -1,24 +1,24 @@
 import { Prisma } from "@prisma/client";
 
-export function getErrorMessage(error: unknown, fallback = "Beklenmeyen bir hata olustu") {
+export function getErrorMessage(error: unknown, fallback = "Beklenmeyen bir hata oluştu") {
   if (error instanceof Prisma.PrismaClientInitializationError) {
     if (error.message.includes("Can't reach database server")) {
-      return "Veritabani baglantisi kurulamadigi icin islem su anda tamamlanamiyor.";
+      return "Veritabanı bağlantısı kurulamadığı için işlem şu anda tamamlanamıyor.";
     }
-    return "Veritabani baglantisi baslatilamadi.";
+    return "Veritabanı bağlantısı başlatılamadı.";
   }
 
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
     const target = Array.isArray(error.meta?.target) ? error.meta?.target.join(",") : String(error.meta?.target ?? "");
-    if (target.includes("barcode")) return "Bu barkod zaten kayitli.";
-    if (target.includes("imei")) return "Bu IMEI zaten kayitli.";
-    if (target.includes("nationalId")) return "Bu TC Kimlik No zaten kayitli.";
-    if (target.includes("phone")) return "Bu telefon numarasi zaten kayitli.";
-    return "Bu bilgi zaten sistemde kayitli.";
+    if (target.includes("barcode")) return "Bu barkod zaten kayıtlı.";
+    if (target.includes("imei")) return "Bu IMEI zaten kayıtlı.";
+    if (target.includes("nationalId")) return "Bu TC Kimlik No zaten kayıtlı.";
+    if (target.includes("phone")) return "Bu telefon numarası zaten kayıtlı.";
+    return "Bu bilgi zaten sistemde kayıtlı.";
   }
 
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
-    return "Bu kayit satis/islem gecmisinde kullanildigi icin silinemez.";
+    return "Bu kayıt satis/islem geçmişinde kullanıldığı için silinemez.";
   }
 
   if (error instanceof Error) return error.message;

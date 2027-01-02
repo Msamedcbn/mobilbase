@@ -60,11 +60,11 @@ export default function PosQuickProductModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="quick-product-title" className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5 max-h-full overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+      <div role="dialog" aria-modal="true" aria-labelledby="quick-product-title" className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-5 max-h-full overflow-y-auto">
         <div>
           <h3 id="quick-product-title" className="text-xl font-bold text-slate-900">Hızlı ürün ekle</h3>
-          <p className="text-sm text-slate-500 mt-1">Ürün stoğa kaydedilir ve sepete eklenir.</p>
+          <p className="text-sm text-slate-600 mt-1">Ürün stoğa kaydedilir ve sepete eklenir.</p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -86,7 +86,7 @@ export default function PosQuickProductModal({
             <input id="qp-barcode" className={inputClass} placeholder="Boş bırakırsanız otomatik verilir" value={barcode} onChange={(e) => setBarcode(e.target.value)} />
           </div>
           <div className="flex justify-end gap-3 pt-1">
-            <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-slate-500 hover:text-slate-900 transition-colors">
+            <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-slate-600 hover:text-slate-900 transition-colors">
               Vazgeç
             </button>
             <button type="submit" disabled={saving} className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white text-sm font-bold rounded-xl transition-colors">

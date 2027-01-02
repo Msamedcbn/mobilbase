@@ -19,7 +19,7 @@ function settingsKey(tenantId: string | null | undefined) {
 }
 
 export async function GET() {
-  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER"]);
+  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER", "ACCOUNTANT"]);
   if (auth.error) return auth.error;
 
   try {
@@ -66,7 +66,7 @@ export async function POST(req: Request) {
       create: {
         id: key,
         cardInstallmentConfigs: configs,
-        expenseTypes: ["Kira", "Fatura", "Maas", "Mal Alimi", "Diger"],
+        expenseTypes: ["Kira", "Fatura", "Maaş", "Mal Alımı", "Diğer"],
       },
     });
 

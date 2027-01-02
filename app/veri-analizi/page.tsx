@@ -5,12 +5,16 @@ import { getSessionUser, getEffectiveTenantId } from "@/lib/auth";
 import { VeriAnaliziFilters } from "@/components/veri-analizi-filters";
 import { DownloadCsvButton } from "@/components/export-csv-button";
 import { rowsToCsv } from "@/lib/csv-export";
+import { dayStart } from "@/lib/shop-overview";
+import { countsInReports, profitSummary } from "@/lib/shop-profit";
+import { addDays, dateOnly, todayIso } from "@/lib/studio-date";
 
 type Period = "day" | "week" | "month" | "all";
 
 const PAYMENT_LABELS: Record<string, string> = {
   CASH: "Nakit",
-  CREDIT_CARD: "Kredi Karti",
+  CREDIT_CARD: "Kredi kartı",
+  INSTALLMENT: "Taksit",
   ON_ACCOUNT: "Veresiye",
   BANK_TRANSFER: "Havale/EFT",
 };
@@ -59,7 +63,6 @@ type Financials = {
   dbUnavailable: boolean;
   totalIncome: number;
   totalExpense: number;
-  netProfit: number;
   totalSoldRevenue: number;
   totalEstCost: number;
   grossProfit: number;
@@ -133,6 +136,8 @@ async function loadFinancials(tenantId: string | null, periodStart: Date | null,
     dbUnavailable = true;
   }
 
+  rows = rows.filter((r) => countsInReports(r.note));
+
   let soldItemRows: SoldItemRow[] = [];
   let purchaseRows: PurchaseRow[] = [];
 
@@ -166,7 +171,6 @@ async function loadFinancials(tenantId: string | null, periodStart: Date | null,
           transaction: { select: { createdAt: true, paymentMethod: true, soldByUser: { select: { fullName: true } } } },
         },
         orderBy: { transaction: { createdAt: "desc" } },
-        take: 300,
       });
       soldItemRows = soldItems.map((ti) => {
         const unitCost = Number(ti.unitCost) > 0 ? Number(ti.unitCost) : Number(ti.product?.purchasePrice ?? 0);
@@ -190,7 +194,6 @@ async function loadFinancials(tenantId: string | null, periodStart: Date | null,
           ...(dateWhere ? { purchaseDate: dateWhere } : {}),
         },
         orderBy: { purchaseDate: "desc" },
-        take: 300,
       });
       purchaseRows = stockItems.map((s) => ({
         id: s.id,
@@ -203,7 +206,7 @@ async function loadFinancials(tenantId: string | null, periodStart: Date | null,
       }));
     }
   } catch {
-    // best-effort — leave arrays empty rather than failing the whole page
+    // best-effort: leave arrays empty rather than failing the whole page
   }
 
   const totalSoldRevenue = soldItemRows.reduce((sum, r) => sum + r.lineTotal, 0);
@@ -215,7 +218,6 @@ async function loadFinancials(tenantId: string | null, periodStart: Date | null,
   const expenseRows = rows.filter((r) => r.type === "EXPENSE");
   const totalIncome = incomeRows.reduce((sum, r) => sum + r.totalAmount, 0);
   const totalExpense = expenseRows.reduce((sum, r) => sum + r.totalAmount, 0);
-  const netProfit = totalIncome - totalExpense;
   const cardIncome = incomeRows
     .filter((r) => r.paymentMethod === "CREDIT_CARD" || r.paymentMethod === "INSTALLMENT")
     .reduce((sum, r) => sum + r.totalAmount, 0);
@@ -223,7 +225,7 @@ async function loadFinancials(tenantId: string | null, periodStart: Date | null,
   const branchMap = new Map<string, { name: string; total: number; count: number }>();
   for (const r of incomeRows) {
     const key = r.branchId ?? "__unassigned__";
-    const name = r.branchName ?? "Şubesiz Satışlar";
+    const name = r.branchName ?? "Şubesi seçilmemiş";
     const entry = branchMap.get(key) ?? { name, total: 0, count: 0 };
     entry.total += r.totalAmount;
     entry.count += 1;
@@ -235,7 +237,7 @@ async function loadFinancials(tenantId: string | null, periodStart: Date | null,
   const staffMap = new Map<string, { name: string; total: number; count: number }>();
   for (const r of incomeRows) {
     const key = r.staffUserId ?? "__unassigned__";
-    const name = r.staffName ?? "Atanmamış";
+    const name = r.staffName ?? "Personeli belli değil";
     const entry = staffMap.get(key) ?? { name, total: 0, count: 0 };
     entry.total += r.totalAmount;
     entry.count += 1;
@@ -251,7 +253,6 @@ async function loadFinancials(tenantId: string | null, periodStart: Date | null,
     dbUnavailable,
     totalIncome,
     totalExpense,
-    netProfit,
     totalSoldRevenue,
     totalEstCost,
     grossProfit,
@@ -264,20 +265,32 @@ async function loadFinancials(tenantId: string | null, periodStart: Date | null,
   };
 }
 
-function DeltaBadge({ current, previous }: { current: number; previous: number }) {
-  if (previous === 0) {
-    if (current === 0) return null;
-    return <span className="ml-2 text-[11px] font-bold text-emerald-600 font-mono">yeni</span>;
-  }
+const money = (value: number) => `${value.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} TL`;
+
+function Change({ current, previous, lowerIsBetter = false }: { current: number; previous?: number; lowerIsBetter?: boolean }) {
+  if (previous === undefined || (previous === 0 && current === 0)) return null;
+  if (previous === 0) return <p>Önceki dönemde yok</p>;
   const pct = ((current - previous) / Math.abs(previous)) * 100;
-  const up = pct >= 0;
+  const good = lowerIsBetter ? pct <= 0 : pct >= 0;
   return (
-    <span className={`ml-2 inline-flex items-center gap-0.5 text-[11px] font-bold font-mono ${up ? "text-emerald-600" : "text-red-600"}`}>
-      <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
-        {up ? <path d="M6 15l6-6 6 6" /> : <path d="M6 9l6 6 6-6" />}
-      </svg>
-      {Math.abs(pct).toFixed(1)}%
-    </span>
+    <p className={good ? "!text-emerald-700" : "!text-red-700"}>
+      Önceki döneme göre %{Math.abs(pct).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} {pct >= 0 ? "arttı" : "azaldı"}
+    </p>
+  );
+}
+
+function ShareList({ rows, total }: { rows: { name: string; total: number; count: number }[]; total: number }) {
+  if (rows.length === 0) return <p className="muted mt-3">Bu dönemde satış yok.</p>;
+  return (
+    <ul className="share-list">
+      {rows.map((r, index) => (
+        <li key={index}>
+          <span>{r.name}</span>
+          <span><b className="font-semibold text-slate-900">{money(r.total)}</b> <span className="text-slate-600">({r.count} işlem)</span></span>
+          <i style={{ width: `${total > 0 ? Math.max(1, (r.total / total) * 100) : 0}%` }} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -286,8 +299,8 @@ export default async function VeriAnaliziPage({
 }: {
   searchParams?: { period?: string; from?: string; to?: string; compare?: string };
 }) {
-  const rawFrom = searchParams?.from;
-  const isCustomRange = !!rawFrom;
+  const rawFrom = dateOnly(searchParams?.from);
+  const isCustomRange = rawFrom !== "";
 
   const selectedPeriod: Period =
     searchParams?.period === "day" || searchParams?.period === "week" || searchParams?.period === "month" || searchParams?.period === "all"
@@ -298,20 +311,15 @@ export default async function VeriAnaliziPage({
   let periodEnd: Date | null = null;
 
   if (isCustomRange) {
-    periodStart = new Date(`${rawFrom}T00:00:00`);
-    periodEnd = searchParams?.to ? new Date(`${searchParams.to}T23:59:59.999`) : new Date();
+    periodStart = dayStart(rawFrom);
+    periodEnd = dateOnly(searchParams?.to) ? new Date(dayStart(dateOnly(searchParams?.to)).getTime() + 86_399_999) : new Date();
   } else {
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-    const startOfWeek = new Date();
-    startOfWeek.setDate(startOfWeek.getDate() - 6);
-    startOfWeek.setHours(0, 0, 0, 0);
-    const startOfMonth = new Date();
-    startOfMonth.setDate(1);
-    startOfMonth.setHours(0, 0, 0, 0);
-
+    const today = todayIso();
     periodStart =
-      selectedPeriod === "day" ? startOfDay : selectedPeriod === "week" ? startOfWeek : selectedPeriod === "month" ? startOfMonth : null;
+      selectedPeriod === "day" ? dayStart(today)
+      : selectedPeriod === "week" ? dayStart(addDays(today, -6))
+      : selectedPeriod === "month" ? dayStart(`${today.slice(0, 7)}-01`)
+      : null;
   }
 
   const sessionUser = getSessionUser();
@@ -337,9 +345,7 @@ export default async function VeriAnaliziPage({
     purchaseRows,
     dbUnavailable,
     totalIncome,
-    totalExpense,
-    netProfit,
-    grossProfit,
+    totalEstCost,
     totalPurchaseCost,
     branchBreakdown,
     unassignedIncome,
@@ -363,14 +369,17 @@ export default async function VeriAnaliziPage({
   } catch {
     cardCommissionRate = 0;
   }
-  const cardCommissionAmount = cardIncome * (cardCommissionRate / 100);
-  const netProfitAfterCommission = netProfit - cardCommissionAmount;
+  const summarize = (d: Financials) =>
+    profitSummary(d.rows, { cost: d.totalEstCost, cardCommission: d.cardIncome * (cardCommissionRate / 100) });
+  const summary = summarize(data);
+  const before = compareData ? summarize(compareData) : null;
+  const commission = cardIncome * (cardCommissionRate / 100);
 
   const incomeRows = rows.filter((r) => r.type === "INCOME");
   const expenseRows = rows.filter((r) => r.type === "EXPENSE");
 
   const soldItemsCsv = rowsToCsv(soldItemRows, [
-    { header: "Tarih", accessor: (r) => r.createdAt.toLocaleDateString("tr-TR") },
+    { header: "Tarih", accessor: (r) => r.createdAt.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" }) },
     { header: "Ürün", accessor: (r) => r.productName },
     { header: "Adet", accessor: (r) => r.quantity },
     { header: "Tutar (TL)", accessor: (r) => r.lineTotal },
@@ -379,169 +388,113 @@ export default async function VeriAnaliziPage({
     { header: "Personel", accessor: (r) => r.staffName ?? "" },
   ]);
   const incomeCsv = rowsToCsv(incomeRows, [
-    { header: "Tarih", accessor: (r) => r.createdAt.toLocaleDateString("tr-TR") },
+    { header: "Tarih", accessor: (r) => r.createdAt.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" }) },
     { header: "Şube", accessor: (r) => r.branchName ?? "Şubesiz" },
     { header: "Ödeme", accessor: (r) => PAYMENT_LABELS[r.paymentMethod] ?? r.paymentMethod },
     { header: "Tutar (TL)", accessor: (r) => r.totalAmount },
   ]);
   const expenseCsv = rowsToCsv(expenseRows, [
-    { header: "Tarih", accessor: (r) => r.createdAt.toLocaleDateString("tr-TR") },
+    { header: "Tarih", accessor: (r) => r.createdAt.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" }) },
     { header: "Şube", accessor: (r) => r.branchName ?? "Şubesiz" },
     { header: "Açıklama", accessor: (r) => r.note ?? "" },
     { header: "Tutar (TL)", accessor: (r) => r.totalAmount },
   ]);
 
   const periodLabel = isCustomRange
-    ? `${periodStart!.toLocaleDateString("tr-TR")} – ${(periodEnd ?? new Date()).toLocaleDateString("tr-TR")}`
+    ? `${periodStart!.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })} - ${(periodEnd ?? new Date()).toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}`
     : selectedPeriod === "day"
-    ? "Günlük"
+    ? "bugün"
     : selectedPeriod === "week"
-    ? "Haftalık"
+    ? "son 7 gün"
     : selectedPeriod === "month"
-    ? "Aylık"
-    : "Tüm Zamanlar";
+    ? "bu ay"
+    : "bütün kayıtlar";
+
+  const steps = [
+    ["Satış geliri", summary.income],
+    ["Satılan ürünlerin maliyeti", -totalEstCost],
+    ["İşletme giderleri", -summary.operatingExpense],
+    ["Kart komisyonu", -commission],
+  ] as const;
 
   return (
-    <div className="space-y-6">
-      {dbUnavailable && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-800 text-sm">
-          Veritabanına şu anda ulaşılamıyor, veriler eksik olabilir.
-        </div>
-      )}
-
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="sm:max-w-xl">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[11px] font-bold uppercase tracking-[0.1em] mb-2">
-            <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 3v18h18" />
-              <path d="M18 17V9" />
-              <path d="M13 17V5" />
-              <path d="M8 17v-3" />
-            </svg>
-            <span>Mini ERP Finansal Analiz</span>
-          </div>
-          <h2 className="text-[clamp(1.8rem,3vw,2.5rem)] font-black tracking-tight text-slate-900 leading-none">Gelir - Gider &amp; Net Kâr (P&amp;L)</h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-500 max-w-lg">
-            Satışlar, satılan malın maliyeti (COGS), işletme giderleri ve personel ödemeleriyle hesaplanan konsolide ERP Finans Tablosu.
-          </p>
+    <section className="space-y-5">
+      <div className="page-head">
+        <div>
+          <h1>Kâr Zarar ve Analiz</h1>
+          <p>Satışlar, ürün maliyeti ve giderlerden kalan kâr.</p>
         </div>
         <VeriAnaliziFilters
           selectedPeriod={selectedPeriod}
           isCustomRange={isCustomRange}
-          fromValue={searchParams?.from ?? ""}
-          toValue={searchParams?.to ?? ""}
+          fromValue={rawFrom}
+          toValue={dateOnly(searchParams?.to)}
           compareEnabled={compareEnabled}
         />
       </div>
 
-      {compareEnabled && compareData && comparePeriodStart && comparePeriodEnd && (
-        <div className="rounded-2xl border border-blue-200 bg-blue-50/60 p-4 text-xs text-blue-800">
-          <strong>Karşılaştırma dönemi:</strong> {comparePeriodStart.toLocaleDateString("tr-TR")} – {comparePeriodEnd.toLocaleDateString("tr-TR")}{" "}
-          (seçili dönemle aynı uzunlukta, hemen öncesi)
-        </div>
+      {dbUnavailable && <p className="notice">Veritabanına şu anda ulaşılamıyor, rakamlar eksik olabilir.</p>}
+      {compareData && comparePeriodStart && comparePeriodEnd && (
+        <p className="text-sm text-slate-600">
+          {comparePeriodStart.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })} ile{" "}
+          {comparePeriodEnd.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })} arasıyla karşılaştırılıyor.
+        </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm">
-          <div className="absolute top-0 left-0 w-full h-[3px] bg-blue-600" />
-          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.14em]">{periodLabel} Toplam Hasılat (Gelir)</p>
-          <h3 className="mt-3 text-2xl font-black text-slate-800 font-mono tracking-tight">
-            {totalIncome.toLocaleString("tr-TR")} TL
-            {compareData && <DeltaBadge current={totalIncome} previous={compareData.totalIncome} />}
-          </h3>
-          <p className="mt-1 text-xs text-slate-400">POS Satışları + Teknik Servis Tahsilatları</p>
-        </div>
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm">
-          <div className="absolute top-0 left-0 w-full h-[3px] bg-rose-500" />
-          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.14em]">{periodLabel} İşletme Giderleri</p>
-          <h3 className="mt-3 text-2xl font-black text-rose-600 font-mono tracking-tight">
-            {totalExpense > 0 ? "-" : ""}
-            {totalExpense.toLocaleString("tr-TR")} TL
-            {compareData && <DeltaBadge current={totalExpense} previous={compareData.totalExpense} />}
-          </h3>
-          <p className="mt-1 text-xs text-slate-400">Kira, Fatura, Yemek, Kargo vb. Harcamalar</p>
-        </div>
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm">
-          <div className={`absolute top-0 left-0 w-full h-[3px] ${netProfit >= 0 ? "bg-emerald-500" : "bg-rose-500"}`} />
-          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.14em]">{periodLabel} Net Faaliyet Kârı</p>
-          <h3 className={`mt-3 text-2xl font-black font-mono tracking-tight ${netProfit >= 0 ? "text-emerald-600" : "text-red-600"}`}>
-            {netProfit.toLocaleString("tr-TR")} TL
-            {compareData && <DeltaBadge current={netProfit} previous={compareData.netProfit} />}
-          </h3>
-          <p className="mt-1 text-xs text-slate-400">Konsolide Net Nakit Dengesi</p>
-        </div>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm">
-          <div className={`absolute top-0 left-0 w-full h-[3px] ${grossProfit >= 0 ? "bg-emerald-500" : "bg-rose-500"}`} />
-          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.14em]">{periodLabel} Brüt Kâr Marjı (COGS Düşülmüş)</p>
-          <h3 className={`mt-3 text-2xl font-black font-mono tracking-tight ${grossProfit >= 0 ? "text-emerald-600" : "text-red-600"}`}>
-            {grossProfit.toLocaleString("tr-TR")} TL
-            {compareData && <DeltaBadge current={grossProfit} previous={compareData.grossProfit} />}
-          </h3>
-          <p className="mt-1 text-xs text-slate-400">Satılan ürün geliri − güncel/kayıtlı alış maliyeti (COGS).</p>
-        </div>
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm">
-          <div className="absolute top-0 left-0 w-full h-[3px] bg-blue-600" />
-          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.14em]">{periodLabel} Girişi Yapılan Ürün / Stok Değeri</p>
-          <h3 className="mt-3 text-2xl font-black text-slate-800 font-mono tracking-tight">
-            {totalPurchaseCost.toLocaleString("tr-TR")} TL
-            {compareData && <DeltaBadge current={totalPurchaseCost} previous={compareData.totalPurchaseCost} />}
-          </h3>
-          <p className="mt-1 text-xs text-slate-400">Bu dönemde stok girişi / toptan alımı yapılan ürünlerin toplam maliyeti.</p>
-        </div>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm">
-          <div className="absolute top-0 left-0 w-full h-[3px] bg-amber-500" />
-          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.14em]">{periodLabel} Kart Komisyonu (Tahmini)</p>
-          <h3 className="mt-3 text-2xl font-black text-amber-600 font-mono tracking-tight">
-            {cardCommissionAmount > 0 ? "-" : ""}
-            {cardCommissionAmount.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} TL
-          </h3>
-          <p className="mt-1 text-xs text-slate-400">
+      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+        <div className="panel p-5">
+          <dl className="figure">
+            <dt>Tahmini net kâr ({periodLabel})</dt>
+            <dd className={`!text-[2.1rem] ${summary.profit < 0 ? "!text-red-700" : ""}`}>{money(summary.profit)}</dd>
+            <Change current={summary.profit} previous={before?.profit} />
+          </dl>
+          <dl className="mt-4 divide-y divide-slate-200 border-t border-slate-200 text-sm">
+            {steps.map(([label, value]) => (
+              <div key={label} className="flex items-baseline justify-between gap-4 py-2.5">
+                <dt className="text-slate-700">{label}</dt>
+                <dd className="font-semibold tabular-nums text-slate-900">{money(value === 0 ? 0 : value)}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-3 text-sm text-slate-600">
             {cardCommissionRate > 0
-              ? `Kart/taksitli satışlar (${cardIncome.toLocaleString("tr-TR")} TL) × %${cardCommissionRate} banka komisyonu.`
-              : "Komisyon oranı Ayarlar sayfasından girilmedi, 0 kabul edildi."}
+              ? `Komisyon, ${money(cardIncome)} kartlı satış üzerinden %${cardCommissionRate.toLocaleString("tr-TR")} ile hesaplandı.`
+              : "Kart komisyonu oranı girilmediği için düşülmedi. Oranı Ayarlar sayfasından girebilirsiniz."}{" "}
+            Toptan satılan ürünlerin maliyeti kayıtlı olmadığından hesaba girmez.
           </p>
         </div>
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm">
-          <div className={`absolute top-0 left-0 w-full h-[3px] ${netProfitAfterCommission >= 0 ? "bg-emerald-500" : "bg-rose-500"}`} />
-          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.14em]">{periodLabel} Hesaba Geçen Net Kâr</p>
-          <h3 className={`mt-3 text-2xl font-black font-mono tracking-tight ${netProfitAfterCommission >= 0 ? "text-emerald-600" : "text-red-600"}`}>
-            {netProfitAfterCommission.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} TL
-          </h3>
-          <p className="mt-1 text-xs text-slate-400">Net Faaliyet Kârı − tahmini kart komisyonu.</p>
-        </div>
+        <dl className="panel grid content-start gap-5 p-5 sm:grid-cols-2 lg:grid-cols-1">
+          <div className="figure small"><dt>Satış geliri</dt><dd>{money(summary.income)}</dd><Change current={summary.income} previous={before?.income} /></div>
+          <div className="figure small"><dt>Toplam gider</dt><dd>{money(summary.expense)}</dd><Change current={summary.expense} previous={before?.expense} lowerIsBetter />{summary.goodsPurchase > 0 && <p>{money(summary.goodsPurchase)} kadarı mal alımı</p>}</div>
+          <div className="figure small"><dt>Stoğa giren ürünlerin maliyeti</dt><dd>{money(totalPurchaseCost)}</dd><Change current={totalPurchaseCost} previous={compareData?.totalPurchaseCost} /></div>
+        </dl>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="panel p-6 bg-white rounded-2xl border border-slate-200/80">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="panel min-w-0 p-5">
           <div className="flex items-start justify-between gap-2 mb-1">
-            <h3 className="text-sm font-bold text-slate-800">Ne Sattım?</h3>
+            <h2 className="panel-title">Satılan ürünler</h2>
             <DownloadCsvButton
               csv={soldItemsCsv}
               rowCount={soldItemRows.length}
               filename={`ne-sattim-${periodLabel.replace(/\s/g, "-")}`}
             />
           </div>
-          <p className="text-xs text-slate-500 mb-4">Ürün bazlı satış detayı, satış anındaki maliyete göre tahmini kâr, ödeme yöntemi ve satışı yapan personel ile.</p>
+          <p className="muted mb-3">Kâr, satış anındaki alış maliyetine göre hesaplanır.</p>
           <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
             {soldItemRows.length === 0 ? (
-              <p className="text-sm text-slate-400">{dbUnavailable ? "Bu görünüm gerçek veritabanı gerektirir." : "Bu dönemde satış kaydı yok."}</p>
+              <p className="muted">{dbUnavailable ? "Bu görünüm gerçek veritabanı gerektirir." : "Bu dönemde satış kaydı yok."}</p>
             ) : (
               <table className="data-table w-full">
                 <thead>
                   <tr>
-                    <th className="text-xs">Tarih</th>
-                    <th className="text-xs">Ürün</th>
-                    <th className="text-xs text-right">Adet</th>
-                    <th className="text-xs text-right">Tutar</th>
-                    <th className="text-xs text-right">Tah. Kâr</th>
-                    <th className="text-xs">Ödeme</th>
-                    <th className="text-xs">Personel</th>
+                    <th>Tarih</th>
+                    <th>Ürün</th>
+                    <th className="!text-right">Adet</th>
+                    <th className="!text-right">Tutar</th>
+                    <th className="!text-right">Kâr</th>
+                    <th>Ödeme</th>
+                    <th>Personel</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -549,13 +502,13 @@ export default async function VeriAnaliziPage({
                     const margin = r.lineTotal - r.estCost;
                     return (
                       <tr key={r.id}>
-                        <td className="text-xs text-slate-600">{r.createdAt.toLocaleDateString("tr-TR")}</td>
-                        <td className="text-xs text-slate-700 font-semibold">{r.productName}</td>
-                        <td className="text-xs text-slate-600 text-right">{r.quantity}</td>
-                        <td className="text-xs font-mono font-bold text-emerald-700 text-right">{r.lineTotal.toLocaleString("tr-TR")} TL</td>
-                        <td className={`text-xs font-mono font-bold text-right ${margin >= 0 ? "text-emerald-600" : "text-red-600"}`}>{margin.toLocaleString("tr-TR")} TL</td>
-                        <td className="text-xs text-slate-600">{PAYMENT_LABELS[r.paymentMethod] ?? r.paymentMethod}</td>
-                        <td className="text-xs text-slate-600">{r.staffName ?? "—"}</td>
+                        <td>{r.createdAt.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}</td>
+                        <td className="font-semibold">{r.productName}</td>
+                        <td className="text-right tabular-nums">{r.quantity}</td>
+                        <td className="text-right font-semibold tabular-nums">{r.lineTotal.toLocaleString("tr-TR")} TL</td>
+                        <td className={`text-right font-semibold tabular-nums ${margin < 0 ? "text-red-700" : ""}`}>{margin.toLocaleString("tr-TR")} TL</td>
+                        <td>{PAYMENT_LABELS[r.paymentMethod] ?? r.paymentMethod}</td>
+                        <td>{r.staffName ?? "-"}</td>
                       </tr>
                     );
                   })}
@@ -565,29 +518,29 @@ export default async function VeriAnaliziPage({
           </div>
         </div>
 
-        <div className="panel p-6 bg-white rounded-2xl border border-slate-200/80">
-          <h3 className="text-sm font-bold text-slate-800 mb-1">Ne Aldım?</h3>
-          <p className="text-xs text-slate-500 mb-4">Bu dönemde stok kartı açılan/güncellenen ürünler. Adet ve maliyet güncel stok seviyesini yansıtır — satılan ürünlerde gerçek alım miktarından düşük görünebilir.</p>
+        <div className="panel min-w-0 p-5">
+          <h2 className="panel-title">Stoğa giren ürünler</h2>
+          <p className="muted mb-3">Adet, bugün elde kalan miktardır.</p>
           <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
             {purchaseRows.length === 0 ? (
-              <p className="text-sm text-slate-400">Bu dönemde stok girişi yok.</p>
+              <p className="muted">Bu dönemde stok girişi yok.</p>
             ) : (
               <table className="data-table w-full">
                 <thead>
                   <tr>
-                    <th className="text-xs">Tarih</th>
-                    <th className="text-xs">Ürün</th>
-                    <th className="text-xs text-right">Adet</th>
-                    <th className="text-xs text-right">Maliyet</th>
+                    <th>Tarih</th>
+                    <th>Ürün</th>
+                    <th className="!text-right">Adet</th>
+                    <th className="!text-right">Maliyet</th>
                   </tr>
                 </thead>
                 <tbody>
                   {purchaseRows.slice(0, 150).map((r) => (
                     <tr key={r.id}>
-                      <td className="text-xs text-slate-600">{r.purchaseDate.toLocaleDateString("tr-TR")}</td>
-                      <td className="text-xs text-slate-700 font-semibold">{r.name}</td>
-                      <td className="text-xs text-slate-600 text-right">{r.quantity}</td>
-                      <td className="text-xs font-mono font-bold text-blue-700 text-right">{r.totalCost.toLocaleString("tr-TR")} TL</td>
+                      <td>{r.purchaseDate.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}</td>
+                      <td className="font-semibold">{r.name}</td>
+                      <td className="text-right tabular-nums">{r.quantity}</td>
+                      <td className="text-right font-semibold tabular-nums">{r.totalCost.toLocaleString("tr-TR")} TL</td>
                     </tr>
                   ))}
                 </tbody>
@@ -597,64 +550,23 @@ export default async function VeriAnaliziPage({
         </div>
       </div>
 
-      <div className="panel p-6 bg-white rounded-2xl border border-slate-200/80">
-        <h3 className="text-sm font-bold text-slate-800 mb-1">Şube Bazlı Gelir Dağılımı</h3>
-        <p className="text-xs text-slate-500 mb-4">
-          Şube seçilmeden yapılan satışlar &quot;Şubesiz Satışlar&quot; altında toplanır ve şube bazlı ciro raporlarına yansımaz.
-          {unassignedIncome > 0 && ` Şu an ${unassignedIncome.toLocaleString("tr-TR")} TL şubesiz görünüyor.`}
-        </p>
-        {branchBreakdown.length === 0 ? (
-          <p className="text-sm text-slate-400">Bu dönemde gelir kaydı yok.</p>
-        ) : (
-          <div className="space-y-2">
-            {branchBreakdown.map((b) => {
-              const pct = totalIncome > 0 ? (b.total / totalIncome) * 100 : 0;
-              return (
-                <div key={b.name} className="flex items-center gap-3">
-                  <span className={`text-xs font-semibold w-40 truncate ${b.name === "Şubesiz Satışlar" ? "text-amber-600" : "text-slate-700"}`}>{b.name}</span>
-                  <div className="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden">
-                    <div className={`h-full ${b.name === "Şubesiz Satışlar" ? "bg-amber-400" : "bg-blue-600"}`} style={{ width: `${pct}%` }} />
-                  </div>
-                  <span className="text-xs font-mono font-bold text-slate-600 w-28 text-right">{b.total.toLocaleString("tr-TR")} TL</span>
-                  <span className="text-2xs text-slate-400 w-16 text-right font-mono">{b.count} işlem</span>
-                </div>
-              );
-            })}
-          </div>
-        )}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="panel p-5">
+          <h2 className="panel-title">Şubelere göre satış</h2>
+          {unassignedIncome > 0 && <p className="muted mt-1">{money(unassignedIncome)} satışta şube seçilmemiş.</p>}
+          <ShareList rows={branchBreakdown} total={summary.income} />
+        </div>
+        <div className="panel p-5">
+          <h2 className="panel-title">Personele göre satış</h2>
+          {unassignedStaffIncome > 0 && <p className="muted mt-1">{money(unassignedStaffIncome)} satışı kimin yaptığı belli değil.</p>}
+          <ShareList rows={staffBreakdown} total={summary.income} />
+        </div>
       </div>
 
-      <div className="panel p-6 bg-white rounded-2xl border border-slate-200/80">
-        <h3 className="text-sm font-bold text-slate-800 mb-1">Personel Bazlı Satış Dağılımı</h3>
-        <p className="text-xs text-slate-500 mb-4">
-          Hangi personel ne kadar ciro yaptı — satış sırasında oturum açan kullanıcıya göre.
-          {unassignedStaffIncome > 0 && ` Şu an ${unassignedStaffIncome.toLocaleString("tr-TR")} TL personel ataması olmadan görünüyor.`}
-        </p>
-        {staffBreakdown.length === 0 ? (
-          <p className="text-sm text-slate-400">Bu dönemde gelir kaydı yok.</p>
-        ) : (
-          <div className="space-y-2">
-            {staffBreakdown.map((s) => {
-              const pct = totalIncome > 0 ? (s.total / totalIncome) * 100 : 0;
-              return (
-                <div key={s.name} className="flex items-center gap-3">
-                  <span className={`text-xs font-semibold w-40 truncate ${s.name === "Atanmamış" ? "text-amber-600" : "text-slate-700"}`}>{s.name}</span>
-                  <div className="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden">
-                    <div className={`h-full ${s.name === "Atanmamış" ? "bg-amber-400" : "bg-blue-600"}`} style={{ width: `${pct}%` }} />
-                  </div>
-                  <span className="text-xs font-mono font-bold text-slate-600 w-28 text-right">{s.total.toLocaleString("tr-TR")} TL</span>
-                  <span className="text-2xs text-slate-400 w-16 text-right font-mono">{s.count} işlem</span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="panel p-6 bg-white rounded-2xl border border-slate-200/80">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="panel min-w-0 p-5">
           <div className="flex items-start justify-between gap-2 mb-4">
-            <h3 className="text-sm font-bold text-slate-800">Gelir Tablosu</h3>
+            <h2 className="panel-title">Gelirler</h2>
             <DownloadCsvButton
               csv={incomeCsv}
               rowCount={incomeRows.length}
@@ -663,24 +575,24 @@ export default async function VeriAnaliziPage({
           </div>
           <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
             {incomeRows.length === 0 ? (
-              <p className="text-sm text-slate-400">Bu dönemde gelir kaydı yok.</p>
+              <p className="muted">Bu dönemde gelir kaydı yok.</p>
             ) : (
               <table className="data-table w-full">
                 <thead>
                   <tr>
-                    <th className="text-xs">Tarih</th>
-                    <th className="text-xs">Şube</th>
-                    <th className="text-xs">Ödeme</th>
-                    <th className="text-xs text-right">Tutar</th>
+                    <th>Tarih</th>
+                    <th>Şube</th>
+                    <th>Ödeme</th>
+                    <th className="!text-right">Tutar</th>
                   </tr>
                 </thead>
                 <tbody>
                   {incomeRows.slice(0, 100).map((r) => (
                     <tr key={r.id}>
-                      <td className="text-xs text-slate-600">{r.createdAt.toLocaleDateString("tr-TR")}</td>
-                      <td className="text-xs text-slate-600">{r.branchName ?? "Şubesiz"}</td>
-                      <td className="text-xs text-slate-600">{PAYMENT_LABELS[r.paymentMethod] ?? r.paymentMethod}</td>
-                      <td className="text-xs font-mono font-bold text-emerald-700 text-right">{r.totalAmount.toLocaleString("tr-TR")} TL</td>
+                      <td>{r.createdAt.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}</td>
+                      <td>{r.branchName ?? "Şubesiz"}</td>
+                      <td>{PAYMENT_LABELS[r.paymentMethod] ?? r.paymentMethod}</td>
+                      <td className="text-right font-semibold tabular-nums">{r.totalAmount.toLocaleString("tr-TR")} TL</td>
                     </tr>
                   ))}
                 </tbody>
@@ -689,9 +601,9 @@ export default async function VeriAnaliziPage({
           </div>
         </div>
 
-        <div className="panel p-6 bg-white rounded-2xl border border-slate-200/80">
+        <div className="panel min-w-0 p-5">
           <div className="flex items-start justify-between gap-2 mb-4">
-            <h3 className="text-sm font-bold text-slate-800">Gider Tablosu</h3>
+            <h2 className="panel-title">Giderler</h2>
             <DownloadCsvButton
               csv={expenseCsv}
               rowCount={expenseRows.length}
@@ -700,24 +612,24 @@ export default async function VeriAnaliziPage({
           </div>
           <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
             {expenseRows.length === 0 ? (
-              <p className="text-sm text-slate-400">Bu dönemde gider kaydı yok.</p>
+              <p className="muted">Bu dönemde gider kaydı yok.</p>
             ) : (
               <table className="data-table w-full">
                 <thead>
                   <tr>
-                    <th className="text-xs">Tarih</th>
-                    <th className="text-xs">Şube</th>
-                    <th className="text-xs">Açıklama</th>
-                    <th className="text-xs text-right">Tutar</th>
+                    <th>Tarih</th>
+                    <th>Şube</th>
+                    <th>Açıklama</th>
+                    <th className="!text-right">Tutar</th>
                   </tr>
                 </thead>
                 <tbody>
                   {expenseRows.slice(0, 100).map((r) => (
                     <tr key={r.id}>
-                      <td className="text-xs text-slate-600">{r.createdAt.toLocaleDateString("tr-TR")}</td>
-                      <td className="text-xs text-slate-600">{r.branchName ?? "Şubesiz"}</td>
-                      <td className="text-xs text-slate-600">{r.note ?? "-"}</td>
-                      <td className="text-xs font-mono font-bold text-rose-700 text-right">{r.totalAmount.toLocaleString("tr-TR")} TL</td>
+                      <td>{r.createdAt.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}</td>
+                      <td>{r.branchName ?? "Şubesiz"}</td>
+                      <td>{r.note ?? "-"}</td>
+                      <td className="text-right font-semibold tabular-nums">{r.totalAmount.toLocaleString("tr-TR")} TL</td>
                     </tr>
                   ))}
                 </tbody>
@@ -726,6 +638,6 @@ export default async function VeriAnaliziPage({
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

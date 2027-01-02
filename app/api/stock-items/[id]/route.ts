@@ -69,7 +69,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
 
       const idx = store.stockItems.findIndex((x) => x.id === params.id);
       if (idx === -1) {
-        return NextResponse.json({ error: "Urun bulunamadi." }, { status: 404 });
+        return NextResponse.json({ error: "Ürün bulunamadı." }, { status: 404 });
       }
 
       const existing = store.stockItems[idx];
@@ -132,7 +132,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
         }
       }
 
-      const logDetail = `Stok Karti Guncellendi: ${updatedItem.sku} - ${updatedItem.name} (Adet: ${updatedItem.quantity}, Fiyat: ${updatedItem.salePrice} TL)`;
+      const logDetail = `Stok Kartı Güncellendi: ${updatedItem.sku} - ${updatedItem.name} (Adet: ${updatedItem.quantity}, Fiyat: ${updatedItem.salePrice} TL)`;
       store.stockLogs.unshift({
         id: localId("stock-log"),
         action: "STOCK_UPDATE",
@@ -147,7 +147,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
 
     const existingItem = await prisma.stockItem.findFirst({ where: { id: params.id, tenantId: auth.user.tenantId } });
     if (!existingItem) {
-      return NextResponse.json({ error: "Urun bulunamadi." }, { status: 404 });
+      return NextResponse.json({ error: "Ürün bulunamadı." }, { status: 404 });
     }
 
     const effectiveImei = imei !== undefined ? (imei?.trim() || null) : existingItem.imei;
@@ -278,14 +278,14 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
       action: "STOCK_UPDATE",
       entityType: "StockItem",
       entityId: updated.id,
-      detail: `Stok Karti Guncellendi: ${updated.sku} - ${updated.name} (Adet: ${updated.quantity}, Fiyat: ${updated.salePrice} TL)`,
+      detail: `Stok Kartı Güncellendi: ${updated.sku} - ${updated.name} (Adet: ${updated.quantity}, Fiyat: ${updated.salePrice} TL)`,
       actorUserId: auth.user?.userId,
       tenantId: auth.user?.tenantId ?? null,
     });
 
     return NextResponse.json(updated);
   } catch (error) {
-    return NextResponse.json({ error: "Guncelleme islemi basarisiz." }, { status: 500 });
+    return NextResponse.json({ error: "Güncelleme işlemi başarısız." }, { status: 500 });
   }
 }
 
@@ -301,7 +301,7 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
 
       const idx = store.stockItems.findIndex((x) => x.id === params.id);
       if (idx === -1) {
-        return NextResponse.json({ error: "Urun bulunamadi." }, { status: 404 });
+        return NextResponse.json({ error: "Ürün bulunamadı." }, { status: 404 });
       }
 
       const item = store.stockItems[idx];
@@ -310,7 +310,7 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
         store.productBranchStocks = store.productBranchStocks.filter((x) => x.productId !== item.id);
       }
 
-      const logDetail = `Stok Karti Silindi: ${item.sku} - ${item.name}`;
+      const logDetail = `Stok Kartı Silindi: ${item.sku} - ${item.name}`;
       store.stockLogs.unshift({
         id: localId("stock-log"),
         action: "STOCK_DELETE",
@@ -325,7 +325,7 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
 
     const item = await prisma.stockItem.findFirst({ where: { id: params.id, tenantId: auth.user.tenantId } });
     if (!item) {
-      return NextResponse.json({ error: "Urun bulunamadi." }, { status: 404 });
+      return NextResponse.json({ error: "Ürün bulunamadı." }, { status: 404 });
     }
 
     try {
@@ -343,7 +343,7 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
         action: "STOCK_DELETE",
         entityType: "StockItem",
         entityId: params.id,
-        detail: `Stok Karti Silindi: ${item.sku} - ${item.name}`,
+        detail: `Stok Kartı Silindi: ${item.sku} - ${item.name}`,
         actorUserId: auth.user?.userId,
         tenantId: auth.user?.tenantId ?? null,
       });
@@ -363,7 +363,7 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
           action: "STOCK_ARCHIVE",
           entityType: "StockItem",
           entityId: params.id,
-          detail: `Stok Karti Arsivlendi (satis gecmisi oldugu icin tam silinemedi): ${item.sku} - ${item.name}`,
+          detail: `Stok Kartı Arşivlendi (satış geçmişi olduğu için tam silinemedi): ${item.sku} - ${item.name}`,
           actorUserId: auth.user?.userId,
           tenantId: auth.user?.tenantId ?? null,
         });
@@ -371,12 +371,12 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
         return NextResponse.json({
           success: true,
           archived: true,
-          message: "Bu urun satis gecmisinde kullanildigi icin tamamen silinemedi; envanterden kaldirildi (arsivlendi).",
+          message: "Bu ürün satış geçmişinde kullanıldığı için tamamen silinemedi; envanterden kaldırıldı (arşivlendi).",
         });
       }
       throw error;
     }
   } catch (error) {
-    return NextResponse.json({ error: getErrorMessage(error, "Silme islemi basarisiz.") }, { status: getErrorStatus(error) });
+    return NextResponse.json({ error: getErrorMessage(error, "Silme işlemi başarısız.") }, { status: getErrorStatus(error) });
   }
 }

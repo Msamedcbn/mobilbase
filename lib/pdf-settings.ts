@@ -13,7 +13,7 @@ export type PdfSettings = {
 
 const DEFAULT_SETTINGS: PdfSettings = {
   template1DealerName: "Merkez",
-  template1PartnerName: "Is Ortagi",
+  template1PartnerName: "İş Ortağı",
   template2CompanyTradeName: "",
   template2CompanyTaxInfo: "/",
   template2CompanyAddress: "",

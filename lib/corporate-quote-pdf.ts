@@ -1,4 +1,4 @@
-import PDFDocument from "pdfkit";
+import { createPdfDocument } from "@/lib/pdf-text";
 
 export type CorporateQuotePdfInput = {
   quoteNo: string;
@@ -18,7 +18,7 @@ export type CorporateQuotePdfInput = {
 };
 
 export async function generateCorporateQuotePdf(input: CorporateQuotePdfInput) {
-  const doc = new PDFDocument({ size: "A4", margin: 42 });
+  const doc = createPdfDocument({ size: "A4", margin: 42 });
   const chunks: Buffer[] = [];
   doc.on("data", (c) => chunks.push(c as Buffer));
 
@@ -31,10 +31,10 @@ export async function generateCorporateQuotePdf(input: CorporateQuotePdfInput) {
   doc.moveDown(0.6);
   doc.fontSize(10).text(`Teklif No: ${input.quoteNo}`);
   doc.text(`Tarih: ${new Date(input.createdAt).toLocaleDateString("tr-TR")}`);
-  if (input.validUntil) doc.text(`Gecerlilik: ${new Date(input.validUntil).toLocaleDateString("tr-TR")}`);
+  if (input.validUntil) doc.text(`Geçerlilik: ${new Date(input.validUntil).toLocaleDateString("tr-TR")}`);
 
   doc.moveDown(0.7);
-  doc.fontSize(12).text("Musteri Bilgileri", { underline: true });
+  doc.fontSize(12).text("Müşteri Bilgileri", { underline: true });
   doc.fontSize(10).text(`Firma: ${input.companyName}`);
   if (input.contactName) doc.text(`Yetkili: ${input.contactName}`);
   if (input.contactPhone) doc.text(`Telefon: ${input.contactPhone}`);
@@ -74,7 +74,7 @@ export async function generateCorporateQuotePdf(input: CorporateQuotePdfInput) {
   doc.y = y + 10;
   doc.font("Helvetica-Bold").fontSize(10);
   doc.text(`Ara Toplam: ${input.subtotal.toLocaleString("tr-TR")} TL`, { align: "right" });
-  doc.text(`Indirim: ${input.discountAmount.toLocaleString("tr-TR")} TL`, { align: "right" });
+  doc.text(`İndirim: ${input.discountAmount.toLocaleString("tr-TR")} TL`, { align: "right" });
   doc.text(`KDV: ${input.taxAmount.toLocaleString("tr-TR")} TL`, { align: "right" });
   doc.fontSize(12).text(`Genel Toplam: ${input.totalAmount.toLocaleString("tr-TR")} TL`, { align: "right" });
 
@@ -85,7 +85,7 @@ export async function generateCorporateQuotePdf(input: CorporateQuotePdfInput) {
   }
 
   doc.moveDown(1.2);
-  doc.fontSize(9).fillColor("#6b7280").text("Bu teklif bilgilendirme amacli hazirlanmistir.", { align: "center" });
+  doc.fontSize(9).fillColor("#6b7280").text("Bu teklif bilgilendirme amaçlı hazırlanmıştır.", { align: "center" });
 
   doc.end();
   const buffer = await new Promise<Buffer>((resolve) => {

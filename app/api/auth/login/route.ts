@@ -63,7 +63,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = schema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Geçersiz giris verisi" }, { status: 400 });
+      return NextResponse.json({ error: "Geçersiz giriş verisi" }, { status: 400 });
     }
 
     const emailKey = parsed.data.email.toLowerCase();
@@ -126,7 +126,7 @@ export async function POST(req: Request) {
         (a) => a.email === parsed.data.email.toLowerCase() && a.password === parsed.data.password,
       );
       if (!account) {
-        return NextResponse.json({ error: "E-posta veya sifre hatali" }, { status: 401 });
+        return NextResponse.json({ error: "E-posta veya şifre hatalı" }, { status: 401 });
       }
 
       const needsTenant = account.role !== "PLATFORM_OWNER" && account.role !== "STUDIO_OPERATOR";
@@ -181,7 +181,7 @@ export async function POST(req: Request) {
       });
     } catch {
       if (process.env.NODE_ENV === "production") {
-        throw new Error("Veritabani baglantisi olmadan giris fallback devre disi.");
+        throw new Error("Veritabanı bağlantısı olmadan giriş fallback devre dışı.");
       }
       const demo = getDemoAuthUser();
       if (parsed.data.email.toLowerCase() === demo.email && parsed.data.password === demo.password) {
@@ -197,7 +197,7 @@ export async function POST(req: Request) {
           activeModules: tenantConf.activeModules,
         });
       }
-      throw new Error("Veritabani baglantisi olmadan yalniz demo giris kullanilabilir");
+      throw new Error("Veritabanı bağlantısı olmadan yalnız demo giriş kullanılabilir");
     }
 
     const normalizedEmail = parsed.data.email.toLowerCase();
@@ -206,17 +206,17 @@ export async function POST(req: Request) {
     // Legacy local users: passwordHash ile dogrula
     if (user && user.passwordHash) {
       if (!user.isActive) {
-        return NextResponse.json({ error: "E-posta veya sifre hatali" }, { status: 401 });
+        return NextResponse.json({ error: "E-posta veya şifre hatalı" }, { status: 401 });
       }
       const ok = compareSync(parsed.data.password, user.passwordHash);
       if (!ok) {
-        return NextResponse.json({ error: "E-posta veya sifre hatali" }, { status: 401 });
+        return NextResponse.json({ error: "E-posta veya şifre hatalı" }, { status: 401 });
       }
     } else {
       // Supabase Auth users: password dogrulamayi Supabase uzerinden yap
       const authUser = await signInWithSupabaseAuth(normalizedEmail, parsed.data.password);
       if (!authUser) {
-        return NextResponse.json({ error: "E-posta veya sifre hatali" }, { status: 401 });
+        return NextResponse.json({ error: "E-posta veya şifre hatalı" }, { status: 401 });
       }
 
       const existingById = await prisma.appUser.findUnique({ where: { id: String(authUser.id) } });
@@ -231,19 +231,19 @@ export async function POST(req: Request) {
             fullName:
               (authUser.user_metadata?.fullName as string | undefined) ||
               (authUser.user_metadata?.full_name as string | undefined) ||
-              "Yeni Kullanici",
+              "Yeni Kullanıcı",
             role: normalizeUserRole(authUser.user_metadata?.role, "CASHIER") as any,
             passwordHash: "",
             isActive: true,
           },
         });
       } else if (!authenticatedUser.isActive) {
-        return NextResponse.json({ error: "E-posta veya sifre hatali" }, { status: 401 });
+        return NextResponse.json({ error: "E-posta veya şifre hatalı" }, { status: 401 });
       }
     }
 
     if (!authenticatedUser) {
-      return NextResponse.json({ error: "E-posta veya sifre hatali" }, { status: 401 });
+      return NextResponse.json({ error: "E-posta veya şifre hatalı" }, { status: 401 });
     }
 
     // Multi-tenant giriş kontrolü
@@ -261,12 +261,12 @@ export async function POST(req: Request) {
           select: { id: true },
         });
         if (!userTenant) {
-          return NextResponse.json({ error: "Kullanicinin tenant kaydı geçersiz veya silinmiş." }, { status: 403 });
+          return NextResponse.json({ error: "Kullanıcının tenant kaydı geçersiz veya silinmiş." }, { status: 403 });
         }
         resolvedTenantId = userTenant.id;
       } else {
         return NextResponse.json(
-          { error: "Kullaniciya tenant atanmamis. Studio'dan tenant atamasi yapin." },
+          { error: "Kullanıcıya tenant atanmamış. Studio'dan tenant ataması yapın." },
           { status: 403 }
         );
       }
@@ -279,12 +279,12 @@ export async function POST(req: Request) {
         const store = await readLocalStore();
         const tenant = store.customers.find((c) => c.id === finalTenantId);
         if (isTenantFrozenFromNotes(tenant?.notes)) {
-          return NextResponse.json({ error: "Bu tenant dondurulmustur. Giris gecici olarak kapatilmistir." }, { status: 403 });
+          return NextResponse.json({ error: "Bu tenant dondurulmuştur. Giriş geçici olarak kapatılmıştır." }, { status: 403 });
         }
       } else {
         const tenant = await prisma.customer.findUnique({ where: { id: finalTenantId }, select: { notes: true } });
         if (isTenantFrozenFromNotes(tenant?.notes)) {
-          return NextResponse.json({ error: "Bu tenant dondurulmustur. Giris gecici olarak kapatilmistir." }, { status: 403 });
+          return NextResponse.json({ error: "Bu tenant dondurulmuştur. Giriş geçici olarak kapatılmıştır." }, { status: 403 });
         }
       }
     }

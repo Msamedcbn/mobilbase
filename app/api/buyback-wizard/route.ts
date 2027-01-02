@@ -10,7 +10,7 @@ import { isDbDisabledMode } from "@/lib/runtime-mode";
 import { localId, readLocalStore, writeLocalStore } from "@/lib/local-store";
 
 export async function POST(req: Request) {
-  const disabled = requireFeature(isBuybackOpsEnabled(), "Buyback operasyon modulu pasif");
+  const disabled = requireFeature(isBuybackOpsEnabled(), "Buyback operasyon modülü pasif");
   if (disabled) return disabled;
 
   const auth = requireRole(["ADMIN", "CASHIER"]);
@@ -60,24 +60,24 @@ export async function POST(req: Request) {
 
     const trimmedImei = parsed.data.imei ? parsed.data.imei.trim() : "";
     if (requiresSerial && !trimmedImei) {
-      return fail("Bu marka/model icin IMEI numarasi zorunludur.", "VALIDATION", 400);
+      return fail("Bu marka/model için IMEI numarası zorunludur.", "VALIDATION", 400);
     }
     if (trimmedImei && (trimmedImei.length < 14 || trimmedImei.length > 16)) {
-      return fail("Gecerli bir IMEI numarasi girin (14-16 haneli).", "VALIDATION", 400);
+      return fail("Geçerli bir IMEI numarası girin (14-16 haneli).", "VALIDATION", 400);
     }
 
     if (isDbDisabledMode()) {
       const store = await readLocalStore();
       const customer = store.customers.find((c) => c.id === parsed.data.customerId);
-      if (!customer) return fail("Müşteri kaydi bulunamadi", "NOT_FOUND", 404);
+      if (!customer) return fail("Müşteri kaydı bulunamadı", "NOT_FOUND", 404);
       const device = store.devices.find((d) => d.id === parsed.data.deviceId);
-      if (!device) return fail("Cihaz kaydi bulunamadi", "NOT_FOUND", 404);
+      if (!device) return fail("Cihaz kaydı bulunamadı", "NOT_FOUND", 404);
       if (device.customerId !== customer.id) {
-        return fail("Cihaz ile müşteri iliskisi tutarsiz", "VALIDATION", 400);
+        return fail("Cihaz ile müşteri ilişkisi tutarsız", "VALIDATION", 400);
       }
       const duplicate = store.buybacks.find((b) => b.deviceId === device.id && b.status !== "REJECTED");
       if (duplicate) {
-        return fail("Bu cihaz icin açık bir buyback kaydi zaten var", "CONFLICT", 409);
+        return fail("Bu cihaz için açık bir buyback kaydı zaten var", "CONFLICT", 409);
       }
       const deal = {
         id: localId("buy"),
@@ -87,11 +87,11 @@ export async function POST(req: Request) {
         agreedPrice: null,
         status: "APPROVED" as const,
         reconciliationStatus: "NONE" as const,
-        evaluationNote: "Buyback Wizard uzerinden olusturuldu",
+        evaluationNote: "Buyback Wizard üzerinden oluşturuldu",
       };
       store.buybacks.unshift(deal);
       await writeLocalStore(store);
-      return ok({ wizard: { id: localId("wiz") }, product: { id: localId("prd") }, deal }, 201, "Buyback kaydi tamamlandi");
+      return ok({ wizard: { id: localId("wiz") }, product: { id: localId("prd") }, deal }, 201, "Buyback kaydı tamamlandı");
     }
 
     const fallbackBarcode = `IKINCI-EL-${parsed.data.brand}-${parsed.data.model}-${Date.now()}`
@@ -136,7 +136,7 @@ export async function POST(req: Request) {
           deviceId: parsed.data.deviceId,
           offeredPrice: serverOffer,
           status: "APPROVED",
-          evaluationNote: "Buyback Wizard uzerinden olusturuldu",
+          evaluationNote: "Buyback Wizard üzerinden oluşturuldu",
         },
       });
 
@@ -150,10 +150,10 @@ export async function POST(req: Request) {
       actorUserId: auth.user?.userId,
       tenantId: auth.user?.tenantId ?? null,
       customerId: parsed.data.customerId,
-      detail: `2.el stok karti: ${result.product.id}`,
+      detail: `2.el stok kartı: ${result.product.id}`,
     });
 
-    return ok(result, 201, "Buyback kaydi tamamlandi");
+    return ok(result, 201, "Buyback kaydı tamamlandı");
   } catch (error) {
     return fail(getErrorMessage(error), getErrorCode(error), 400);
   }

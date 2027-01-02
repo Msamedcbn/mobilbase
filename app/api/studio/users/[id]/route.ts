@@ -12,13 +12,13 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   const body = await req.json().catch(() => ({}));
   const moduleOverrides = body?.moduleOverrides;
   if (!moduleOverrides || typeof moduleOverrides !== "object" || Array.isArray(moduleOverrides)) {
-    return NextResponse.json({ error: "moduleOverrides bir obje olmalidir." }, { status: 400 });
+    return NextResponse.json({ error: "Modül seçimi okunamadı." }, { status: 400 });
   }
 
   if (isDbDisabledMode()) {
     const store = await readLocalStore();
     const user = (store.users || []).find((u) => u.id === userId);
-    if (!user) return NextResponse.json({ error: "Kullanici bulunamadi." }, { status: 404 });
+    if (!user) return NextResponse.json({ error: "Kullanıcı bulunamadı." }, { status: 404 });
     user.moduleOverrides = moduleOverrides;
     user.updatedAt = new Date().toISOString();
     await writeLocalStore(store);
@@ -26,7 +26,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   }
 
   const user = await prisma.appUser.findUnique({ where: { id: userId }, select: { id: true } });
-  if (!user) return NextResponse.json({ error: "Kullanici bulunamadi." }, { status: 404 });
+  if (!user) return NextResponse.json({ error: "Kullanıcı bulunamadı." }, { status: 404 });
 
   const updated = await prisma.appUser.update({
     where: { id: userId },

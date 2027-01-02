@@ -14,7 +14,7 @@ export async function GET() {
   if (isDbDisabledMode()) {
     const store = await readLocalStore();
     const products = [
-      { id: "demo-prod-1", name: "Type-C Hizli Sarj Adaptoru" },
+      { id: "demo-prod-1", name: "Type-C Hızlı Şarj Adaptörü" },
       { id: "demo-prod-2", name: "Temperli Cam" },
     ];
     const branches = (store.branches || []).filter((b) => b.tenantId === tenantId);
@@ -58,7 +58,7 @@ export async function POST(req: Request) {
     const note = body.note ? String(body.note) : "";
 
     if (newProductName && action !== "EXTERNAL_PURCHASE") {
-      return NextResponse.json({ error: "Yeni urun sadece disaridan alista eklenebilir." }, { status: 400 });
+      return NextResponse.json({ error: "Yeni ürün sadece dışarıdan alışta eklenebilir." }, { status: 400 });
     }
     if (!productId && !newProductName) {
       return NextResponse.json({ error: "Ürün, adet ve birim fiyat zorunludur." }, { status: 400 });
@@ -107,7 +107,7 @@ export async function POST(req: Request) {
 
       if (action === "EXTERNAL_PURCHASE") {
         if (!targetBranchId) return NextResponse.json({ error: "Hedef şube zorunludur." }, { status: 400 });
-        if (!applyBranch(targetBranchId, quantity)) return NextResponse.json({ error: "Stok artisi uygulanamadi." }, { status: 400 });
+        if (!applyBranch(targetBranchId, quantity)) return NextResponse.json({ error: "Stok artışı uygulanamadı." }, { status: 400 });
 
         store.transactions.unshift({ id: localId("tr"), tenantId, transactionNo: `EXP-${Date.now()}`, type: "EXPENSE", paymentMethod: "CASH", customerId: null, totalAmount, note: `[WHOLESALE][EXTERNAL_PURCHASE] ${invoiceNo ? `Belge:${invoiceNo} ` : ""}${note}`.trim(), createdAt: new Date().toISOString(), branchId: targetBranchId });
       } else if (action === "EXTERNAL_SALE") {
@@ -150,7 +150,7 @@ export async function POST(req: Request) {
       const adjustBranchStock = async (branchId: string, delta: number) => {
         const current = await tx.productBranchStock.findUnique({ where: { productId_branchId: { productId, branchId } } });
         if (!current) {
-          if (delta < 0) throw new Error("Kaynak şube stok kaydi yok");
+          if (delta < 0) throw new Error("Kaynak şube stok kaydı yok");
           await tx.productBranchStock.create({ data: { productId, branchId, stock: delta } });
           return;
         }

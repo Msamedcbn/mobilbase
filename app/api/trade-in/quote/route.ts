@@ -6,7 +6,7 @@ import { isDbDisabledMode } from "@/lib/runtime-mode";
 import { prisma } from "@/lib/prisma";
 
 const demoProducts = [
-  { id: "demo-prod-1", name: "Type-C Hizli Sarj Adaptoru", salePrice: 1299 },
+  { id: "demo-prod-1", name: "Type-C Hızlı Şarj Adaptörü", salePrice: 1299 },
   { id: "demo-prod-2", name: "Temperli Cam", salePrice: 499 },
 ];
 

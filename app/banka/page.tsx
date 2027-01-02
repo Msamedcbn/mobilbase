@@ -3,6 +3,8 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/confirm-modal";
+import { useShopSession } from "@/components/shop/access";
+import { isManager } from "@/lib/shop-nav";
 
 type BankAccount = {
   id: string;
@@ -18,10 +20,13 @@ type LogEntry = {
   type: "INCOME" | "OUTFLOW";
   description: string;
   amount: number;
-  source: "POS" | "CARI" | "BUYBACK";
+  source: "POS" | "EXPENSE" | "CARI" | "BUYBACK";
 };
 
+const SOURCE_LABELS: Record<string, string> = { POS: "Satış", EXPENSE: "Gider", CARI: "Cari", BUYBACK: "Cihaz alımı" };
+
 export default function BankaManagementPage() {
+  const canManage = isManager(useShopSession().user?.role ?? "");
   const { confirm, confirmDialog } = useConfirm();
   const [banks, setBanks] = useState<BankAccount[]>([]);
   const [loading, setLoading] = useState(true);
@@ -175,25 +180,13 @@ export default function BankaManagementPage() {
   }
 
   return (
-    <section className="space-y-8 pb-12">
-      <h2 className="text-xl font-black tracking-tight text-slate-900">Banka &amp; Kasa Yönetimi</h2>
-
-      {/* Top Assets summary & actions */}
-      <div className="flex flex-col md:flex-row gap-6 items-start md:items-center justify-between">
-        <div className="rounded-2xl border border-slate-800/60 bg-slate-900 p-5 shadow-sm w-full md:w-96 flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-400 to-blue-500 flex items-center justify-center shrink-0 shadow-lg shadow-blue-900/30">
-            <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-            </svg>
-          </div>
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Toplam Kasa / Banka Varlığı</p>
-            <p className="text-2xl font-black font-mono text-white mt-1">
-              {totalAssets.toLocaleString("tr-TR", { style: "currency", currency: "TRY" })}
-            </p>
-          </div>
+    <section className="space-y-5">
+      <div className="page-head">
+        <div>
+          <h1>Banka ve Kasa</h1>
+          <p>Kasa ve banka hesaplarınızın bakiyesi, hareketleri.</p>
         </div>
-
+        {canManage && (
         <button
           onClick={() => {
             setName("");
@@ -201,14 +194,19 @@ export default function BankaManagementPage() {
             setBalance("0");
             setIsAddModalOpen(true);
           }}
-          className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-xl transition-all shadow-lg hover:shadow-blue-500/20 active:scale-95 flex items-center gap-2"
+          className="primary-btn"
         >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-          </svg>
-          Yeni Banka / Kasa Hesabı
+          Yeni hesap
         </button>
+        )}
       </div>
+
+      <dl className="panel p-5">
+        <div className="figure">
+          <dt>Toplam bakiye</dt>
+          <dd>{totalAssets.toLocaleString("tr-TR", { minimumFractionDigits: 2 })} TL</dd>
+        </div>
+      </dl>
 
       {/* Grid of Bank Accounts */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -218,32 +216,29 @@ export default function BankaManagementPage() {
             <div
               key={b.id}
               onClick={() => fetchLogs(b)}
-              className={`cursor-pointer group glass-card p-6 rounded-2xl border transition-all ${
+              className={`cursor-pointer group glass-card p-6 rounded-xl border transition-all ${
                 isSelected
-                  ? "bg-slate-900 border-blue-500 shadow-md ring-2 ring-blue-500/20"
+                  ? "bg-blue-50 border-blue-600"
                   : "bg-white border-slate-200 hover:border-slate-300 hover:shadow-sm"
               }`}
             >
               <div className="flex justify-between items-start">
                 <div className="space-y-1">
-                  <h3 className={`font-bold text-lg ${isSelected ? "text-white" : "text-slate-900"}`}>
+                  <h3 className={`font-bold text-lg text-slate-900`}>
                     {b.name}
                   </h3>
-                  <p className={`text-xs ${isSelected ? "text-slate-400" : "text-slate-500"} font-mono`}>
-                    {b.iban ? b.iban : "Kasa (IBAN Yok)"}
+                  <p className={`text-xs text-slate-600 tabular-nums`}>
+                    {b.iban ? b.iban : "Kasa, IBAN yok"}
                   </p>
                 </div>
+                {canManage && (
                 <div className="flex gap-2 opacity-80 group-hover:opacity-100 transition-opacity">
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       openEditModal(b);
                     }}
-                    className={`p-1.5 rounded-xl border transition ${
-                      isSelected
-                        ? "border-slate-800 text-slate-400 hover:bg-slate-800 hover:text-white"
-                        : "border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                    }`}
+                    className={`p-1.5 rounded-xl border transition border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-900`}
                     title="Düzenle"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -255,7 +250,7 @@ export default function BankaManagementPage() {
                       e.stopPropagation();
                       handleDelete(b.id);
                     }}
-                    className="p-1.5 rounded-xl border border-rose-200 text-rose-500 hover:bg-rose-50 transition"
+                    className="p-1.5 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 transition"
                     title="Sil"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -263,11 +258,12 @@ export default function BankaManagementPage() {
                     </svg>
                   </button>
                 </div>
+                )}
               </div>
 
               <div className="mt-6 flex justify-between items-baseline">
-                <span className={`text-[10px] font-bold uppercase tracking-[0.14em] ${isSelected ? "text-slate-500" : "text-slate-400"}`}>Bakiye</span>
-                <span className={`text-2xl font-black font-mono ${isSelected ? "text-blue-400" : "text-blue-600"}`}>
+                <span className={`text-xs font-bold text-slate-600`}>Bakiye</span>
+                <span className={`text-2xl font-bold tabular-nums text-slate-900`}>
                   {Number(b.balance).toLocaleString("tr-TR", { minimumFractionDigits: 2 })} TL
                 </span>
               </div>
@@ -278,7 +274,7 @@ export default function BankaManagementPage() {
 
       {/* Transaction History Logs */}
       {selectedBank && (
-        <div className="panel bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+        <div className="panel bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
           <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/50 flex justify-between items-center">
             <div>
               <h3 className="text-lg font-bold text-slate-900">
@@ -286,7 +282,7 @@ export default function BankaManagementPage() {
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">Bu hesaba bağlı tüm gelir ve gider hareketleri.</p>
             </div>
-            <span className="text-xs font-mono font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
+            <span className="text-xs tabular-nums font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
               Bakiye: {Number(selectedBank.balance).toLocaleString("tr-TR")} TL
             </span>
           </div>
@@ -301,10 +297,10 @@ export default function BankaManagementPage() {
             ) : (
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase bg-slate-50">
+                  <tr className="border-b border-slate-200 text-xs font-semibold text-slate-600 bg-slate-50">
                     <th className="px-6 py-4">Tarih</th>
                     <th className="px-6 py-4">Kaynak</th>
-                    <th className="px-6 py-4">İşlem Tipi</th>
+                    <th className="px-6 py-4">Yön</th>
                     <th className="px-6 py-4">Açıklama</th>
                     <th className="px-6 py-4 text-right">Tutar</th>
                   </tr>
@@ -314,37 +310,35 @@ export default function BankaManagementPage() {
                     const isIncome = log.type === "INCOME";
                     return (
                       <tr key={log.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="px-6 py-4 text-slate-500">
+                        <td className="px-6 py-4 text-slate-600">
                           {new Date(log.date).toLocaleString("tr-TR")}
                         </td>
                         <td className="px-6 py-4">
-                          <span className={`inline-flex px-2 py-0.5 rounded text-xs font-bold font-mono border ${
+                          <span className={`inline-flex px-2 py-0.5 rounded text-xs font-bold tabular-nums border ${
                             log.source === "POS"
                               ? "bg-blue-50 text-blue-700 border-blue-100"
                               : log.source === "CARI"
                               ? "bg-slate-100 text-slate-600 border-slate-200"
                               : "bg-amber-50 text-amber-700 border-amber-100"
                           }`}>
-                            {log.source}
+                            {SOURCE_LABELS[log.source] ?? log.source}
                           </span>
                         </td>
                         <td className="px-6 py-4">
                           {isIncome ? (
-                            <span className="inline-flex items-center gap-1 text-emerald-600 font-semibold">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                              Giriş (Gelir / Tahsilat)
+                            <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
+                              Giriş
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-rose-600 font-semibold">
-                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                              Çıkış (Ödeme / Geri Alım)
+                            <span className="inline-flex items-center gap-1 text-rose-700 font-semibold">
+                              Çıkış
                             </span>
                           )}
                         </td>
                         <td className="px-6 py-4 text-slate-600 font-medium">
                           {log.description}
                         </td>
-                        <td className={`px-6 py-4 text-right font-mono font-bold text-base ${isIncome ? "text-emerald-600" : "text-rose-600"}`}>
+                        <td className={`px-6 py-4 text-right tabular-nums font-bold text-base ${isIncome ? "text-emerald-700" : "text-rose-700"}`}>
                           {isIncome ? "+" : "-"}{log.amount.toLocaleString("tr-TR", { minimumFractionDigits: 2 })} TL
                         </td>
                       </tr>
@@ -359,16 +353,16 @@ export default function BankaManagementPage() {
 
       {/* MODAL: Add Bank Account */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-md space-y-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-6 shadow-md space-y-6">
             <div>
               <h3 className="text-xl font-bold text-slate-900">Banka / Kasa Hesabı Ekle</h3>
-              <p className="text-sm text-slate-500 mt-1">Manual bakiye takibi yapabileceğiniz yeni bir hesap.</p>
+              <p className="text-sm text-slate-600 mt-1">Bakiyesini buradan izleyeceğiniz hesap.</p>
             </div>
 
             <form onSubmit={handleAdd} className="space-y-4">
               <div>
-                <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-[0.14em] mb-2">Hesap Adı</label>
+                <label className="block text-xs font-bold text-slate-600 mb-2">Hesap Adı</label>
                 <input
                   type="text"
                   className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -380,10 +374,10 @@ export default function BankaManagementPage() {
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-[0.14em] mb-2">IBAN (Varsa)</label>
+                <label className="block text-xs font-bold text-slate-600 mb-2">IBAN (Varsa)</label>
                 <input
                   type="text"
-                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono"
+                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent tabular-nums"
                   placeholder="TR00..."
                   value={iban}
                   onChange={(e) => setIban(e.target.value)}
@@ -391,10 +385,10 @@ export default function BankaManagementPage() {
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-[0.14em] mb-2">Başlangıç Bakiyesi (TL)</label>
+                <label className="block text-xs font-bold text-slate-600 mb-2">Başlangıç Bakiyesi (TL)</label>
                 <input
                   type="number"
-                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono"
+                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent tabular-nums"
                   value={balance}
                   onChange={(e) => setBalance(e.target.value)}
                   min="0"
@@ -406,7 +400,7 @@ export default function BankaManagementPage() {
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 text-sm text-slate-500 hover:text-slate-950 transition-colors"
+                  className="px-4 py-2 text-sm text-slate-600 hover:text-slate-950 transition-colors"
                 >
                   Vazgeç
                 </button>
@@ -424,16 +418,16 @@ export default function BankaManagementPage() {
 
       {/* MODAL: Edit Bank Account */}
       {isEditModalOpen && editingBank && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-md space-y-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-6 shadow-md space-y-6">
             <div>
               <h3 className="text-xl font-bold text-slate-900">Banka / Kasa Hesabını Düzenle</h3>
-              <p className="text-sm text-slate-500 mt-1">Hesap detaylarını veya bakiyeyi güncelleyin.</p>
+              <p className="text-sm text-slate-600 mt-1">Hesap detaylarını veya bakiyeyi güncelleyin.</p>
             </div>
 
             <form onSubmit={handleEdit} className="space-y-4">
               <div>
-                <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-[0.14em] mb-2">Hesap Adı</label>
+                <label className="block text-xs font-bold text-slate-600 mb-2">Hesap Adı</label>
                 <input
                   type="text"
                   className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -444,20 +438,20 @@ export default function BankaManagementPage() {
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-[0.14em] mb-2">IBAN</label>
+                <label className="block text-xs font-bold text-slate-600 mb-2">IBAN</label>
                 <input
                   type="text"
-                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono"
+                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent tabular-nums"
                   value={iban}
                   onChange={(e) => setIban(e.target.value)}
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-[0.14em] mb-2">Mevcut Bakiye (TL)</label>
+                <label className="block text-xs font-bold text-slate-600 mb-2">Mevcut Bakiye (TL)</label>
                 <input
                   type="number"
-                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono"
+                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent tabular-nums"
                   value={balance}
                   onChange={(e) => setBalance(e.target.value)}
                   step="0.01"
@@ -471,7 +465,7 @@ export default function BankaManagementPage() {
                     setIsEditModalOpen(false);
                     setEditingBank(null);
                   }}
-                  className="px-4 py-2 text-sm text-slate-500 hover:text-slate-950 transition-colors"
+                  className="px-4 py-2 text-sm text-slate-600 hover:text-slate-950 transition-colors"
                 >
                   Vazgeç
                 </button>

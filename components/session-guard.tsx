@@ -114,7 +114,7 @@ export function SessionGuard() {
 
   return (
     <div data-session-dialog className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/60 p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="session-dialog-title" className="max-h-full w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+      <div role="dialog" aria-modal="true" aria-labelledby="session-dialog-title" className="max-h-full w-full max-w-sm overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
         <h2 id="session-dialog-title" className="text-lg font-bold text-slate-900">
           {reason === "expired" ? "Oturumunuz sona erdi" : "Başka bir hesapla giriş yapılmış"}
         </h2>
@@ -136,7 +136,7 @@ export function SessionGuard() {
           <button type="submit" disabled={loading} className="w-full rounded-xl bg-blue-600 py-3 text-sm font-bold text-white transition-colors hover:bg-blue-500 disabled:opacity-60">
             {loading ? "Giriş yapılıyor..." : "Giriş yap ve devam et"}
           </button>
-          <button type="button" onClick={() => settle(false)} className="w-full text-sm font-semibold text-slate-500 hover:text-slate-800">
+          <button type="button" onClick={() => settle(false)} className="w-full text-sm font-semibold text-slate-600 hover:text-slate-800">
             Vazgeç
           </button>
         </form>

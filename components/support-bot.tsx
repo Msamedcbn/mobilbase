@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
+import { ShopIcon } from "@/components/shop/icons";
 
 interface TicketMessage {
   sender: "Tenant" | "Admin";
@@ -18,6 +19,22 @@ interface Ticket {
   messages: TicketMessage[];
   assignee?: string;
 }
+
+const OPEN_EVENT = "destek-ac";
+/** Destek penceresini menüdeki düğme açar; içeriğin üstünde duran ayrı bir düğme yok. */
+export const openSupport = () => window.dispatchEvent(new Event(OPEN_EVENT));
+
+const CATEGORIES: Record<Ticket["category"], string> = {
+  BUG: "Hata bildirimi",
+  FEATURE: "Özellik isteği",
+  BILLING: "Ödeme ve fatura",
+  OTHER: "Diğer konular",
+};
+const STATUSES: Record<Ticket["status"], { label: string; badge: string }> = {
+  OPEN: { label: "Yanıt bekliyor", badge: "badge-waiting" },
+  IN_PROGRESS: { label: "İşlemde", badge: "badge-progress" },
+  RESOLVED: { label: "Çözüldü", badge: "badge-ready" },
+};
 
 export function SupportBot() {
   const [isOpen, setIsOpen] = useState(false);
@@ -37,6 +54,17 @@ export function SupportBot() {
   const [replying, setReplying] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const open = () => setIsOpen(true);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setIsOpen(false);
+    window.addEventListener(OPEN_EVENT, open);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener(OPEN_EVENT, open);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
 
   // Fetch tickets
   const fetchTickets = async (silent = false) => {
@@ -133,349 +161,91 @@ export function SupportBot() {
     }
   };
 
-  const getCategoryLabel = (cat: Ticket["category"]) => {
-    switch (cat) {
-      case "BUG":
-        return "Hata Bildirimi 🐛";
-      case "FEATURE":
-        return "Özellik İsteği 💡";
-      case "BILLING":
-        return "Ödeme & Fatura 💳";
-      default:
-        return "Diğer ⚙️";
-    }
-  };
-
-  const getStatusBadge = (status: Ticket["status"]) => {
-    switch (status) {
-      case "OPEN":
-        return (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/20 text-rose-400 border border-rose-500/30">
-            Bekliyor
-          </span>
-        );
-      case "IN_PROGRESS":
-        return (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-400 border border-amber-500/30 animate-pulse">
-            İşlemde
-          </span>
-        );
-      case "RESOLVED":
-        return (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-450 text-emerald-400 border border-emerald-500/30">
-            Çözüldü
-          </span>
-        );
-    }
-  };
+  if (!isOpen) return null;
+  const inDetail = view === "detail" && activeTicket;
 
   return (
-    // Lifted above the mobile bottom tab bar (68px tall) so it never covers it.
-    <div className="fixed bottom-[84px] right-4 md:bottom-6 md:right-6 z-50 font-sans">
-      {/* TRIGGER FLOATING BUTTON */}
-      {!isOpen && (
-        <button
-          id="support-bot-button"
-          onClick={() => setIsOpen(true)}
-          className="group flex items-center justify-center w-14 h-14 rounded-full bg-slate-950 text-white shadow-[0_8px_30px_rgb(0,0,0,0.5)] hover:shadow-indigo-500/20 border border-slate-800 transition-all duration-300 hover:scale-105 active:scale-95"
-          title="Destek Masası"
-        >
-          <div className="relative">
-            <svg
-              className="w-6 h-6 text-indigo-400 group-hover:text-indigo-300 transition-colors"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-              />
-            </svg>
-            {/* Pulsing indicator if there are open support requests */}
-            {tickets.some((t) => t.status === "OPEN" || t.status === "IN_PROGRESS") && (
-              <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
-              </span>
-            )}
-          </div>
+    <section className="support" role="dialog" aria-label="Destek">
+      <header className="support-head">
+        {view !== "list" && (
+          <button type="button" className="icon-btn" onClick={() => setView("list")} aria-label="Taleplere dön">
+            <ShopIcon name="geri" />
+          </button>
+        )}
+        <h2>{inDetail ? activeTicket.title : view === "create" ? "Yeni destek talebi" : "Destek talepleriniz"}</h2>
+        <button type="button" className="icon-btn" onClick={() => setIsOpen(false)} aria-label="Kapat">
+          <ShopIcon name="kapat" />
         </button>
-      )}
+      </header>
 
-      {/* CHAT BOX CONTAINER */}
-      {isOpen && (
-        <div className="w-[calc(100vw-32px)] sm:w-96 h-[480px] sm:h-[500px] flex flex-col bg-slate-950/90 border border-slate-800 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.6)] overflow-hidden backdrop-blur-xl animate-in slide-in-from-bottom-5 fade-in duration-200">
-          
-          {/* HEADER */}
-          <div className="p-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="relative">
-                <div className="w-10 h-10 rounded-full bg-indigo-650 flex items-center justify-center font-black text-white text-sm bg-indigo-600">
-                  TP
-                </div>
-                <span className="absolute bottom-0 right-0 flex h-2.5 w-2.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-blue-500"></span>
-                </span>
-              </div>
-              <div>
-                <h3 className="font-extrabold text-sm text-slate-100 leading-tight">Müşteri Destek Masası</h3>
-                <span className="text-[10px] text-slate-400 font-semibold block mt-0.5">VibeGSM Merkez Yönetimi</span>
-              </div>
-            </div>
-            
-            <button
-              onClick={() => setIsOpen(false)}
-              className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-
-          {/* MAIN VIEW CONTENT */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-900/30">
-            
-            {/* VIEW 1: TICKETS LIST */}
-            {view === "list" && (
-              <div className="space-y-4">
-                <div className="flex justify-between items-center pb-2 border-b border-slate-800/50">
-                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Talepleriniz</span>
-                  <button
-                    onClick={() => setView("create")}
-                    className="px-2.5 py-1 text-[11px] font-bold text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 rounded-lg transition-all"
-                  >
-                    + Yeni Talep Aç
-                  </button>
-                </div>
-
-                {loading && tickets.length === 0 ? (
-                  <div className="py-20 text-center space-y-3">
-                    <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
-                    <span className="text-xs text-slate-450 text-slate-400 font-semibold block">Talepler yükleniyor...</span>
-                  </div>
-                ) : tickets.length === 0 ? (
-                  <div className="py-20 text-center space-y-4">
-                    <svg className="w-12 h-12 text-slate-600 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <div className="space-y-1">
-                      <p className="text-xs font-bold text-slate-400">Henüz destek talebiniz yok.</p>
-                      <p className="text-[10px] text-slate-500">Merkez yöneticisine iletmek istediğiniz soru veya sorunlar için talep açın.</p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {tickets.map((t) => (
-                      <button
-                        key={t.id}
-                        onClick={() => {
-                          setSelectedTicketId(t.id);
-                          setView("detail");
-                        }}
-                        className="w-full text-left p-3.5 bg-slate-900/60 border border-slate-800/80 hover:border-slate-700/80 rounded-2xl transition-all hover:scale-[1.01] flex flex-col gap-2 relative group"
-                      >
-                        <div className="flex justify-between items-start gap-3 w-full">
-                          <span className="font-extrabold text-xs text-slate-200 group-hover:text-indigo-400 transition-colors leading-tight line-clamp-1">
-                            {t.title}
-                          </span>
-                          <span className="text-[9px] text-slate-500 font-mono flex-shrink-0">{t.createdAt}</span>
-                        </div>
-                        
-                        <div className="flex justify-between items-center w-full">
-                          <span className="text-[10px] text-slate-400 font-semibold">
-                            {getCategoryLabel(t.category)}
-                          </span>
-                          <div className="flex items-center gap-1.5">
-                            {getStatusBadge(t.status)}
-                          </div>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* VIEW 2: CREATE TICKET FORM */}
-            {view === "create" && (
-              <form onSubmit={handleCreateTicket} className="space-y-4">
-                <div className="flex items-center gap-2 pb-2 border-b border-slate-800/50">
-                  <button
-                    type="button"
-                    onClick={() => setView("list")}
-                    className="p-1 rounded-lg text-slate-400 hover:bg-slate-850 hover:text-white transition-colors"
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                    </svg>
-                  </button>
-                  <span className="text-xs font-bold text-slate-300">Yeni Destek Talebi</span>
-                </div>
-
-                <div className="space-y-3">
-                  <div>
-                    <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest block mb-1">Talep Başlığı</label>
-                    <input
-                      type="text"
-                      className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-all font-semibold"
-                      placeholder="Konuyu kısaca özetleyin..."
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest block mb-1">Kategori</label>
-                    <select
-                      className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition-all font-bold"
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value as any)}
-                    >
-                      <option value="BUG">Hata Bildirimi 🐛</option>
-                      <option value="FEATURE">Özellik İsteği 💡</option>
-                      <option value="BILLING">Ödeme & Fatura 💳</option>
-                      <option value="OTHER">Diğer Konular ⚙️</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest block mb-1">Detaylı Mesajınız</label>
-                    <textarea
-                      rows={4}
-                      className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-all font-semibold resize-none"
-                      placeholder="Yaşadığınız sorunu veya talebinizi detaylıca açıklayın..."
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={sending}
-                    className="w-full py-3 bg-indigo-650 hover:bg-indigo-600 disabled:bg-indigo-500/50 text-white text-xs font-bold rounded-xl transition-all shadow-[0_4px_20px_rgba(79,70,229,0.3)] active:scale-95 bg-indigo-600"
-                  >
-                    {sending ? "Gönderiliyor..." : "Destek Talebini Gönder"}
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {/* VIEW 3: TICKET DETAILS & CHAT */}
-            {view === "detail" && activeTicket && (
-              <div className="flex flex-col h-full space-y-3">
-                {/* Back bar */}
-                <div className="flex items-center justify-between pb-2 border-b border-slate-800/50">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setView("list")}
-                      className="p-1 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                      </svg>
-                    </button>
-                    <div className="max-w-[180px]">
-                      <span className="text-[10px] text-slate-400 font-semibold block truncate leading-tight">
-                        {activeTicket.title}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex-shrink-0">
-                    {getStatusBadge(activeTicket.status)}
-                  </div>
-                </div>
-
-                {/* Assigned support info */}
-                <div className="px-2.5 py-1.5 bg-slate-900/50 border border-slate-800/40 rounded-xl text-[10px] text-slate-400 flex items-center justify-between">
-                  <span>Yetkili: <strong className="text-slate-350 text-slate-300 font-bold">{activeTicket.assignee || "Atanmamış"}</strong></span>
-                  <span className="font-mono text-slate-500">No: {activeTicket.id}</span>
-                </div>
-
-                {/* Messages scroll box */}
-                <div className="flex-1 min-h-[220px] max-h-[250px] overflow-y-auto space-y-3 p-1.5 border border-slate-800/30 rounded-2xl bg-slate-900/20">
-                  {activeTicket.messages.map((msg, idx) => {
-                    const isSelf = msg.sender === "Tenant";
-                    return (
-                      <div
-                        key={idx}
-                        className={`flex flex-col max-w-[85%] ${
-                          isSelf ? "ml-auto items-end" : "mr-auto items-start"
-                        }`}
-                      >
-                        <span className="text-[8px] font-bold text-slate-500 mb-0.5">
-                          {isSelf ? "Siz" : "Destek Ekibi"} • {msg.date}
-                        </span>
-                        <div
-                          className={`p-2.5 rounded-2xl text-xs font-semibold leading-relaxed border ${
-                            isSelf
-                              ? "bg-indigo-600 border-indigo-750 text-white rounded-tr-none"
-                              : "bg-slate-900 border-slate-800 text-slate-300 rounded-tl-none"
-                          }`}
-                        >
-                          {msg.body}
-                        </div>
-                      </div>
-                    );
-                  })}
-                  <div ref={messagesEndRef} />
-                </div>
-
-                {/* Reply textbox form */}
-                {activeTicket.status !== "RESOLVED" ? (
-                  <form onSubmit={handleSendReply} className="flex gap-2 pt-1 border-t border-slate-800/30">
-                    <input
-                      type="text"
-                      className="flex-grow px-3.5 py-2 bg-slate-900 border border-slate-850 border-slate-800 rounded-xl text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-all font-semibold"
-                      placeholder="Cevabınızı yazın..."
-                      value={replyMessage}
-                      onChange={(e) => setReplyMessage(e.target.value)}
-                      disabled={replying}
-                      required
-                    />
-                    <button
-                      type="submit"
-                      disabled={replying || !replyMessage.trim()}
-                      className="px-3 py-2 bg-indigo-650 hover:bg-indigo-600 disabled:bg-slate-800 disabled:text-slate-500 text-white text-xs font-bold rounded-xl transition-all active:scale-95 bg-indigo-600"
-                    >
-                      Gönder
-                    </button>
-                  </form>
-                ) : (
-                  <div className="p-2.5 bg-slate-900 border border-slate-800 rounded-xl text-center text-xs font-bold text-blue-400">
-                    Bu talep çözüldü olarak işaretlenmiştir. Yeniden mesaj yazarak talebi açabilirsiniz.
-                    <form onSubmit={handleSendReply} className="flex gap-2 pt-2.5 border-t border-slate-800/30 mt-2">
-                      <input
-                        type="text"
-                        className="flex-grow px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-all font-semibold"
-                        placeholder="Reaksiyon yazarak yeniden açın..."
-                        value={replyMessage}
-                        onChange={(e) => setReplyMessage(e.target.value)}
-                        disabled={replying}
-                        required
-                      />
-                      <button
-                        type="submit"
-                        disabled={replying || !replyMessage.trim()}
-                        className="px-3 py-2 bg-indigo-650 hover:bg-indigo-600 disabled:bg-slate-800 disabled:text-slate-500 text-white text-xs font-bold rounded-xl transition-all bg-indigo-600"
-                      >
-                        Aç
-                      </button>
-                    </form>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+      {view === "list" && (
+        <div className="support-body">
+          {loading && tickets.length === 0 ? (
+            <p className="muted">Talepler yükleniyor…</p>
+          ) : tickets.length === 0 ? (
+            <p className="muted">Henüz talebiniz yok. Sorunuzu veya yaşadığınız hatayı yazın, VibeGSM ekibi buradan yanıtlar.</p>
+          ) : (
+            tickets.map((t) => (
+              <button key={t.id} type="button" className="support-row" onClick={() => { setSelectedTicketId(t.id); setView("detail"); }}>
+                <b>{t.title}</b>
+                <span className={`badge ${STATUSES[t.status].badge}`}>{STATUSES[t.status].label}</span>
+                <small>{CATEGORIES[t.category]}, {t.createdAt}</small>
+              </button>
+            ))
+          )}
+          <button type="button" className="primary-btn w-full" onClick={() => setView("create")}>Yeni talep aç</button>
         </div>
       )}
-    </div>
+
+      {view === "create" && (
+        <form onSubmit={handleCreateTicket} className="support-body">
+          <label className="form-label">
+            Konu
+            <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} required />
+          </label>
+          <label className="form-label">
+            Kategori
+            <select className="field" value={category} onChange={(e) => setCategory(e.target.value as Ticket["category"])}>
+              {Object.entries(CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          <label className="form-label">
+            Mesajınız
+            <textarea className="field" rows={6} value={message} onChange={(e) => setMessage(e.target.value)} required />
+          </label>
+          <button type="submit" disabled={sending} className="primary-btn w-full">{sending ? "Gönderiliyor…" : "Talebi gönder"}</button>
+        </form>
+      )}
+
+      {inDetail && (
+        <>
+          <div className="support-body">
+            <p className="muted">
+              {STATUSES[activeTicket.status].label}
+              {activeTicket.assignee ? `, ilgilenen: ${activeTicket.assignee}` : ""}
+            </p>
+            {activeTicket.messages.map((msg, idx) => (
+              <div key={idx} className={`support-msg${msg.sender === "Tenant" ? " mine" : ""}`}>
+                <small>{msg.sender === "Tenant" ? "Siz" : "VibeGSM"}, {msg.date}</small>
+                <p>{msg.body}</p>
+              </div>
+            ))}
+            <div ref={messagesEndRef} />
+          </div>
+          <form onSubmit={handleSendReply} className="support-reply">
+            <input
+              className="field"
+              aria-label="Yanıtınız"
+              placeholder={activeTicket.status === "RESOLVED" ? "Yazarsanız talep yeniden açılır" : "Yanıtınızı yazın"}
+              value={replyMessage}
+              onChange={(e) => setReplyMessage(e.target.value)}
+              disabled={replying}
+              required
+            />
+            <button type="submit" disabled={replying || !replyMessage.trim()} className="primary-btn">Gönder</button>
+          </form>
+        </>
+      )}
+    </section>
   );
 }

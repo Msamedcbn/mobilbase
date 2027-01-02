@@ -33,6 +33,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ leadId, received: true });
   } catch (err: any) {
     console.error("Lead capture error:", err);
-    return NextResponse.json({ error: "Kayit olusturulamadi" }, { status: 500 });
+    return NextResponse.json({ error: "Kayıt oluşturulamadı" }, { status: 500 });
   }
 }

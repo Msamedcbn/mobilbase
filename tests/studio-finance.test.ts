@@ -51,8 +51,33 @@ describe("studio-finance", () => {
     expect(summary.totalCharges).toBe(2000);
     expect(summary.totalCollections).toBe(500);
     expect(summary.netBalance).toBe(1500);
-    expect(summary.overdueAmount).toBe(1200);
+    // 500 TL tahsilat en eski borçtan düşülür: 1200 - 500.
+    expect(summary.overdueAmount).toBe(700);
     expect(summary.dueIn7Amount).toBe(800);
+  });
+
+  it("does not call a fully collected firm overdue when the charge was never marked paid", () => {
+    const rows = [
+      normalizeLedgerEntry({ type: "CHARGE", amount: 2500, date: "2026-01-01", dueDate: "2026-01-08" }),
+      normalizeLedgerEntry({ type: "COLLECTION", amount: 2500, date: "2026-01-02" }),
+    ];
+    expect(summarizeLedger(rows, new Date("2026-05-27T00:00:00.000Z")).overdueAmount).toBe(0);
+  });
+
+  it("does not use a collection twice when its charge is already marked paid", () => {
+    const rows = [
+      normalizeLedgerEntry({ type: "CHARGE", amount: 1000, date: "2026-01-01", status: "PAID" }),
+      normalizeLedgerEntry({ type: "COLLECTION", amount: 1000, date: "2026-01-02" }),
+      normalizeLedgerEntry({ type: "CHARGE", amount: 300, date: "2026-02-01", dueDate: "2026-02-08" }),
+    ];
+    expect(summarizeLedger(rows, new Date("2026-05-27T00:00:00.000Z")).overdueAmount).toBe(300);
+  });
+
+  it("counts a charge due today as due, not overdue", () => {
+    const rows = [normalizeLedgerEntry({ type: "CHARGE", amount: 300, date: "2026-05-20", dueDate: "2026-05-27" })];
+    const summary = summarizeLedger(rows, new Date("2026-05-27T12:00:00.000Z"));
+    expect(summary.overdueAmount).toBe(0);
+    expect(summary.dueIn7Amount).toBe(300);
   });
 
   it("creates renewal suggestion for near-expiry license", () => {

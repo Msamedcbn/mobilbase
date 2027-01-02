@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
+import { useConfirm } from "@/components/confirm-modal";
 
 type ProductVariant = {
   id: string;
@@ -50,6 +51,7 @@ export function ProductCardModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { confirm, confirmDialog } = useConfirm();
   const [activeTab, setActiveTab] = useState<TabKey>("GENEL");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -64,7 +66,7 @@ export function ProductCardModal({
     fetch(`/api/products/${productId}`)
       .then((r) => r.json())
       .then((data: ProductDetail) => setProduct(data))
-      .catch(() => toast.error("Urun kartı yuklenemedi."))
+      .catch(() => toast.error("Ürün kartı yüklenemedi."))
       .finally(() => setLoading(false));
   }, [productId]);
 
@@ -141,10 +143,10 @@ export function ProductCardModal({
       formData.append("file", file);
       const res = await fetch("/api/upload", { method: "POST", body: formData });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Resim yuklenemedi");
+      if (!res.ok) throw new Error(json.error ?? "Resim yüklenemedi");
       setProduct({ ...product, images: [...(product.images || []), json.url] });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Resim yuklenemedi");
+      toast.error(e instanceof Error ? e.message : "Resim yüklenemedi");
     } finally {
       setUploading(false);
     }
@@ -157,7 +159,7 @@ export function ProductCardModal({
 
   async function deleteProductCard() {
     if (!product) return;
-    if (!confirm(`"${product.name}" ürün kartını silmek istediğinizden emin misiniz?`)) return;
+    if (!(await confirm(`"${product.name}" ürün kartı silinsin mi?`, { danger: true, confirmLabel: "Kartı sil" }))) return;
     try {
       const res = await fetch(`/api/products/${product.id}`, { method: "DELETE" });
       const json = await res.json();
@@ -171,14 +173,14 @@ export function ProductCardModal({
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-      <div className="w-full max-w-4xl h-[85vh] bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xl flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+      <div className="w-full max-w-4xl h-[85vh] bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xl flex flex-col">
         <div className="px-6 py-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
           <div>
-            <h2 className="text-sm font-black text-slate-800">Ürün Kartı</h2>
-            {product && <p className="text-[11px] text-slate-400 font-mono mt-0.5">Barkod: {product.barcode}</p>}
+            <h2 className="text-sm font-bold text-slate-800">Ürün Kartı</h2>
+            {product && <p className="text-xs text-slate-500 tabular-nums mt-0.5">Barkod: {product.barcode}</p>}
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 p-2 hover:bg-slate-100 rounded-full transition-colors">
+          <button onClick={onClose} className="text-slate-500 hover:text-slate-700 p-2 hover:bg-slate-100 rounded-full transition-colors">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -192,8 +194,8 @@ export function ProductCardModal({
               onClick={() => setActiveTab(tab.id)}
               className={`px-4 py-3 text-xs font-bold border-b-2 transition-all ${
                 activeTab === tab.id
-                  ? "border-indigo-600 text-indigo-600 bg-white"
-                  : "border-transparent text-slate-500 hover:text-slate-700"
+                  ? "border-blue-600 text-blue-600 bg-white"
+                  : "border-transparent text-slate-600 hover:text-slate-700"
               }`}
             >
               {tab.label}
@@ -203,7 +205,7 @@ export function ProductCardModal({
 
         <div className="flex-1 overflow-y-auto bg-slate-50/30 p-6">
           {loading || !product ? (
-            <div className="text-center text-slate-400 text-sm py-10">Yükleniyor...</div>
+            <div className="text-center text-slate-500 text-sm py-10">Yükleniyor...</div>
           ) : (
             <>
               {activeTab === "GENEL" && (
@@ -222,7 +224,7 @@ export function ProductCardModal({
                 <div className="space-y-4">
                   <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
                     <table className="w-full text-xs">
-                      <thead className="bg-slate-50 text-slate-500 uppercase text-[10px]">
+                      <thead className="bg-slate-50 text-slate-600 text-xs">
                         <tr>
                           <th className="text-left p-2">Beden</th>
                           <th className="text-left p-2">Renk</th>
@@ -234,17 +236,17 @@ export function ProductCardModal({
                       </thead>
                       <tbody>
                         {product.variants.length === 0 ? (
-                          <tr><td colSpan={6} className="p-4 text-center text-slate-400">Varyant yok</td></tr>
+                          <tr><td colSpan={6} className="p-4 text-center text-slate-500">Varyant yok</td></tr>
                         ) : (
                           product.variants.map((v) => (
                             <tr key={v.id} className="border-t border-slate-100">
                               <td className="p-2">{v.size ?? "-"}</td>
                               <td className="p-2">{v.color ?? "-"}</td>
-                              <td className="p-2 font-mono">{v.barcode}</td>
+                              <td className="p-2 tabular-nums">{v.barcode}</td>
                               <td className="p-2 text-right">{v.stock}</td>
                               <td className="p-2 text-right">{v.salePrice != null ? `${Number(v.salePrice).toLocaleString("tr-TR")} TL` : "-"}</td>
                               <td className="p-2 text-right">
-                                <button onClick={() => removeVariant(v.id)} className="text-rose-500 hover:text-rose-700 text-[11px] font-bold">Sil</button>
+                                <button onClick={() => removeVariant(v.id)} className="text-rose-500 hover:text-rose-700 text-xs font-bold">Sil</button>
                               </td>
                             </tr>
                           ))
@@ -258,7 +260,7 @@ export function ProductCardModal({
                     <MiniField label="Renk" value={newVariant.color} onChange={(v) => setNewVariant({ ...newVariant, color: v })} />
                     <MiniField label="Barkod (opsiyonel)" value={newVariant.barcode} onChange={(v) => setNewVariant({ ...newVariant, barcode: v })} />
                     <MiniField label="Stok" value={newVariant.stock} onChange={(v) => setNewVariant({ ...newVariant, stock: v })} />
-                    <button onClick={addVariant} className="h-9 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold">
+                    <button onClick={addVariant} className="h-9 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold">
                       Varyant Ekle
                     </button>
                   </div>
@@ -288,7 +290,7 @@ export function ProductCardModal({
                         </button>
                       </div>
                     ))}
-                    <label className="aspect-square rounded-xl border-2 border-dashed border-slate-300 flex items-center justify-center text-slate-400 text-xs font-bold cursor-pointer hover:border-indigo-400 hover:text-indigo-500">
+                    <label className="aspect-square rounded-xl border-2 border-dashed border-slate-300 flex items-center justify-center text-slate-500 text-xs font-bold cursor-pointer hover:border-blue-400 hover:text-blue-500">
                       {uploading ? "Yükleniyor..." : "+ Resim Ekle"}
                       <input
                         type="file"
@@ -318,12 +320,13 @@ export function ProductCardModal({
             <button onClick={onClose} className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold border border-slate-200">
               Kapat
             </button>
-            <button onClick={saveGeneral} disabled={saving || !product} className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold disabled:opacity-50">
+            <button onClick={saveGeneral} disabled={saving || !product} className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold disabled:opacity-50">
               {saving ? "Kaydediliyor..." : "Kaydet"}
             </button>
           </div>
         </div>
       </div>
+      {confirmDialog}
     </div>,
     document.body
   );
@@ -333,7 +336,7 @@ export function ProductCardModal({
 function Field({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
     <div className="space-y-1">
-      <label className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{label}</label>
+      <label className="text-xs font-bold text-slate-500">{label}</label>
       <input className="field w-full" value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
@@ -342,7 +345,7 @@ function Field({ label, value, onChange }: { label: string; value: string; onCha
 function NumberField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
     <div className="space-y-1">
-      <label className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{label}</label>
+      <label className="text-xs font-bold text-slate-500">{label}</label>
       <input type="number" min="0" step="0.01" className="field w-full" value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
@@ -351,7 +354,7 @@ function NumberField({ label, value, onChange }: { label: string; value: string;
 function MiniField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
     <div className="space-y-1">
-      <label className="text-[9px] font-bold uppercase tracking-wide text-slate-400">{label}</label>
+      <label className="text-xs font-bold text-slate-500">{label}</label>
       <input className="field w-full h-9 text-xs" value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
   );

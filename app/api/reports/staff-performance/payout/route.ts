@@ -10,16 +10,16 @@ export async function POST(req: Request) {
   const auth = requireRole(["ADMIN", "MANAGER"]);
   if (auth.error) return auth.error;
   const tenantId = await getEffectiveTenantId(auth.user);
-  if (!tenantId) return fail("Tenant baglami bulunamadi", "NOT_FOUND", 404);
+  if (!tenantId) return fail("Tenant bağlamı bulunamadı", "NOT_FOUND", 404);
 
   if (isDbDisabledMode()) {
-    return fail("Bu islem gercek veritabani gerektirir", "VALIDATION", 400);
+    return fail("Bu işlem gercek veritabanı gerektirir", "VALIDATION", 400);
   }
 
   try {
     const body = await req.json();
     const userId = typeof body?.userId === "string" ? body.userId : null;
-    if (!userId) return fail("Personel secimi gereklidir", "VALIDATION", 400);
+    if (!userId) return fail("Personel seçimi gereklidir", "VALIDATION", 400);
 
     const usp = new URLSearchParams();
     if (body.period) usp.set("period", String(body.period));
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     const staffUser = await prisma.appUser.findFirst({
       where: { id: userId, tenantId } as any,
     });
-    if (!staffUser) return fail("Personel bulunamadi", "NOT_FOUND", 404);
+    if (!staffUser) return fail("Personel bulunamadı", "NOT_FOUND", 404);
 
     const effectiveTenantId = tenantId;
 

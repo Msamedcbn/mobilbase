@@ -7,17 +7,17 @@ import { isDbDisabledMode } from "@/lib/runtime-mode";
 import { readLocalStore, writeLocalStore } from "@/lib/local-store";
 
 export async function POST(req: Request, { params }: { params: { token: string } }) {
-  const disabled = requireFeature(isReconciliationEnabled(), "Mutabakat modulu pasif");
+  const disabled = requireFeature(isReconciliationEnabled(), "Mutabakat modülü pasif");
   if (disabled) return disabled;
   if (isDbDisabledMode()) {
     const body = await req.json();
     const parsed = reconciliationDecisionSchema.safeParse(body);
-    if (!parsed.success) return fail("Karar verisi gecersiz", "VALIDATION", 400);
+    if (!parsed.success) return fail("Karar verisi geçersiz", "VALIDATION", 400);
     const store = await readLocalStore();
     const rec = store.reconciliations.find((r) => r.token === params.token);
-    if (!rec) return fail("Mutabakat kaydi bulunamadi", "NOT_FOUND", 404);
-    if (new Date(rec.tokenExpiresAt).getTime() < Date.now()) return fail("Mutabakat baglantisinin suresi dolmus", "FORBIDDEN", 403);
-    if (rec.status === "APPROVED" || rec.status === "REJECTED") return fail("Mutabakat zaten sonuclanmis", "CONFLICT", 409);
+    if (!rec) return fail("Mutabakat kaydı bulunamadı", "NOT_FOUND", 404);
+    if (new Date(rec.tokenExpiresAt).getTime() < Date.now()) return fail("Mutabakat bağlantısının süresi dolmuş", "FORBIDDEN", 403);
+    if (rec.status === "APPROVED" || rec.status === "REJECTED") return fail("Mutabakat zaten sonuçlanmış", "CONFLICT", 409);
     rec.status = parsed.data.decision;
     rec.customerNote = parsed.data.note ?? null;
     const deal = store.buybacks.find((b) => b.id === rec.buybackDealId);
@@ -30,13 +30,13 @@ export async function POST(req: Request, { params }: { params: { token: string }
   }
 
   const item = await resolveReconciliationByToken(params.token);
-  if (!item) return fail("Mutabakat kaydi bulunamadi", "NOT_FOUND", 404);
-  if (item.tokenExpiresAt.getTime() < Date.now()) return fail("Mutabakat baglantisinin suresi dolmus", "FORBIDDEN", 403);
-  if (item.status === "APPROVED" || item.status === "REJECTED") return fail("Mutabakat zaten sonuclanmis", "CONFLICT", 409);
+  if (!item) return fail("Mutabakat kaydı bulunamadı", "NOT_FOUND", 404);
+  if (item.tokenExpiresAt.getTime() < Date.now()) return fail("Mutabakat bağlantısının süresi dolmuş", "FORBIDDEN", 403);
+  if (item.status === "APPROVED" || item.status === "REJECTED") return fail("Mutabakat zaten sonuçlanmış", "CONFLICT", 409);
 
   const body = await req.json();
   const parsed = reconciliationDecisionSchema.safeParse(body);
-  if (!parsed.success) return fail("Karar verisi gecersiz", "VALIDATION", 400);
+  if (!parsed.success) return fail("Karar verisi geçersiz", "VALIDATION", 400);
 
   const status = parsed.data.decision;
 

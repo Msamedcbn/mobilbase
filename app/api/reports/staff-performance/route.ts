@@ -9,7 +9,7 @@ export async function GET(req: Request) {
   const auth = requireRole(["ADMIN", "MANAGER"]);
   if (auth.error) return auth.error;
   const tenantId = await getEffectiveTenantId(auth.user);
-  if (!tenantId) return fail("Tenant baglami bulunamadi", "NOT_FOUND", 404);
+  if (!tenantId) return fail("Tenant bağlamı bulunamadı", "NOT_FOUND", 404);
 
   try {
     const { searchParams } = new URL(req.url);

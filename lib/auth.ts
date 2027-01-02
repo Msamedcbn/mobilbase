@@ -28,12 +28,12 @@ export function getSessionUser(): SessionUser | null {
 export function requireRole(allowed: SessionUser["role"][]) {
   const user = getSessionUser();
   if (!user) {
-    return { error: fail("Oturum bulunamadi", "UNAUTHORIZED", 401), user: null };
+    return { error: fail("Oturum bulunamadı", "UNAUTHORIZED", 401), user: null };
   }
 
   if (user.role !== "PLATFORM_OWNER" && user.role !== "STUDIO_OPERATOR" && !user.tenantId) {
     return {
-      error: fail("Kullanici tenant atamasi olmadan bu islemi yapamaz", "FORBIDDEN", 403),
+      error: fail("Kullanıcı tenant ataması olmadan bu işlemi yapamaz", "FORBIDDEN", 403),
       user: null,
     };
   }
@@ -42,7 +42,7 @@ export function requireRole(allowed: SessionUser["role"][]) {
   const hasPlatformOverride = user.role === "PLATFORM_OWNER" && allowed.includes("ADMIN");
   const hasManagerAdminOverride = user.role === "MANAGER" && allowed.includes("ADMIN");
   if (!hasDirectRole && !hasPlatformOverride && !hasManagerAdminOverride) {
-    return { error: fail("Bu islem icin yetkiniz yok", "FORBIDDEN", 403), user: null };
+    return { error: fail("Bu işlem için yetkiniz yok", "FORBIDDEN", 403), user: null };
   }
 
   return { error: null, user };

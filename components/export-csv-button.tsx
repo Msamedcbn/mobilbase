@@ -25,7 +25,7 @@ export function DownloadCsvButton({
       disabled={rowCount === 0}
       className={
         className ??
-        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
       }
       title={rowCount === 0 ? "Aktarılacak veri yok" : `${rowCount} satır CSV olarak indirilecek`}
     >
@@ -57,7 +57,7 @@ export function ExportCsvButton<T>({
       disabled={rows.length === 0}
       className={
         className ??
-        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
       }
       title={rows.length === 0 ? "Aktarılacak veri yok" : `${rows.length} satır CSV olarak indirilecek`}
     >

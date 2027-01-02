@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/confirm-modal";
+import { useShopSession } from "@/components/shop/access";
+import { isManager } from "@/lib/shop-nav";
 
 type Branch = {
   id: string;
@@ -33,10 +35,11 @@ type Product = {
 };
 
 export default function BranchesPage() {
+  const canManage = isManager(useShopSession().user?.role ?? "");
   const { confirm, confirmDialog } = useConfirm();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   
   // Branch form state
   const [showAddModal, setShowAddModal] = useState(false);
@@ -65,10 +68,6 @@ export default function BranchesPage() {
   // Personnel roster — kept read-only here just for branch card staff counts;
   // full personnel management now lives on its own /personel-yonetimi page.
   const [users, setUsers] = useState<AppUser[]>([]);
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [changingPassword, setChangingPassword] = useState(false);
 
   // Active UI tab state
   const [activeTab, setActiveTab] = useState<"branches" | "transfers">("branches");
@@ -244,54 +243,12 @@ export default function BranchesPage() {
     }
   }
 
-  async function handleChangeOwnPassword(e: React.FormEvent) {
-    e.preventDefault();
-    if (!currentPassword || !newPassword || !confirmPassword) {
-      toast.warning("Tum sifre alanlarini doldurun.");
-      return;
-    }
-    if (newPassword.length < 8) {
-      toast.warning("Yeni sifre en az 8 karakter olmali.");
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      toast.warning("Yeni sifre ve tekrar alani ayni olmali.");
-      return;
-    }
-
-    try {
-      setChangingPassword(true);
-      const res = await fetch("/api/auth/change-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPassword, newPassword, confirmPassword }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Sifre guncellenemedi.");
-      toast.success(json.message || "Sifre guncellendi.");
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Sifre guncellenemedi.");
-    } finally {
-      setChangingPassword(false);
-    }
-  }
-
   return (
-    <section className="max-w-[1400px] mx-auto p-4 md:p-6 space-y-6 animate-fade-in">
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-600 flex items-center justify-center shadow-sm">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-            </svg>
-          </div>
-          <div>
-            <h2 className="page-title !m-0">Çoklu Şube Yönetimi</h2>
-            <p className="text-xs md:text-sm text-slate-500 font-medium">Şube dağılımlarını, ciro performansını ve şubeler arası stok transferlerini yönetin</p>
-          </div>
+    <section className="space-y-5">
+      <div className="page-head">
+        <div>
+          <h1>Şubeler</h1>
+          <p>Şubelerin cirosu ve aralarındaki stok transferleri.</p>
         </div>
       </div>
 
@@ -302,7 +259,7 @@ export default function BranchesPage() {
           className={`flex items-center gap-2 py-3 px-4 text-sm font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
             activeTab === "branches"
               ? "border-blue-600 text-blue-600"
-              : "border-transparent text-slate-500 hover:text-slate-800"
+              : "border-transparent text-slate-600 hover:text-slate-800"
           }`}
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -316,7 +273,7 @@ export default function BranchesPage() {
           className={`flex items-center gap-2 py-3 px-4 text-sm font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
             activeTab === "transfers"
               ? "border-blue-600 text-blue-600"
-              : "border-transparent text-slate-500 hover:text-slate-800"
+              : "border-transparent text-slate-600 hover:text-slate-800"
           }`}
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -332,10 +289,8 @@ export default function BranchesPage() {
           {/* Left Column: Branches list */}
           <div className="lg:col-span-2 space-y-4">
             <div className="flex justify-between items-center">
-              <div>
-                <h3 className="text-lg font-bold text-slate-900">Kayıtlı Şubeler</h3>
-                <p className="text-xs text-slate-500">Sistemdeki tüm aktif şubelerin listesi</p>
-              </div>
+              <h2 className="panel-title">Şubeler</h2>
+              {canManage && (
               <button 
                 onClick={() => {
                   setEditingBranch(null);
@@ -351,10 +306,11 @@ export default function BranchesPage() {
                 </svg>
                 Yeni Şube Ekle
               </button>
+              )}
             </div>
 
             {branches.length === 0 ? (
-              <div className="empty-box">Kayıtlı şube bulunmuyor.</div>
+              <div className="panel"><div className="empty-box">{loading ? "Şubeler yükleniyor…" : "Henüz şube yok. Yeni Şube Ekle düğmesiyle ilk şubeyi açın."}</div></div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {branches.map((b) => {
@@ -362,8 +318,7 @@ export default function BranchesPage() {
                   const staffCount = branchUsers.length;
                   
                   return (
-                    <div key={b.id} className="panel group relative overflow-hidden flex flex-col justify-between p-5 transition-all duration-300 hover:shadow-lg hover:border-blue-500/30">
-                      <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-blue-500/5 to-transparent rounded-bl-full pointer-events-none" />
+                    <div key={b.id} className="panel group relative overflow-hidden flex flex-col justify-between p-5 transition-all duration-300">
                       
                       <div className="space-y-3">
                         <div className="flex justify-between items-start">
@@ -373,11 +328,11 @@ export default function BranchesPage() {
                             </div>
                             <div>
                               <h4 className="font-bold text-slate-900 group-hover:text-blue-600 transition-colors duration-200">{b.name}</h4>
-                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md mt-1 select-none">
-                                <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md mt-1 select-none">
+                                <svg className="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                                 </svg>
-                                <span className="font-mono">{staffCount}</span> Personel
+                                <span className="tabular-nums">{staffCount}</span> Personel
                               </span>
                             </div>
                           </div>
@@ -385,13 +340,13 @@ export default function BranchesPage() {
 
                         <div className="space-y-1.5 text-sm text-slate-600">
                           <p className="flex items-center">
-                            <svg className="w-4 h-4 text-slate-400 mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <svg className="w-4 h-4 text-slate-500 mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.94.725l.548 2.2a1 1 0 00.096.807L7 9.773V13a9 9 0 009 9h3.227l1.043-1.043a1 1 0 00.096-.807l-.548-2.2a1 1 0 01.725-.94H21a2 2 0 012 2v3a2 2 0 01-2 2h-3.09a4.5 4.5 0 01-2.94-1.11L3.3 5.3a4.5 4.5 0 01-1.11-2.94V5z" />
                             </svg>
                             {b.phone || "Telefon belirtilmemiş"}
                           </p>
                           <p className="flex items-start">
-                            <svg className="w-4 h-4 text-slate-400 mr-2 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <svg className="w-4 h-4 text-slate-500 mr-2 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                             </svg>
@@ -400,6 +355,7 @@ export default function BranchesPage() {
                         </div>
                       </div>
 
+                      {canManage && (
                       <div className="flex gap-2 mt-4 pt-4 border-t border-slate-100">
                         <button 
                           onClick={() => {
@@ -418,7 +374,7 @@ export default function BranchesPage() {
                         </button>
                         <button 
                           onClick={() => handleDeleteBranch(b.id)}
-                          className="field py-2 text-xs font-semibold border-rose-100 text-rose-500 bg-rose-50/20 hover:bg-rose-50 hover:border-rose-300 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="field py-2 text-xs font-semibold border-rose-100 text-rose-700 bg-rose-50/20 hover:bg-rose-50 hover:border-rose-300 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                           style={{ width: "fit-content", paddingLeft: 12, paddingRight: 12 }}
                         >
                           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -427,6 +383,7 @@ export default function BranchesPage() {
                           Sil
                         </button>
                       </div>
+                      )}
                     </div>
                   );
                 })}
@@ -437,11 +394,11 @@ export default function BranchesPage() {
           {/* Right Column: Performance and stats */}
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-lg font-bold text-slate-900">Konsolide Performans</h3>
+              <h3 className="text-lg font-bold text-slate-900">Şubelerin satışı</h3>
               <button
                 type="button"
                 onClick={() => setShowPerfRangeForm((v) => !v)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer shrink-0 ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer shrink-0 ${
                   showPerfRangeForm ? "bg-blue-600 border-blue-600 text-white" : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
                 }`}
               >
@@ -454,14 +411,14 @@ export default function BranchesPage() {
             {showPerfRangeForm && (
               <form
                 onSubmit={(e) => { e.preventDefault(); void loadPerformanceAndHistory(perfFrom, perfTo); }}
-                className="flex flex-wrap items-end gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"
+                className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm"
               >
                 <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Başlangıç</label>
+                  <label className="text-xs font-bold text-slate-500">Başlangıç</label>
                   <input type="date" value={perfFrom} onChange={(e) => setPerfFrom(e.target.value)} required className="field text-xs py-1.5 px-2" style={{ width: "8.5rem" }} />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bitiş</label>
+                  <label className="text-xs font-bold text-slate-500">Bitiş</label>
                   <input type="date" value={perfTo} onChange={(e) => setPerfTo(e.target.value)} className="field text-xs py-1.5 px-2" style={{ width: "8.5rem" }} />
                 </div>
                 <button type="submit" className="primary-btn text-xs py-1.5 px-3">Uygula</button>
@@ -476,116 +433,21 @@ export default function BranchesPage() {
                 )}
               </form>
             )}
-            <div className="panel p-5 space-y-4">
-              <div>
-                <h4 className="text-sm font-bold text-slate-900">Hesap Guvenligi</h4>
-                <p className="text-xs text-slate-500">Kendi kullanici sifrenizi buradan degistirebilirsiniz.</p>
-              </div>
-              <form className="space-y-3" onSubmit={handleChangeOwnPassword}>
-                <input
-                  type="password"
-                  className="field"
-                  placeholder="Mevcut sifre"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  required
-                />
-                <input
-                  type="password"
-                  className="field"
-                  placeholder="Yeni sifre (en az 8 karakter)"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  minLength={8}
-                  required
-                />
-                <input
-                  type="password"
-                  className="field"
-                  placeholder="Yeni sifre (tekrar)"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  minLength={8}
-                  required
-                />
-                <button type="submit" className="primary-btn w-full" disabled={changingPassword}>
-                  {changingPassword ? "Guncelleniyor..." : "Sifremi Guncelle"}
-                </button>
-              </form>
-            </div>
-            
-            <div className="panel p-5 space-y-6">
-              {/* Financial Box */}
-              <div className="bg-gradient-to-br from-blue-900 to-slate-900 text-white rounded-2xl p-5 relative overflow-hidden shadow-md">
-                <div className="absolute -bottom-8 -right-8 w-24 h-24 bg-blue-500/20 rounded-full blur-xl pointer-events-none" />
-                <div className="flex justify-between items-start">
-                  <div>
-                    <span className="text-xs font-semibold text-blue-200/80 uppercase tracking-wider">Toplam Konsolide Ciro</span>
-                    <h2 className="text-2xl md:text-3xl font-extrabold mt-1 tracking-tight font-mono">
-                      {Number(totalRevenue).toLocaleString("tr-TR")} <span className="text-lg font-semibold text-blue-300 font-sans">TL</span>
-                    </h2>
-                  </div>
-                  <div className="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center backdrop-blur-sm">
-                    <svg className="w-5 h-5 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5 text-xs text-emerald-400 mt-4 font-semibold">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                  </svg>
-                  Aktif sipariş ve satış toplamları baz alınmıştır
-                </div>
-              </div>
-
-              {/* Progress bars list */}
-              <div className="space-y-4">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Şube Ciro Dağılımı</span>
-                {performance.length === 0 ? (
-                  <div className="text-slate-500 text-sm text-center py-4">
-                    Performans verisi yükleniyor veya şube cirosu bulunmuyor.
-                  </div>
-                ) : (
-                  <div className="space-y-3.5">
-                    {performance.map((p, idx) => {
-                      const opacities = ["opacity-100", "opacity-90", "opacity-75", "opacity-60"];
-                      const opacityClass = opacities[idx % opacities.length];
-                      return (
-                        <div key={p.id} className="space-y-1.5">
-                          <div className="flex justify-between text-sm">
-                            <span className="font-bold text-slate-700">{p.name}</span>
-                            <span className="font-semibold text-slate-900 font-mono">
-                              {Number(p.revenue).toLocaleString("tr-TR")} TL <span className="text-xs font-normal text-slate-500">({p.percentage}%)</span>
-                            </span>
-                          </div>
-                          <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden relative">
-                            <div
-                              className={`h-full rounded-full bg-blue-600 ${opacityClass} transition-all duration-500 ease-out`}
-                              style={{ width: `${p.percentage}%` }}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Smart recommendation card */}
-              <div className="p-4 bg-blue-500/5 border border-blue-500/10 rounded-2xl flex gap-3 items-start">
-                <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-600 flex items-center justify-center shrink-0">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 18h6m-5 3h4m-2-4v-1a5 5 0 10-4-9.9A5 5 0 006 10a5 5 0 002 4v1" />
-                  </svg>
-                </div>
-                <div className="space-y-1">
-                  <h5 className="text-xs font-bold text-blue-800">Stok Optimizasyonu Önerisi</h5>
-                  <p className="text-xs text-slate-500 leading-relaxed">
-                    Düşük stok seviyeli ürünleri, cirosu yüksek olan şubeler arasında transfer ederek stok devir hızını ve genel satış oranlarını optimize edebilirsiniz.
-                  </p>
-                </div>
-              </div>
+            <div className="panel p-5">
+              <dl className="figure"><dt>Toplam satış</dt><dd>{Number(totalRevenue).toLocaleString("tr-TR")} TL</dd></dl>
+              {performance.length === 0 ? (
+                <p className="muted mt-3">Bu dönemde satış yok.</p>
+              ) : (
+                <ul className="share-list">
+                  {performance.map((p) => (
+                    <li key={p.id}>
+                      <span>{p.name}</span>
+                      <span><b className="font-semibold text-slate-900">{Number(p.revenue).toLocaleString("tr-TR")} TL</b> <span className="text-slate-600">(%{p.percentage})</span></span>
+                      <i style={{ width: `${p.revenue > 0 ? Math.max(1, p.percentage) : 0}%` }} />
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
         </div>
@@ -598,12 +460,12 @@ export default function BranchesPage() {
             <div className="panel p-5 space-y-4">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">Şubeler Arası Stok Transferi</h3>
-                <p className="text-xs text-slate-500">Mevcut envanteri şubeler arasında hızlıca taşıyın</p>
+                <p className="text-xs text-slate-600">Ürünü bir şubeden diğerine aktarın.</p>
               </div>
 
               <form onSubmit={handleTransfer} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Ürün Seçin</label>
+                  <label className="text-xs font-bold text-slate-600 block">Ürün Seçin</label>
                   <select 
                     className="field font-medium cursor-pointer" 
                     value={selectedProductId} 
@@ -622,7 +484,7 @@ export default function BranchesPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Kaynak Şube</label>
+                    <label className="text-xs font-bold text-slate-600 block">Kaynak Şube</label>
                     <select 
                       className="field font-medium cursor-pointer" 
                       value={sourceBranchId} 
@@ -641,7 +503,7 @@ export default function BranchesPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Hedef Şube</label>
+                    <label className="text-xs font-bold text-slate-600 block">Hedef Şube</label>
                     <select 
                       className="field font-medium cursor-pointer" 
                       value={targetBranchId} 
@@ -659,7 +521,7 @@ export default function BranchesPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Transfer Miktarı (Adet)</label>
+                  <label className="text-xs font-bold text-slate-600 block">Transfer Miktarı (Adet)</label>
                   <input 
                     type="number" 
                     min={1} 
@@ -687,18 +549,18 @@ export default function BranchesPage() {
             <div className="panel p-5 space-y-4">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">Şube Stok Durumu</h3>
-                <p className="text-xs text-slate-500">Seçili ürünün şubeler arasındaki envanter dağılımı</p>
+                <p className="text-xs text-slate-600">Seçili ürünün şubeler arasındaki envanter dağılımı</p>
               </div>
 
               {!selectedProduct ? (
-                <div className="flex flex-col items-center justify-center border-2 border-dashed border-slate-200 rounded-2xl p-8 text-center min-h-[250px]">
-                  <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+                <div className="flex flex-col items-center justify-center border-2 border-dashed border-slate-200 rounded-xl p-8 text-center min-h-[250px]">
+                  <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center mb-3">
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                     </svg>
                   </div>
                   <h4 className="font-bold text-slate-700">Ürün Seçilmedi</h4>
-                  <p className="text-xs text-slate-500 max-w-xs mt-1 leading-relaxed">
+                  <p className="text-xs text-slate-600 max-w-xs mt-1 leading-relaxed">
                     Şube dağılımını görmek ve transfer işlemini başlatmak için lütfen formdan bir ürün seçin
                   </p>
                 </div>
@@ -706,19 +568,19 @@ export default function BranchesPage() {
                 <div className="space-y-4 animate-fade-in">
                   <div className="bg-slate-50 p-4 border border-slate-100 rounded-xl space-y-2 relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-16 h-16 bg-slate-500/5 rounded-bl-full flex items-center justify-center pointer-events-none">
-                      <svg className="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                      <svg className="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                       </svg>
                     </div>
                     <div className="space-y-0.5">
-                      <span className="text-xs text-blue-600 font-bold uppercase tracking-wider">{selectedProduct.category || "Genel"}</span>
+                      <span className="text-xs text-blue-600 font-bold ">{selectedProduct.category || "Genel"}</span>
                       <h4 className="font-bold text-slate-800 text-base">{selectedProduct.name}</h4>
                     </div>
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400 font-medium">
-                      <span>Barkod: <strong className="text-slate-500 font-mono">{selectedProduct.barcode}</strong></span>
-                      <span>Toplam Stok: <strong className="text-slate-500 font-mono">{selectedProduct.stock}</strong> adet</span>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 font-medium">
+                      <span>Barkod: <strong className="text-slate-600 tabular-nums">{selectedProduct.barcode}</strong></span>
+                      <span>Toplam Stok: <strong className="text-slate-600 tabular-nums">{selectedProduct.stock}</strong> adet</span>
                       {selectedProduct.salePrice !== undefined && (
-                        <span>Genel Fiyat: <strong className="text-slate-500 font-mono">{Number(selectedProduct.salePrice).toLocaleString("tr-TR")} TL</strong></span>
+                        <span>Genel Fiyat: <strong className="text-slate-600 tabular-nums">{Number(selectedProduct.salePrice).toLocaleString("tr-TR")} TL</strong></span>
                       )}
                     </div>
                   </div>
@@ -739,8 +601,8 @@ export default function BranchesPage() {
                               <td className="font-bold text-slate-700">
                                 {s.branch?.name || `Şube: ${s.branchId}`}
                               </td>
-                              <td style={{ textAlign: "right" }} className="font-extrabold text-slate-900">
-                                <span className="font-mono">{s.stock}</span> adet
+                              <td style={{ textAlign: "right" }} className="font-bold text-slate-900">
+                                <span className="tabular-nums">{s.stock}</span> adet
                               </td>
                               <td style={{ textAlign: "right" }}>
                                 {editingPriceBranchId === s.branchId ? (
@@ -769,7 +631,7 @@ export default function BranchesPage() {
                                     <button
                                       type="button"
                                       onClick={() => setEditingPriceBranchId(null)}
-                                      className="w-6 h-6 rounded-md flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
+                                      className="w-6 h-6 rounded-md flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
                                       title="Vazgeç"
                                     >
                                       <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -787,7 +649,7 @@ export default function BranchesPage() {
                                     className="font-semibold text-blue-700 hover:underline text-xs"
                                   >
                                     {s.price !== null && s.price !== undefined
-                                      ? <span className="font-mono">{Number(s.price).toLocaleString("tr-TR")} TL</span>
+                                      ? <span className="tabular-nums">{Number(s.price).toLocaleString("tr-TR")} TL</span>
                                       : "Genel fiyat"}
                                   </button>
                                 )}
@@ -796,7 +658,7 @@ export default function BranchesPage() {
                           ))
                         ) : (
                           <tr>
-                            <td colSpan={3} className="text-center text-slate-400 text-xs py-8">
+                            <td colSpan={3} className="text-center text-slate-500 text-xs py-8">
                               Bu ürün için henüz şube bazlı stok bilgisi girilmemiştir.
                             </td>
                           </tr>
@@ -813,7 +675,7 @@ export default function BranchesPage() {
           <div className="panel p-5 space-y-4">
             <div>
               <h3 className="text-lg font-bold text-slate-900">Transfer Geçmişi</h3>
-              <p className="text-xs text-slate-500">Şubeler arasında yapılmış geçmiş stok transferi kayıtları</p>
+              <p className="text-xs text-slate-600">Şubeler arasında yapılmış geçmiş stok transferi kayıtları</p>
             </div>
 
             <div className="panel-scroll max-h-[300px] overflow-y-auto">
@@ -833,7 +695,7 @@ export default function BranchesPage() {
                   <tbody>
                     {transferHistory.map((h) => (
                       <tr key={h.id} className="hover:bg-slate-50/50">
-                        <td className="text-xs text-slate-500 font-medium font-mono">
+                        <td className="text-xs text-slate-600 font-medium tabular-nums">
                           {new Date(h.createdAt).toLocaleString("tr-TR")}
                         </td>
                         <td className="font-bold text-slate-800">
@@ -849,8 +711,8 @@ export default function BranchesPage() {
                             {h.targetBranchName || "Bilinmeyen Şube"}
                           </span>
                         </td>
-                        <td style={{ textAlign: "right" }} className="font-extrabold text-blue-600 text-sm">
-                          <span className="font-mono">{h.quantity}</span> adet
+                        <td style={{ textAlign: "right" }} className="font-bold text-blue-600 text-sm">
+                          <span className="tabular-nums">{h.quantity}</span> adet
                         </td>
                       </tr>
                     ))}
@@ -864,18 +726,17 @@ export default function BranchesPage() {
 
       {/* Add/Edit Branch Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[150] flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/60 z-[150] flex items-center justify-center p-4">
           <div className="panel w-full max-w-[460px] p-6 space-y-4 animate-scale-in">
             <div className="flex justify-between items-start">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">
                   {editingBranch ? "Şubeyi Düzenle" : "Yeni Şube Ekle"}
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">Şube bilgilerini detaylıca giriniz</p>
               </div>
               <button
                 onClick={() => setShowAddModal(false)}
-                className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center hover:bg-slate-50 text-slate-500 cursor-pointer"
+                className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center hover:bg-slate-50 text-slate-600 cursor-pointer"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -885,7 +746,7 @@ export default function BranchesPage() {
             
             <form onSubmit={handleAddOrEditBranch} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Şube Adı *</label>
+                <label className="text-xs font-bold text-slate-600 block">Şube Adı *</label>
                 <input 
                   type="text" 
                   className="field" 
@@ -897,7 +758,7 @@ export default function BranchesPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Telefon Numarası</label>
+                <label className="text-xs font-bold text-slate-600 block">Telefon Numarası</label>
                 <input 
                   type="text" 
                   className="field" 
@@ -908,7 +769,7 @@ export default function BranchesPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Adres</label>
+                <label className="text-xs font-bold text-slate-600 block">Adres</label>
                 <textarea 
                   className="field" 
                   rows={3} 

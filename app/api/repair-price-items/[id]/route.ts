@@ -66,7 +66,7 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
     const before = store.repairPriceItems || [];
     const after = before.filter((x) => !(x.id === id && (x.tenantId === tenantId || (!x.tenantId && !tenantId))));
     if (after.length === before.length) {
-      return NextResponse.json({ error: "Kayit bulunamadi." }, { status: 404 });
+      return NextResponse.json({ error: "Kayıt bulunamadı." }, { status: 404 });
     }
     store.repairPriceItems = after;
     await writeLocalStore(store);
@@ -74,7 +74,7 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
   }
 
   const existing = await prisma.repairPriceItem.findFirst({ where: { id, tenantId } });
-  if (!existing) return NextResponse.json({ error: "Kayit bulunamadi." }, { status: 404 });
+  if (!existing) return NextResponse.json({ error: "Kayıt bulunamadı." }, { status: 404 });
 
   await prisma.repairPriceItem.delete({ where: { id } });
   return NextResponse.json({ success: true });

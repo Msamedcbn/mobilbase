@@ -1,187 +1,185 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 import { ExportCsvButton } from "@/components/export-csv-button";
+import { AUDIT_ACTIONS, auditActionLabel, auditEntityLabel } from "@/lib/audit-labels";
+import { todayIso } from "@/lib/studio-date";
 
 type AuditEntry = {
   id: string;
   action: string;
   entityType: string;
-  entityId: string | null;
   detail: string | null;
   createdAt: string;
-  actorUser: { fullName: string; email: string } | null;
+  actorUser: { fullName: string } | null;
   customer: { fullName: string } | null;
 };
+type Filters = { from: string; to: string; action: string };
 
-function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleString("tr-TR", { dateStyle: "medium", timeStyle: "short" });
-}
+const LIMIT = 500;
+const NO_FILTER: Filters = { from: "", to: "", action: "" };
+const formatDateTime = (iso: string) =>
+  new Date(iso).toLocaleString("tr-TR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Istanbul" });
 
-export default function DenetimKayitlariPage() {
+export default function AuditLogPage() {
   const [entries, setEntries] = useState<AuditEntry[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [isAccessAllowed, setIsAccessAllowed] = useState(true);
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [actionFilter, setActionFilter] = useState("");
+  const [summary, setSummary] = useState<{ label: string; value: string }[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [filters, setFilters] = useState(NO_FILTER);
 
-  async function load(customFrom?: string, customTo?: string) {
+  async function load(next: Filters) {
     setLoading(true);
+    setError("");
     try {
-      const params = new URLSearchParams();
-      if (customFrom) params.set("from", customFrom);
-      if (customTo) params.set("to", customTo);
-      if (actionFilter) params.set("action", actionFilter);
-      const res = await fetch(`/api/audit-log${params.toString() ? `?${params.toString()}` : ""}`);
-      if (res.status === 401 || res.status === 403) {
-        setIsAccessAllowed(false);
-        return;
-      }
+      const query = new URLSearchParams(Object.entries(next).filter(([, value]) => value));
+      const res = await fetch(`/api/audit-log?${query}`);
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Denetim kayıtları getirilemedi");
-      setEntries(Array.isArray(json.data) ? json.data : []);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Denetim kayıtları getirilemedi");
+      if (!res.ok) throw new Error(json.error);
+      setEntries(json);
+      if (next === NO_FILTER) setSummary(summarize(json));
+    } catch (e) {
+      setError((e instanceof Error && e.message) || "Kayıtlar getirilemedi.");
     } finally {
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    void load();
+    void load(NO_FILTER);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const uniqueActions = Array.from(new Set(entries.map((e) => e.action))).sort();
-
-  const now = new Date();
-  const isSameDay = (iso: string) => {
-    const d = new Date(iso);
-    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
-  };
-  const isSameMonth = (iso: string) => {
-    const d = new Date(iso);
-    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
-  };
-  const todayEntries = entries.filter((e) => isSameDay(e.createdAt));
-  const monthEntries = entries.filter((e) => isSameMonth(e.createdAt));
-  const summaryStats = [
-    { label: "Bugün Toplam İşlem", value: todayEntries.length },
-    { label: "Bugün Silinen", value: todayEntries.filter((e) => e.action.toUpperCase().includes("DELETE")).length },
-    { label: "Bugün Düzenlenen", value: todayEntries.filter((e) => e.action.toUpperCase().includes("UPDATE")).length },
-    { label: "Bu Ay Toplam İşlem", value: monthEntries.length },
-  ];
-
-  if (!isAccessAllowed) {
-    return (
-      <section className="max-w-[1400px] mx-auto p-4 md:p-6 animate-fade-in">
-        <div className="panel p-8 text-center space-y-2">
-          <h2 className="text-lg font-bold text-slate-900">Erişim Yetkiniz Yok</h2>
-          <p className="text-sm text-slate-500">Denetim Kayıtları için Yönetici veya Müdür yetkisi gereklidir.</p>
-        </div>
-      </section>
-    );
-  }
+  const set = (patch: Partial<Filters>) => setFilters((prev) => ({ ...prev, ...patch }));
+  const filtered = Object.values(filters).some(Boolean);
 
   return (
-    <section className="max-w-[1400px] mx-auto p-4 md:p-6 space-y-6 animate-fade-in">
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-slate-500/10 text-slate-600 flex items-center justify-center shadow-sm">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-          </div>
-          <div>
-            <h2 className="page-title !m-0">Denetim Kayıtları</h2>
-            <p className="text-xs md:text-sm text-slate-500 font-medium">Sistemde kim, ne zaman, hangi işlemi yaptı — geriye dönük kayıt.</p>
-          </div>
+    <section>
+      <div className="page-head">
+        <div>
+          <h1>Denetim Kayıtları</h1>
+          <p>Kim, ne zaman, hangi işlemi yaptı.</p>
         </div>
         <ExportCsvButton
           rows={entries}
           filename="denetim-kayitlari"
+          className="plain-btn disabled:opacity-50"
           columns={[
             { header: "Tarih", accessor: (r) => formatDateTime(r.createdAt) },
-            { header: "İşlem", accessor: (r) => r.action },
-            { header: "Varlık Türü", accessor: (r) => r.entityType },
+            { header: "İşlem", accessor: (r) => auditActionLabel(r.action) },
+            { header: "Kayıt türü", accessor: (r) => auditEntityLabel(r.entityType) },
             { header: "Yapan", accessor: (r) => r.actorUser?.fullName ?? "" },
-            { header: "İlgili Müşteri", accessor: (r) => r.customer?.fullName ?? "" },
-            { header: "Detay", accessor: (r) => r.detail ?? "" },
+            { header: "İlgili müşteri", accessor: (r) => r.customer?.fullName ?? "" },
+            { header: "Ayrıntı", accessor: (r) => r.detail ?? "" },
           ]}
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {summaryStats.map((stat) => (
-          <div key={stat.label} className="panel p-4">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{stat.label}</p>
-            <p className="mt-1 text-2xl font-black text-slate-900">{stat.value}</p>
-          </div>
-        ))}
-      </div>
+      {summary.length > 0 && (
+        <dl className="panel mb-4 grid grid-cols-2 gap-4 p-5 sm:grid-cols-4">
+          {summary.map((s) => (
+            <div key={s.label} className="figure small">
+              <dt>{s.label}</dt>
+              <dd>{s.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
       <form
-        onSubmit={(e) => { e.preventDefault(); void load(from, to); }}
-        className="flex flex-wrap items-end gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"
+        className="mb-4 flex flex-wrap items-end gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void load({ ...filters });
+        }}
       >
-        <div className="flex flex-col gap-1">
-          <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Başlangıç</label>
-          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="field text-xs py-1.5 px-2" style={{ width: "8.5rem" }} />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bitiş</label>
-          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="field text-xs py-1.5 px-2" style={{ width: "8.5rem" }} />
-        </div>
-        {uniqueActions.length > 0 && (
-          <div className="flex flex-col gap-1">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">İşlem</label>
-            <select value={actionFilter} onChange={(e) => setActionFilter(e.target.value)} className="field text-xs py-1.5 px-2">
-              <option value="">Tümü</option>
-              {uniqueActions.map((a) => (
-                <option key={a} value={a}>{a}</option>
-              ))}
-            </select>
-          </div>
+        <label className="form-label">
+          Başlangıç
+          <input type="date" className="field" value={filters.from} max={filters.to || undefined} onChange={(e) => set({ from: e.target.value })} />
+        </label>
+        <label className="form-label">
+          Bitiş
+          <input type="date" className="field" value={filters.to} min={filters.from || undefined} onChange={(e) => set({ to: e.target.value })} />
+        </label>
+        <label className="form-label">
+          İşlem
+          <select className="field" value={filters.action} onChange={(e) => set({ action: e.target.value })}>
+            <option value="">Tümü</option>
+            {Object.entries(AUDIT_ACTIONS).map(([code, label]) => (
+              <option key={code} value={code}>{label}</option>
+            ))}
+          </select>
+        </label>
+        <button type="submit" className="primary-btn">Filtrele</button>
+        {filtered && (
+          <button
+            type="button"
+            className="plain-btn"
+            onClick={() => {
+              setFilters(NO_FILTER);
+              void load(NO_FILTER);
+            }}
+          >
+            Temizle
+          </button>
         )}
-        <button type="submit" className="primary-btn text-xs py-1.5 px-4">Filtrele</button>
       </form>
 
-      <div className="panel overflow-hidden">
-        {loading ? (
-          <div className="p-8 text-center text-slate-400 text-sm">Yükleniyor...</div>
-        ) : entries.length === 0 ? (
-          <div className="empty-box">Kayıt bulunamadı.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="data-table w-full">
-              <thead>
-                <tr>
-                  <th className="text-xs">Tarih</th>
-                  <th className="text-xs">İşlem</th>
-                  <th className="text-xs">Varlık</th>
-                  <th className="text-xs">Yapan</th>
-                  <th className="text-xs">İlgili Müşteri</th>
-                  <th className="text-xs">Detay</th>
-                </tr>
-              </thead>
-              <tbody>
-                {entries.map((e) => (
-                  <tr key={e.id}>
-                    <td className="text-xs text-slate-500 whitespace-nowrap">{formatDateTime(e.createdAt)}</td>
-                    <td className="text-xs font-mono font-semibold text-slate-700">{e.action}</td>
-                    <td className="text-xs text-slate-600">{e.entityType}</td>
-                    <td className="text-xs text-slate-600">{e.actorUser?.fullName ?? "—"}</td>
-                    <td className="text-xs text-slate-600">{e.customer?.fullName ?? "—"}</td>
-                    <td className="text-xs text-slate-500 max-w-[320px] truncate" title={e.detail ?? undefined}>{e.detail ?? "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <div className="panel">
+        {error ? (
+          <div className="empty-box" role="alert">
+            <p>{error}</p>
+            <button type="button" className="plain-btn mt-3" onClick={() => void load(filters)}>Yeniden dene</button>
           </div>
+        ) : loading ? (
+          <div className="empty-box" aria-live="polite">Kayıtlar yükleniyor…</div>
+        ) : entries.length === 0 ? (
+          <div className="empty-box">{filtered ? "Bu filtreye uyan kayıt yok." : "Henüz kayıt yok. Satış, stok ve ayar değişiklikleri burada listelenir."}</div>
+        ) : (
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Tarih</th>
+                <th>İşlem</th>
+                <th>Kayıt türü</th>
+                <th>Yapan</th>
+                <th>Müşteri</th>
+                <th>Ayrıntı</th>
+              </tr>
+            </thead>
+            <tbody>
+              {entries.map((e) => (
+                <tr key={e.id}>
+                  <td className="whitespace-nowrap">{formatDateTime(e.createdAt)}</td>
+                  <td className="whitespace-nowrap font-medium text-slate-900">{auditActionLabel(e.action)}</td>
+                  <td className="whitespace-nowrap">{auditEntityLabel(e.entityType)}</td>
+                  <td className="whitespace-nowrap">{e.actorUser?.fullName ?? "Sistem"}</td>
+                  <td className="whitespace-nowrap">{e.customer?.fullName ?? "-"}</td>
+                  <td className="min-w-[220px] [overflow-wrap:anywhere]">{e.detail ?? "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
       </div>
+      {!loading && entries.length === LIMIT && (
+        <p className="mt-3 text-sm text-slate-600">En yeni {LIMIT} kayıt gösteriliyor. Daha eskileri için tarih aralığı seçin.</p>
+      )}
     </section>
   );
+}
+
+function summarize(entries: AuditEntry[]) {
+  const today = todayIso();
+  const day = (e: AuditEntry) => todayIso(new Date(e.createdAt));
+  const todays = entries.filter((e) => day(e) === today);
+  const month = entries.filter((e) => day(e).startsWith(today.slice(0, 7)));
+  // Sunucu en çok LIMIT kayıt verir; sayı o sınıra dayanıyorsa tam sayıymış gibi gösterme.
+  const count = (rows: AuditEntry[]) => `${rows.length}${rows.length === LIMIT ? "+" : ""}`;
+  return [
+    { label: "Bugün", value: count(todays) },
+    { label: "Bugün silinen", value: count(todays.filter((e) => e.action.includes("DELETE"))) },
+    { label: "Bugün değiştirilen", value: count(todays.filter((e) => e.action.includes("UPDATE"))) },
+    { label: "Bu ay", value: count(month) },
+  ];
 }

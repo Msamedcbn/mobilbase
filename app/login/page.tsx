@@ -14,8 +14,8 @@ export default function LoginPage() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    if (!email || !email.includes("@")) { setError("Gecerli bir email adresi girin"); return; }
-    if (!password || password.length < 3) { setError("Sifre gerekli"); return; }
+    if (!email || !email.includes("@")) { setError("Geçerli bir email adresi girin"); return; }
+    if (!password || password.length < 3) { setError("Şifre gerekli"); return; }
     setLoading(true);
     try {
       const res = await fetch("/api/auth/login", {
@@ -24,12 +24,12 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
       const json = await res.json();
-      if (!res.ok) { setError(json.error ?? "Giris basarisiz"); setLoading(false); return; }
-      toast.success("Oturum acildi");
+      if (!res.ok) { setError(json.error ?? "Giriş başarısız"); setLoading(false); return; }
+      toast.success("Oturum açıldı");
       router.push("/dashboard");
       router.refresh();
     } catch (error) {
-      setError("Baglanti hatasi. Lutfen tekrar deneyin.");
+      setError("Bağlantı hatası. Lütfen tekrar deneyin.");
     } finally {
       setLoading(false);
     }
@@ -46,7 +46,7 @@ export default function LoginPage() {
             <img src="/icon-square.png" alt="VibeGSM" className="h-12 w-12 rounded-2xl shadow-lg shadow-blue-500/25 object-cover" />
             <h1 className="text-2xl font-black tracking-tight text-white">VibeGSM</h1>
             <p className="text-sm leading-relaxed text-slate-400 max-w-xs">
-              Telefon bayiniz icin bulut otomasyon sistemine giris yapin.
+              Telefon bayiniz için bulut otomasyon sistemine giriş yapın.
             </p>
           </div>
 
@@ -71,7 +71,7 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400 pl-1">Sifre</label>
+              <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400 pl-1">Şifre</label>
               <div className="relative">
                 <input
                   className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 pl-11 text-sm font-semibold text-white placeholder-slate-500 transition focus:border-blue-500/40 focus:outline-none focus:ring-2 focus:ring-blue-500/10"
@@ -99,7 +99,7 @@ export default function LoginPage() {
               disabled={loading}
               className="w-full rounded-full bg-white py-4 text-sm font-black text-[#030712] shadow-lg shadow-white/10 transition hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? "Giris yapiliyor..." : "Giris Yap"}
+              {loading ? "Giriş yapılıyor..." : "Giriş Yap"}
             </button>
           </form>
 

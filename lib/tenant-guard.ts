@@ -41,13 +41,13 @@ export function requireTenant(allowedRoles?: SessionUser["role"][]): GuardResult
   }
 
   if (!user) {
-    return { error: fail("Oturum bulunamadi", "UNAUTHORIZED", 401), ctx: null };
+    return { error: fail("Oturum bulunamadı", "UNAUTHORIZED", 401), ctx: null };
   }
 
   const tenantId = user.tenantId;
   if (!tenantId) {
     return {
-      error: fail("Bu islem tenant kapsaminda calisir, kullanicinin tenant atamasi yok", "FORBIDDEN", 403),
+      error: fail("Bu işlem tenant kapsaminda çalışır, kullanıcının tenant ataması yok", "FORBIDDEN", 403),
       ctx: null,
     };
   }
@@ -85,6 +85,6 @@ export const NEVER_CLIENT_WRITABLE = ["id", "tenantId", "createdAt", "updatedAt"
  * exists but belongs to another tenant, so the endpoint does not leak whether a
  * given id is in use elsewhere on the platform.
  */
-export function notFound(message = "Kayit bulunamadi") {
+export function notFound(message = "Kayıt bulunamadı") {
   return fail(message, "NOT_FOUND", 404);
 }

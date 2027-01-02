@@ -2,19 +2,17 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { addDays, todayIso } from "@/lib/studio-date";
 
 type Period = "day" | "week" | "month" | "all";
 
 const PRESETS: { key: Period; label: string }[] = [
-  { key: "day", label: "Günlük" },
-  { key: "week", label: "Haftalık" },
-  { key: "month", label: "Aylık" },
+  { key: "day", label: "Bugün" },
+  { key: "week", label: "Son 7 gün" },
+  { key: "month", label: "Bu ay" },
   { key: "all", label: "Tümü" },
 ];
 
-function toInputDate(d: Date) {
-  return d.toISOString().slice(0, 10);
-}
 
 export function VeriAnaliziFilters({
   selectedPeriod,
@@ -33,7 +31,7 @@ export function VeriAnaliziFilters({
   const searchParams = useSearchParams();
   const [showCustom, setShowCustom] = useState(isCustomRange);
   const [from, setFrom] = useState(fromValue);
-  const [to, setTo] = useState(toValue || toInputDate(new Date()));
+  const [to, setTo] = useState(toValue || todayIso());
   const [compare, setCompare] = useState(compareEnabled);
 
   function goToPreset(period: Period) {
@@ -43,20 +41,12 @@ export function VeriAnaliziFilters({
 
   function goToQuickCompare(kind: "week" | "year") {
     setShowCustom(false);
-    const today = new Date();
-    let start: Date;
-    if (kind === "week") {
-      // Monday of the current week.
-      const day = today.getDay();
-      const diffToMonday = day === 0 ? 6 : day - 1;
-      start = new Date(today);
-      start.setDate(today.getDate() - diffToMonday);
-    } else {
-      start = new Date(today.getFullYear(), 0, 1);
-    }
+    const today = todayIso();
+    const weekday = (new Date(today).getUTCDay() + 6) % 7;
+    const start = kind === "week" ? addDays(today, -weekday) : `${today.slice(0, 4)}-01-01`;
     const params = new URLSearchParams();
-    params.set("from", toInputDate(start));
-    params.set("to", toInputDate(today));
+    params.set("from", start);
+    params.set("to", today);
     params.set("compare", "1");
     router.push(`/veri-analizi?${params.toString()}`);
   }
@@ -66,88 +56,47 @@ export function VeriAnaliziFilters({
     if (!from) return;
     const params = new URLSearchParams();
     params.set("from", from);
-    params.set("to", to || toInputDate(new Date()));
+    params.set("to", to || todayIso());
     if (compare) params.set("compare", "1");
     router.push(`/veri-analizi?${params.toString()}`);
   }
 
   return (
-    <div className="flex flex-col gap-3 sm:items-end">
+    <div className="flex flex-col gap-3 lg:items-end">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-2xl border border-slate-200 bg-white p-1 text-xs font-bold shadow-sm">
+        <div className="segments" role="group" aria-label="Dönem">
           {PRESETS.map((p) => (
-            <button
-              key={p.key}
-              type="button"
-              onClick={() => goToPreset(p.key)}
-              className={`px-4 py-2 rounded-xl transition-all cursor-pointer ${
-                !showCustom && selectedPeriod === p.key ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"
-              }`}
-            >
+            <button key={p.key} type="button" aria-pressed={!isCustomRange && !showCustom && selectedPeriod === p.key} onClick={() => goToPreset(p.key)}>
               {p.label}
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => setShowCustom((v) => !v)}
-          className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-            showCustom ? "bg-blue-600 border-blue-600 text-white shadow-sm" : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
-          }`}
-        >
-          📅 Manuel Tarih Aralığı
-        </button>
-        <button
-          type="button"
-          onClick={() => goToQuickCompare("week")}
-          className="px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-all cursor-pointer"
-        >
-          📈 Bu Hafta vs Geçen Hafta
-        </button>
-        <button
-          type="button"
-          onClick={() => goToQuickCompare("year")}
-          className="px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-all cursor-pointer"
-        >
-          📈 Bu Yıl vs Geçen Yıl
+        <button type="button" className="plain-btn" aria-expanded={showCustom} onClick={() => setShowCustom((v) => !v)}>
+          Tarih seç
         </button>
       </div>
 
       {showCustom && (
-        <form onSubmit={applyCustomRange} className="flex flex-wrap items-end gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-          <div className="flex flex-col gap-1">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Başlangıç</label>
-            <input
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-              required
-              className="field text-xs py-1.5 px-2"
-              style={{ width: "9.5rem" }}
-            />
+        <form onSubmit={applyCustomRange} className="panel grid gap-3 p-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="form-label">
+              Başlangıç
+              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} required className="field" />
+            </label>
+            <label className="form-label">
+              Bitiş
+              <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="field" />
+            </label>
+            <button type="submit" className="primary-btn">Uygula</button>
           </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bitiş</label>
-            <input
-              type="date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              className="field text-xs py-1.5 px-2"
-              style={{ width: "9.5rem" }}
-            />
-          </div>
-          <label className="flex items-center gap-1.5 pb-2 text-xs font-semibold text-slate-600 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={compare}
-              onChange={(e) => setCompare(e.target.checked)}
-              className="w-3.5 h-3.5 accent-blue-600 cursor-pointer"
-            />
-            Önceki eşdeğer dönemle karşılaştır
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+            <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} />
+            Önceki aynı uzunlukta dönemle karşılaştır
           </label>
-          <button type="submit" className="primary-btn text-xs py-1.5 px-4">
-            Uygula
-          </button>
+          <div className="flex flex-wrap gap-4">
+            <button type="button" className="text-link" onClick={() => goToQuickCompare("week")}>Bu haftayı karşılaştır</button>
+            <button type="button" className="text-link" onClick={() => goToQuickCompare("year")}>Bu yılı karşılaştır</button>
+          </div>
         </form>
       )}
     </div>

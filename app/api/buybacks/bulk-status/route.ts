@@ -14,18 +14,18 @@ const schema = z.object({
 });
 
 export async function POST(req: Request) {
-  const disabled = requireFeature(isBuybackOpsEnabled(), "Buyback operasyon modulu pasif");
+  const disabled = requireFeature(isBuybackOpsEnabled(), "Buyback operasyon modülü pasif");
   if (disabled) return disabled;
 
   const auth = requireRole(["ADMIN", "CASHIER"]);
   if (auth.error) return auth.error;
   const tenantId = auth.user?.tenantId ?? null;
-  if (!tenantId) return fail("Tenant baglami bulunamadi", "NOT_FOUND", 404);
+  if (!tenantId) return fail("Tenant bağlamı bulunamadı", "NOT_FOUND", 404);
 
   try {
     const body = await req.json();
     const parsed = schema.safeParse(body);
-    if (!parsed.success) return fail("Toplu guncelleme verisi geçersiz", "VALIDATION", 400);
+    if (!parsed.success) return fail("Toplu güncelleme verisi geçersiz", "VALIDATION", 400);
     if (isDbDisabledMode()) {
       const store = await readLocalStore();
       const ownedIds = new Set(
@@ -59,7 +59,7 @@ export async function POST(req: Request) {
 
     return ok({ updatedCount: result.count }, 200, "Toplu durum güncellendi");
   } catch (error) {
-    return fail(getErrorMessage(error, "Toplu guncelleme hatasi"), getErrorCode(error), getErrorStatus(error));
+    return fail(getErrorMessage(error, "Toplu güncelleme hatası"), getErrorCode(error), getErrorStatus(error));
   }
 }
 

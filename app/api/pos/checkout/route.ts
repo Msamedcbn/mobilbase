@@ -1,3 +1,5 @@
+import { dueDateIso, installmentDueDates } from "@/lib/installment-dates";
+import { addMonths, todayIso } from "@/lib/studio-date";
 import { prisma } from "@/lib/prisma";
 import { posCheckoutSchema } from "@/lib/validations";
 import { requireRole } from "@/lib/auth";
@@ -99,14 +101,12 @@ function creditLimitMessage(limit: number, balance: number) {
 }
 
 function buildInstallmentSchedule(totalAmount: number, count: number) {
+  const dueDates = installmentDueDates(addMonths(todayIso(), 1), count);
   const installments = [];
   const monthlyAmount = Math.round((totalAmount / count) * 100) / 100;
   let addedAmount = 0;
 
   for (let i = 1; i <= count; i++) {
-    const dueDate = new Date();
-    dueDate.setMonth(dueDate.getMonth() + i);
-
     let currentInstAmount = monthlyAmount;
     if (i === count) {
       currentInstAmount = Math.round((totalAmount - addedAmount) * 100) / 100;
@@ -117,7 +117,7 @@ function buildInstallmentSchedule(totalAmount: number, count: number) {
     installments.push({
       id: localId("inst"),
       installmentNo: i,
-      dueDate: dueDate.toISOString(),
+      dueDate: dueDateIso(dueDates[i - 1]),
       amount: currentInstAmount,
       status: "UNPAID" as const,
       paidAt: null,
@@ -380,7 +380,7 @@ export async function POST(req: Request) {
         relatedBuybackId: relatedBuybackId ?? null,
         tradeInRef: tradeInRef ?? null,
         items: items.map((i) => ({
-          productName: i.productId,
+          productName: store.stockItems.find((item) => item.id === i.productId)?.name ?? i.productId,
           quantity: i.quantity,
           lineTotal: i.unitPrice * i.quantity - (i.unitPrice * i.quantity * i.discountPct) / 100,
         })),
@@ -392,7 +392,7 @@ export async function POST(req: Request) {
           interestRate: l.interestRate ?? null,
         })),
         installments: installmentsToReturn,
-      }, 201, "Satış tamamlandi");
+      }, 201, "Satış tamamlandı");
     }
 
     const tenantId = auth.user.tenantId;
@@ -629,7 +629,7 @@ export async function POST(req: Request) {
         interestRate: leg.interestRate ?? null,
       })),
       installments: installmentsToReturn,
-    }, 201, "Satış tamamlandi");
+    }, 201, "Satış tamamlandı");
   } catch (error) {
     if (error instanceof CheckoutError) return fail(error.message, error.code, error.status);
     console.error("[pos-checkout]", error);

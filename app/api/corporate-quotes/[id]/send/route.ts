@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { sendMail, isMailEnabled } from "@/lib/mail";
 
 export async function POST(req: Request, { params }: { params: { id: string } }) {
-  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER"]);
+  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER", "ACCOUNTANT"]);
   if (auth.error) return auth.error;
   const tenantId = auth.user.tenantId;
 
@@ -16,7 +16,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     const getWhatsappUrl = (phone: string, quoteNo: string, amount: number) => {
       const clean = phone.replace(/\D/g, "");
       const trPhone = clean.startsWith("90") ? clean : clean.startsWith("0") ? `90${clean.slice(1)}` : `90${clean}`;
-      const text = `Merhaba, ${quoteNo} numarali teklifiniz hazirdir. Toplam: ${amount.toLocaleString("tr-TR")} TL.`;
+      const text = `Merhaba, ${quoteNo} numaralı teklifiniz hazırdır. Toplam: ${amount.toLocaleString("tr-TR")} TL.`;
       return `https://api.whatsapp.com/send?phone=${trPhone}&text=${encodeURIComponent(text)}`;
     };
 
@@ -24,7 +24,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       const store = await readLocalStore();
       if (!store.corporateQuotes) store.corporateQuotes = [];
       const idx = store.corporateQuotes.findIndex((x) => x.id === params.id && x.tenantId === tenantId);
-      if (idx === -1) return new Response(JSON.stringify({ error: "Teklif bulunamadi." }), { status: 404 });
+      if (idx === -1) return new Response(JSON.stringify({ error: "Teklif bulunamadı." }), { status: 404 });
       const q = store.corporateQuotes[idx];
 
       if (channel === "WHATSAPP") {
@@ -43,7 +43,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
           await sendMail({
             to: q.contactEmail,
             subject: `Kurumsal Teklif - ${q.quoteNo}`,
-            html: `<p>Merhaba,</p><p>${q.quoteNo} numarali teklifiniz hazirdir.</p><p>Toplam: <b>${Number(q.totalAmount).toLocaleString("tr-TR")} TL</b></p>`,
+            html: `<p>Merhaba,</p><p>${q.quoteNo} numaralı teklifiniz hazırdır.</p><p>Toplam: <b>${Number(q.totalAmount).toLocaleString("tr-TR")} TL</b></p>`,
             category: "Corporate Quote",
           });
         }
@@ -54,11 +54,11 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         return new Response(JSON.stringify({ ok: true, simulated: !mailEnabled }), { status: 200 });
       }
 
-      return new Response(JSON.stringify({ error: "Gecersiz kanal." }), { status: 400 });
+      return new Response(JSON.stringify({ error: "Geçersiz kanal." }), { status: 400 });
     }
 
     const q = await prisma.corporateQuote.findFirst({ where: { id: params.id, tenantId } });
-    if (!q) return new Response(JSON.stringify({ error: "Teklif bulunamadi." }), { status: 404 });
+    if (!q) return new Response(JSON.stringify({ error: "Teklif bulunamadı." }), { status: 404 });
 
     if (channel === "WHATSAPP") {
       if (!q.contactPhone) return new Response(JSON.stringify({ error: "Teklifte telefon yok." }), { status: 400 });
@@ -73,7 +73,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         await sendMail({
           to: q.contactEmail,
           subject: `Kurumsal Teklif - ${q.quoteNo}`,
-          html: `<p>Merhaba,</p><p>${q.quoteNo} numarali teklifiniz hazirdir.</p><p>Toplam: <b>${Number(q.totalAmount).toLocaleString("tr-TR")} TL</b></p>`,
+          html: `<p>Merhaba,</p><p>${q.quoteNo} numaralı teklifiniz hazırdır.</p><p>Toplam: <b>${Number(q.totalAmount).toLocaleString("tr-TR")} TL</b></p>`,
           category: "Corporate Quote",
         });
       }
@@ -81,8 +81,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       return new Response(JSON.stringify({ ok: true, simulated: !mailEnabled }), { status: 200 });
     }
 
-    return new Response(JSON.stringify({ error: "Gecersiz kanal." }), { status: 400 });
+    return new Response(JSON.stringify({ error: "Geçersiz kanal." }), { status: 400 });
   } catch (error: any) {
-    return new Response(JSON.stringify({ error: error.message || "Gonderim hatasi" }), { status: 500 });
+    return new Response(JSON.stringify({ error: error.message || "Gönderim hatası" }), { status: 500 });
   }
 }

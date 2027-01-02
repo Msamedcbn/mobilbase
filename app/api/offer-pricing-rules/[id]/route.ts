@@ -16,13 +16,13 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
     if (isDbDisabledMode()) {
       const store = await readLocalStore();
       const existing = store.pricingRules.find((r) => r.id === params.id && r.tenantId === tenantId);
-      if (!existing) return fail("Kural bulunamadi", "NOT_FOUND", 404);
+      if (!existing) return fail("Kural bulunamadı", "NOT_FOUND", 404);
       Object.assign(existing, body, { tenantId });
       await writeLocalStore(store);
       return ok(existing);
     }
     const before = await prisma.offerPricingRule.findFirst({ where: { id: params.id, tenantId } });
-    if (!before) return fail("Kural bulunamadi", "NOT_FOUND", 404);
+    if (!before) return fail("Kural bulunamadı", "NOT_FOUND", 404);
     const { tenantId: _ignored, ...updateBody } = body ?? {};
     const rule = await prisma.offerPricingRule.update({ where: { id: params.id }, data: updateBody });
     await writeAuditLog({
@@ -48,13 +48,13 @@ export async function DELETE(_: Request, { params }: { params: { id: string } })
     if (isDbDisabledMode()) {
       const store = await readLocalStore();
       const idx = store.pricingRules.findIndex((r) => r.id === params.id && r.tenantId === tenantId);
-      if (idx === -1) return fail("Kural bulunamadi", "NOT_FOUND", 404);
+      if (idx === -1) return fail("Kural bulunamadı", "NOT_FOUND", 404);
       store.pricingRules.splice(idx, 1);
       await writeLocalStore(store);
       return ok({ ok: true });
     }
     const existing = await prisma.offerPricingRule.findFirst({ where: { id: params.id, tenantId } });
-    if (!existing) return fail("Kural bulunamadi", "NOT_FOUND", 404);
+    if (!existing) return fail("Kural bulunamadı", "NOT_FOUND", 404);
     await prisma.offerPricingRule.delete({ where: { id: params.id } });
     await writeAuditLog({
       action: "PRICING_RULE_DELETE",

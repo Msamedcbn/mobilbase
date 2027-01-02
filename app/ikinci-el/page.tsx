@@ -1,36 +1,38 @@
+import { getEffectiveTenantId, getSessionUser } from "@/lib/auth";
+import { listBuybackDeals } from "@/lib/shop-records";
+import { BuybackTableClient, type BuybackRow } from "./buyback-table-client";
+
 export const dynamic = "force-dynamic";
 
-import { prisma } from "@/lib/prisma";
-import { BuybackTableClient } from "./buyback-table-client";
-
 export default async function BuybackListPage() {
-  let items: Array<any> = [];
-  let dbUnavailable = false;
-
+  const tenantId = await getEffectiveTenantId(getSessionUser());
+  let rows: BuybackRow[] | null = null;
   try {
-    items = await prisma.buybackDeal.findMany({
-      orderBy: { createdAt: "desc" },
-      include: { customer: true, device: true },
-      take: 50,
-    });
-  } catch {
-    dbUnavailable = true;
+    rows = (await listBuybackDeals(tenantId)).map((deal) => ({
+      id: deal.id,
+      customerName: deal.customer?.fullName ?? "-",
+      deviceName: `${deal.device?.brand ?? ""} ${deal.device?.model ?? ""}`.trim() || "-",
+      offeredPrice: Number(deal.offeredPrice),
+      agreedPrice: deal.agreedPrice == null ? null : Number(deal.agreedPrice),
+      status: deal.status,
+    }));
+  } catch (error) {
+    console.error("[ikinci-el] liste okunamadı", error);
   }
 
   return (
     <section>
-      <h2 className="page-title">Ikinci El Islemleri</h2>
-      {dbUnavailable && <div className="empty-box">Veritabani baglantisi yok. Kayitlar gosterilemiyor.</div>}
-      <BuybackTableClient
-        initialItems={items.map((item) => ({
-          id: item.id,
-          customerName: item.customer?.fullName ?? "-",
-          deviceName: `${item.device?.brand ?? ""} ${item.device?.model ?? ""}`.trim(),
-          offeredPrice: Number(item.offeredPrice),
-          agreedPrice: item.agreedPrice == null ? null : Number(item.agreedPrice),
-          status: item.status,
-        }))}
-      />
+      <div className="page-head">
+        <div>
+          <h1>İkinci El İşlemleri</h1>
+          <p>Müşterilerden alınan son 50 cihaz. Anlaşılan fiyatı ve durumu buradan güncelleyin.</p>
+        </div>
+      </div>
+      {rows ? (
+        <BuybackTableClient initialItems={rows} />
+      ) : (
+        <div className="panel"><div className="empty-box" role="alert">Kayıtlar şu anda okunamıyor. Sayfayı biraz sonra yenileyin.</div></div>
+      )}
     </section>
   );
 }

@@ -8,7 +8,7 @@ export async function GET() {
   const user = getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const tenantId = await getEffectiveTenantId(user);
-  if (!tenantId) return NextResponse.json({ error: "Tenant baglami bulunamadi" }, { status: 404 });
+  if (!tenantId) return NextResponse.json({ error: "Tenant bağlamı bulunamadı" }, { status: 404 });
 
   if (isDbDisabledMode()) {
     const store = await readLocalStore();
@@ -35,10 +35,10 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER"]);
+  const auth = requireRole(["ADMIN", "CASHIER", "MANAGER", "ACCOUNTANT"]);
   if (auth.error) return auth.error;
   const tenantId = await getEffectiveTenantId(auth.user);
-  if (!tenantId) return NextResponse.json({ error: "Tenant baglami bulunamadi" }, { status: 404 });
+  if (!tenantId) return NextResponse.json({ error: "Tenant bağlamı bulunamadı" }, { status: 404 });
 
   const body = await req.json();
 
@@ -46,7 +46,7 @@ export async function POST(req: Request) {
     const store = await readLocalStore();
 
     const customer = store.customers.find((c) => c.id === body.customerId && c.tenantId === tenantId);
-    if (!customer) return NextResponse.json({ error: "Musteri bulunamadi veya yetkisiz" }, { status: 404 });
+    if (!customer) return NextResponse.json({ error: "Müşteri bulunamadı veya yetkisiz" }, { status: 404 });
 
     const newItem = {
       id: localId("entry"),
@@ -80,7 +80,7 @@ export async function POST(req: Request) {
   const customer = await prisma.customer.findFirst({
     where: { id: customerId, tenantId },
   });
-  if (!customer) return NextResponse.json({ error: "Musteri bulunamadi veya yetkisiz" }, { status: 404 });
+  if (!customer) return NextResponse.json({ error: "Müşteri bulunamadı veya yetkisiz" }, { status: 404 });
 
   const result = await prisma.$transaction(async (tx) => {
     const item = await tx.accountEntry.create({
